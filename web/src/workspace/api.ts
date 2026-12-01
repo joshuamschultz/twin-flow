@@ -848,34 +848,120 @@ export const projectsApi = {
   liveMeta: (id: string) =>
     sendJson<LiveMeta>("GET", `/projects/${enc(id)}/live/meta`),
   liveRun: (id: string, body: LiveRunRequest) =>
-    sendJson<LiveRunResponse>("POST", `/projects/${enc(id)}/live/run`, body),
+    sendJson<LiveRunResponse>("POST", `/projects/${enc(id)}/live`, body),
 };
 
+// The service's job words differ from API-NEEDS B in a few places. The screens see the
+// API-NEEDS shape only; these functions are the one place that knows the difference.
+const STATUS: Record<string, RunRow["status"]> = {
+  completed: "done",
+  canceled: "cancelled",
+  cancel_requested: "cancelled",
+  interrupted: "failed",
+};
+/** API-NEEDS words → the service's, for the `status` filter. */
+const STATUS_FILTER: Record<string, string> = {
+  done: "completed",
+  cancelled: "canceled",
+};
+type Progress = { done: number; of: number; eta_seconds: number | null };
+type RawJob = Record<string, unknown> & {
+  status?: string;
+  progress?: unknown;
+  reps?: number;
+  runs?: number;
+};
+
+export const runStatus = (status: string | undefined): RunRow["status"] =>
+  STATUS[status ?? ""] ?? (status as RunRow["status"]);
+
+function asProgress(value: unknown): Progress | null {
+  if (!value || typeof value !== "object") return null;
+  const p = value as Partial<Progress>;
+  if (typeof p.done !== "number" || typeof p.of !== "number") return null;
+  return { done: p.done, of: p.of, eta_seconds: p.eta_seconds ?? null };
+}
+
+/** A list row: `progress` is the share done, 0 to 1. */
+export function normalizeRow(raw: RawJob): RunRow {
+  const detail = asProgress(raw.progress);
+  const progress =
+    typeof raw.progress === "number"
+      ? raw.progress
+      : detail && detail.of
+        ? Math.round((detail.done / detail.of) * 1000) / 1000
+        : null;
+  return {
+    ...(raw as unknown as RunRow),
+    status: runStatus(raw.status),
+    progress,
+    runs: raw.runs ?? raw.reps ?? 0,
+  };
+}
+
+/** One job (`GET /jobs/{id}`, the submit reply): `progress` is `{done, of, eta_seconds}`. */
+export function normalizeJob<R = unknown>(raw: RawJob): RunJob<R> {
+  const runs = raw.runs ?? raw.reps ?? 0;
+  const progress =
+    asProgress(raw.progress) ??
+    (typeof raw.progress === "number" && runs
+      ? { done: Math.round(raw.progress * runs), of: runs, eta_seconds: null }
+      : null);
+  return {
+    ...(raw as unknown as RunJob<R>),
+    status: runStatus(raw.status),
+    progress,
+    runs,
+  };
+}
+
 export const runsApi = {
-  /** One run per what-if entry, same seed. 422 for a forecast with no state. */
-  submit: (projectId: string, body: RunRequest) =>
-    sendJson<RunGroup>("POST", `/projects/${enc(projectId)}/runs`, body),
-  /** Newest first. `next` is the cursor for `before` on the next page. */
+  /** One run per what-if entry, same seed. 422 for a forecast with no state; 409 with a
+   *  plain sentence when the group is larger than the job limit. */
+  submit: async (
+    projectId: string,
+    body: RunRequest,
+  ): Promise<{ group: string; jobs: RunJob[] }> => {
+    const reply = await sendJson<{ group: string; jobs: RawJob[] }>(
+      "POST",
+      `/projects/${enc(projectId)}/runs`,
+      body,
+    );
+    return { group: reply.group, jobs: reply.jobs.map((j) => normalizeJob(j)) };
+  },
+  /** Newest first. `next` (the X-Next-Cursor header) goes in `before` for the next page. */
   list: async (
     filters: RunFilters = {},
   ): Promise<{ rows: RunRow[]; next: string | null }> => {
-    const response = await fetch(`/api/workspace/jobs${query(filters)}`, {
+    const sent = filters.status
+      ? { ...filters, status: STATUS_FILTER[filters.status] ?? filters.status }
+      : filters;
+    const response = await fetch(`/api/workspace/jobs${query(sent)}`, {
       headers: authHeaders(),
     });
-    const rows = await readJson<RunRow[]>(response);
-    return { rows, next: response.headers.get("X-Next-Cursor") };
+    const rows = await readJson<RawJob[]>(response);
+    return {
+      rows: rows.map(normalizeRow),
+      next: response.headers.get("X-Next-Cursor"),
+    };
   },
   facets: (project?: string) =>
     sendJson<RunFacets>("GET", `/jobs/facets${query({ project })}`),
-  get: <R = unknown>(id: string) =>
-    sendJson<RunJob<R>>("GET", `/jobs/${enc(id)}`),
-  cancel: (id: string) => sendJson<RunRow>("POST", `/jobs/${enc(id)}/cancel`),
+  get: async <R = unknown>(id: string) =>
+    normalizeJob<R>(await sendJson<RawJob>("GET", `/jobs/${enc(id)}`)),
+  cancel: async (id: string) =>
+    normalizeRow(await sendJson<RawJob>("POST", `/jobs/${enc(id)}/cancel`)),
   exportUrl: (id: string) => `/api/workspace/jobs/${enc(id)}/export`,
 };
 
 /** N-way compare: 2 to 6 runs against one of them. */
-export const compare = (body: { ids: string[]; baseline?: string }) =>
-  sendJson<Compare>("POST", "/compare", body);
+export const compare = async (body: { ids: string[]; baseline?: string }) => {
+  const reply = await sendJson<Compare>("POST", "/compare", body);
+  return {
+    ...reply,
+    runs: reply.runs.map((r) => ({ ...r, status: runStatus(r.status) })),
+  };
+};
 
 export const clientsApi = {
   list: () => sendJson<ClientRow[]>("GET", "/clients"),

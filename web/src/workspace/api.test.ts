@@ -147,7 +147,7 @@ describe("projectsApi (B.1)", () => {
     await projectsApi.liveRun("p1", { label: "x" } as never);
     expect(calls.map((c) => [c.method, c.url])).toEqual([
       ["GET", "/api/workspace/projects/p1/live/meta"],
-      ["POST", "/api/workspace/projects/p1/live/run"],
+      ["POST", "/api/workspace/projects/p1/live"],
     ]);
   });
 });
@@ -196,6 +196,101 @@ describe("runsApi (B.2, B.3, B.5)", () => {
       ["POST", "/api/workspace/jobs/r1/cancel"],
     ]);
     expect(runsApi.exportUrl("r1")).toBe("/api/workspace/jobs/r1/export");
+  });
+});
+
+describe("the service's words, normalized to API-NEEDS B", () => {
+  const job = (extra: object) => ({
+    id: "j1",
+    status: "completed",
+    reps: 30,
+    seed: 7,
+    progress: null,
+    ...extra,
+  });
+
+  it("maps completed and canceled to done and cancelled in every reply", async () => {
+    serve([
+      job({}),
+      job({ id: "j2", status: "canceled" }),
+      job({ id: "j3", status: "cancel_requested" }),
+      job({ id: "j4", status: "interrupted" }),
+    ]);
+    const { rows } = await runsApi.list();
+    expect(rows.map((r) => r.status)).toEqual([
+      "done",
+      "cancelled",
+      "cancelled",
+      "failed",
+    ]);
+    serve({ group: "g", jobs: [job({ status: "queued" })] });
+    const made = await runsApi.submit("p1", {
+      request: "analysis",
+      state: null,
+      whatifs: [null],
+      settings: { runs: 30, seed: 7 },
+      request_key: "k",
+    });
+    expect(made.jobs[0].status).toBe("queued");
+    serve(job({ status: "canceled" }));
+    expect((await runsApi.get("j1")).status).toBe("cancelled");
+    expect((await runsApi.cancel("j1")).status).toBe("cancelled");
+    serve({ ...ws.compare, runs: [{ ...ws.compare.runs[0], status: "completed" }] });
+    expect((await compare({ ids: ["a", "b"] })).runs[0].status).toBe("done");
+  });
+
+  it("gives progress as a share in a row and as done/of in one job", async () => {
+    const detail = { done: 12, of: 30, eta_seconds: 9 };
+    serve([job({ status: "running", progress: 0.4 })]);
+    expect((await runsApi.list()).rows[0].progress).toBe(0.4);
+    serve([job({ status: "running", progress: detail })]);
+    expect((await runsApi.list()).rows[0].progress).toBe(0.4);
+    serve(job({ status: "running", progress: 0.4, reps: 30 }));
+    expect((await runsApi.get("j1")).progress).toEqual({
+      done: 12,
+      of: 30,
+      eta_seconds: null,
+    });
+    serve({ group: "g", jobs: [job({ status: "running", progress: detail })] });
+    const made = await runsApi.submit("p1", {
+      request: "analysis",
+      state: null,
+      whatifs: [null],
+      settings: { runs: 30, seed: 7 },
+      request_key: "k",
+    });
+    expect(made.jobs[0].progress).toEqual(detail);
+  });
+
+  it("fills runs from reps and sends status filters in the service's words", async () => {
+    const calls = serve([job({})]);
+    const { rows } = await runsApi.list({ status: "done" });
+    expect(rows[0].runs).toBe(30);
+    await runsApi.list({ status: "cancelled" });
+    expect(calls.map((c) => c.url)).toEqual([
+      "/api/workspace/jobs?status=completed",
+      "/api/workspace/jobs?status=canceled",
+    ]);
+  });
+
+  it("a run group too big for the job limit throws the plain sentence (409)", async () => {
+    serve(
+      { detail: "Too many runs are waiting. Start fewer at once." },
+      { status: 409 },
+    );
+    const error = await runsApi
+      .submit("p1", {
+        request: "analysis",
+        state: null,
+        whatifs: [null],
+        settings: { runs: 30, seed: 7 },
+        request_key: "k",
+      })
+      .catch((e: unknown) => e);
+    expect((error as ApiError).status).toBe(409);
+    expect((error as ApiError).message).toBe(
+      "Too many runs are waiting. Start fewer at once.",
+    );
   });
 });
 
