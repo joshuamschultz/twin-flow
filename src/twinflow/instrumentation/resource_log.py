@@ -20,9 +20,18 @@ RESOURCE_USAGE_SCHEMA: dict[str, pl.DataType | type[pl.DataType]] = {
     "setup_seconds": pl.Float64,
     "run_seconds": pl.Float64,
     "labor_seconds": pl.Float64,
+    # TF-007 op records (G5/E1, D-166): the job, its visit number at this location,
+    # its defect tags, tags caught here, and "found"/"shipped" escapes (else "").
+    "lot_id": pl.Utf8,
+    "visit": pl.Int64,
+    "defects": pl.Utf8,
+    "caught": pl.Utf8,
+    "escape": pl.Utf8,
 }
 
-ResourceRecord = tuple[str, str, str, str, float, float, float, float, float, float, float]
+ResourceRecord = tuple[
+    str, str, str, str, float, float, float, float, float, float, float, str, int, str, str, str
+]
 
 
 class ResourceUsageLog:

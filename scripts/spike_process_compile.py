@@ -6,6 +6,9 @@ twinflow plant model dict (locations, labor pools, stocks, quality gates) and ru
 
 Run:  uv run python scripts/spike_process_compile.py [canvas.json]
 
+Updated for T-277..T-279: edges are `next` (go to, fork), joins are `join` matched by
+job, flow nodes have `labor_skill: null` and `seconds: 0`, and draws are keyed per job.
+
 Three runs:
   check-a  unlimited capacity, likely values, no variance, every branch taken (AND fork
            and join), rework off. Must equal the canvas critical path with fpy = 1.
@@ -37,7 +40,6 @@ from twinflow.primitives.calendar import CalendarConfig, WorkingCalendar, Workin
 DAY = 86400.0
 HOUR = 3600.0
 BIG = 500  # "unlimited" capacity / headcount
-EPS = 1e-6  # seconds for a zero-time node
 WEEKDAYS = ["mon", "tue", "wed", "thu", "fri"]
 ORIGIN = "2026-01-05T00:00:00-06:00"  # a Monday
 TZ = "America/Chicago"
@@ -107,7 +109,7 @@ class Node:
     input_thing: str | None = None
     succ: list[str] = field(default_factory=list)  # AND successors
     router: list[tuple[float, str | None]] | None = None  # (prob, target or None = drop)
-    join_with: str | None = None  # AND join: second input arrives through a stock
+    join_with: str | None = None  # AND join: set to the input count by mark_joins
     or_join: bool = False  # any one input lets it fire (rework merge, exclusive branches)
 
 
@@ -243,91 +245,29 @@ class Builder:
         return quote_steps[-1] if quote_steps else None
 
     def mark_joins(self) -> None:
-        """A node with 2 AND predecessors becomes a join: one input in the queue, the
-        other pulled from a stock (`material`). OR joins (exclusive branches) need none."""
+        """A node fed by several AND branches becomes a job-matched join (`join`).
+        OR joins (rework merge, exclusive branches) fire on any one input."""
         preds: dict[str, list[str]] = defaultdict(list)
         for node in self.nodes.values():
             for t in node.succ:
                 preds[t].append(node.name)
         for name, ps in preds.items():
             node = self.nodes[name]
-            if node.join_with is not None or node.or_join:
+            if node.or_join:
                 continue
-            if len(ps) == 2 and self.opt.and_branches:
-                node.join_with = ps[1]
-            elif len(ps) > 2:
-                raise NotImplementedError(f"spike: {name} has {len(ps)} AND inputs")
+            if node.join_with is not None or (self.opt.and_branches and len(ps) >= 2):
+                node.join_with = str(len(ps))
 
     # -- emit the model dict
 
-    def thing_in(self, name: str) -> str:
-        return f"in:{name}"
-
     def to_model(self) -> dict:
-        part_types: set[str] = {"request"}
-        stocks: list[dict] = []
+        """Every node takes and gives one `job`; edges are `next` (go to, fork) and
+        quality gates (exclusive choice, rework, lost quotes); flow nodes have no labor."""
         locations: list[dict] = []
-        routing: list[dict] = []
-        consumes: dict[str, str] = {}
-        emits: dict[str, list[str]] = defaultdict(list)
-        output_stocks: dict[str, dict[str, str]] = defaultdict(dict)
-        gates: dict[str, dict] = {}
-        material: dict[str, dict] = {}
-
-        # every node consumes one queue thing
-        for node in self.nodes.values():
-            consumes[node.name] = "request" if node.name == "arrive" else self.thing_in(node.name)
-        # routers: emit one gated thing; branch targets must consume it, so router
-        # targets get a pass-through node that consumes the router's thing
-        for node in list(self.nodes.values()):
-            if node.router is None:
-                continue
-            gated = f"out:{node.name}"
-            emits[node.name].append(gated)
-            branches = []
-            for prob, target in node.router:
-                if target is None:
-                    branches.append({"prob": round(prob, 12), "to": None})
-                    continue
-                via = self.add(f"{node.name}>{target}", "flow")
-                via.succ.append(target)
-                consumes[via.name] = gated
-                branches.append({"prob": round(prob, 12), "to": via.name})
-            gates[node.name] = {"thing": gated, "branches": branches}
-        # AND edges
-        for node in list(self.nodes.values()):
-            for target in node.succ:
-                tnode = self.nodes[target]
-                if tnode.join_with == node.name:
-                    stock = f"join:{target}"
-                    part_types.add(stock)
-                    stocks.append({"name": stock, "uom": "job", "initial": 0})
-                    emits[node.name].append(stock)
-                    output_stocks[node.name][stock] = stock
-                    material[target] = {"stock": stock, "qty": 1, "uom": "job"}
-                    continue
-                thing = self.thing_in(target)
-                emits[node.name].append(thing)
-                if node.name not in gates:
-                    gates[node.name] = {"thing": thing, "branches": [{"prob": 1.0, "to": target}]}
-                else:
-                    # a fork's second edge: a 2-step routing entry wires it
-                    routing.append(
-                        {"part": f"edge:{node.name}>{target}", "steps": [node.name, target]}
-                    )
-                    emits[target].append(f"edge:{node.name}>{target}")
-        for name in self.nodes:
-            if not emits[name]:
-                emits[name].append(f"done:{name}")  # terminal sink
-        for name in self.nodes:
-            part_types.add(consumes[name])
-            part_types.update(emits[name])
-
         for name, node in self.nodes.items():
             low, likely, high = node.seconds
             if self.opt.deterministic or high <= low:
-                # the validator refuses 0 s; a zero-time pass-through gets one microsecond
-                time_model = {"kind": "batch_hold", "seconds": max(likely, EPS)}
+                time_model = {"kind": "batch_hold", "seconds": likely}
             else:
                 time_model = {
                     "kind": "distribution",
@@ -338,39 +278,49 @@ class Builder:
                 }
             loc = {
                 "name": name,
-                "consumes": [{"thing": consumes[name], "qty": 1, "uom": "job"}],
-                "emits": [{"thing": t, "qty": 1, "uom": "job"} for t in emits[name]],
+                "consumes": [
+                    {"thing": "request" if name == "arrive" else "job", "qty": 1, "uom": "job"}
+                ],
+                "emits": [{"thing": "job", "qty": 1, "uom": "job"}],
                 "setup_key": "job",
                 "time_model": time_model,
                 "machine": f"m:{name}",
                 "capacity": BIG,
-                "labor_skill": node.pool,
+                "labor_skill": None if node.pool == "flow" else node.pool,
                 "shift_crossing": "pause",
             }
-            if name in gates:
-                loc["quality_gate"] = gates[name]
-            if name in material:
-                loc["material"] = material[name]
-            if output_stocks.get(name):
-                loc["output_stocks"] = output_stocks[name]
+            if node.router is not None and node.succ:
+                raise NotImplementedError(f"spike: {name} has a router and AND successors")
+            if node.router is not None:
+                loc["quality_gate"] = {
+                    "branches": [{"prob": round(p, 12), "to": t} for p, t in node.router]
+                }
+            elif node.succ:
+                loc["next"] = [{"to": t} for t in node.succ]
+            if node.join_with is not None:
+                loc["join"] = {"inputs": int(node.join_with)}
             locations.append(loc)
 
-        routing.append({"part": emits["arrive"][0], "steps": ["arrive"]})
         return {
-            "stocks": stocks,
-            "part_types": [{"name": p, "uom": "job", "attributes": {}} for p in sorted(part_types)],
+            "defaults": {"draws": "keyed"},
+            "stocks": [],
+            "part_types": [
+                {"name": "request", "uom": "job", "attributes": {}},
+                {"name": "job", "uom": "job", "attributes": {}},
+            ],
             "machines": [{"name": f"m:{n}"} for n in self.nodes],
             "labor": {"pools": self.pools()},
             "locations": locations,
-            "routing": routing,
+            "routing": [{"part": "job", "steps": ["arrive"]}],
             "processes": [],
             "bom": [],
         }
 
     def pools(self) -> list[dict]:
-        pools = [{"name": "flow", "headcount": BIG, "skills": ["flow"]}]
+        pools = []
         latency = {"name": "latency", "headcount": BIG, "skills": ["latency"]}
         if not self.opt.unlimited:
+            # a working-day clock for waits; labor-free steps would count calendar days
             # validator refuses start == end, so a 24 h weekday is two 12 h intervals
             latency["calendar"] = weekday_calendar("00:00", "12:00")
             latency["calendar"]["weekly"].append(
@@ -419,7 +369,7 @@ def arrivals(canvas: dict, months: float, seed: int, *, poisson: bool) -> list[W
         t += float(rng.exponential(gap)) if poisson else gap
         if t > horizon:
             return orders
-        orders.append(WorkOrder(f"Q{len(orders) + 1:04d}", "in:ask", 1, str(t), str(horizon * 4)))
+        orders.append(WorkOrder(f"Q{len(orders) + 1:04d}", "job", 1, str(t), str(horizon * 4)))
 
 
 def run(model: dict, plan: list[WorkOrder], seed: int, workdir: Path) -> pl.DataFrame:

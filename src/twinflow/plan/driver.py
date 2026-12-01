@@ -39,7 +39,13 @@ from twinflow.primitives.bundle import Bundle
 from twinflow.primitives.calendar import AlwaysWorkingCalendar, WorkingCalendar
 from twinflow.primitives.cell import Machine
 from twinflow.primitives.labor import LaborPool
-from twinflow.primitives.location import Location, MaterialRequirementLike, RoutingPolicy
+from twinflow.primitives.location import (
+    Detect,
+    ForkPolicy,
+    Location,
+    MaterialRequirementLike,
+    RoutingPolicy,
+)
 from twinflow.primitives.stock import Stock
 from twinflow.run_stamp import dependency_hash
 
@@ -101,6 +107,9 @@ class _RoutingSink(list[Bundle]):
     `LocationSpecLike.destinations` contract unchanged while additionally
     routing the bundle onward, no primitives/model change needed.
     """
+
+    routes_onward = True
+    """Not a terminal sink: a job sent here goes on (the escape check reads this)."""
 
     def __init__(self, downstream: Location) -> None:
         super().__init__()
@@ -657,6 +666,7 @@ class RunDriver:
                 machine=Machine(machine_id=spec.machine.machine_id),
                 destinations={thing: [] for thing in spec.destinations},
                 routers={},
+                forks={},
                 material_requirement=self._bind_material(spec, stocks),
             )
             for spec in self._compiled.locations
@@ -686,7 +696,11 @@ class RunDriver:
         for location_id, spec in fresh_specs.items():
             machine_id = spec.machine.machine_id
             machine_pool = machine_pools[machine_id]
-            labor_pool = labor_pools[self._pool_name_by_skill[spec.labor_skill]]
+            labor_pool = (
+                labor_pools[self._pool_name_by_skill[spec.labor_skill]]
+                if spec.labor_skill is not None
+                else None
+            )
             locations[location_id] = Location(
                 spec,
                 env,
@@ -702,6 +716,7 @@ class RunDriver:
         self._wire_routing(fresh_specs, locations)
         self._wire_stock_destinations(fresh_specs, stocks)
         self._wire_quality_gates(fresh_specs, locations, stocks)
+        self._wire_next(fresh_specs, locations, stocks)
 
         for location in locations.values():
             env.process(location.run())
@@ -742,7 +757,41 @@ class RunDriver:
             for branch in gate.branches:
                 sink = self._resolve_branch_sink(branch.to, locations, stocks)
                 branches.append((branch.prob, sink))
-            spec.routers[gate.thing] = RoutingPolicy(branches)
+            detect = (
+                Detect(
+                    gate.detect.tags,
+                    gate.detect.catch_rate,
+                    self._resolve_branch_sink(gate.detect.route, locations, stocks),
+                )
+                if gate.detect is not None
+                else None
+            )
+            spec.routers[gate.thing] = RoutingPolicy(branches, detect)
+
+    def _wire_next(
+        self,
+        specs: dict[str, LocationSpec],
+        locations: dict[str, Location],
+        stocks: dict[str, Stock],
+    ) -> None:
+        """Resolve each declared `next` (G2 graph routing) into a run-bound
+        `ForkPolicy` on the fresh spec's `forks`, targets resolved like gate branches."""
+        for spec in specs.values():
+            if not spec.next_edges or spec.next_thing is None:
+                continue
+            edges: list[tuple[float | None, Stock | list[Bundle], Stock | list[Bundle] | None]] = [
+                (
+                    edge.prob,
+                    self._resolve_branch_sink(edge.to, locations, stocks),
+                    (
+                        self._resolve_branch_sink(edge.else_to, locations, stocks)
+                        if edge.else_to is not None
+                        else None
+                    ),
+                )
+                for edge in spec.next_edges
+            ]
+            spec.forks[spec.next_thing] = ForkPolicy(edges)
 
     @staticmethod
     def _resolve_branch_sink(

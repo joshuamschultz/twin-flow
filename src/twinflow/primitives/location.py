@@ -16,10 +16,22 @@ from collections.abc import Generator, Sequence
 from dataclasses import replace
 from typing import Protocol
 
+import numpy as np
 import simpy
 from simpy.resources.resource import PriorityRequest
 
-from twinflow.engine.rng import SOURCE_CYCLE_TIME, SOURCE_ROUTING, RngRegistry
+from twinflow.engine.rng import (
+    SOURCE_CYCLE_TIME,
+    SOURCE_DEFECT,
+    SOURCE_OP_DEFECT,
+    SOURCE_OP_DETECT,
+    SOURCE_OP_GATE,
+    SOURCE_OP_TIME,
+    SOURCE_ROUTING,
+    RngRegistry,
+    keyed_generator,
+    keyed_uniform,
+)
 from twinflow.policy import PolicyRuntime, QueueItem
 from twinflow.primitives.bundle import Bundle
 from twinflow.primitives.cell import Machine, SetupPolicy
@@ -27,7 +39,7 @@ from twinflow.primitives.labor import PRIORITY_LOAD, PRIORITY_UNLOAD, LaborPool
 from twinflow.primitives.part import PartTypeRegistry
 from twinflow.primitives.stock import Stock
 from twinflow.primitives.time_model import TimeModel
-from twinflow.primitives.transform import Transform
+from twinflow.primitives.transform import DEFECTS_ATTR, Transform, defect_tags
 
 # One ProcessExecution record per firing, in EVENT_LOG_SCHEMA column order
 # (instrumentation/event_log.py). Defined here Polars-free so that primitives never
@@ -64,13 +76,17 @@ class EventSink(Protocol):
     def append(self, record: RecordTuple) -> None: ...
 
 
-class ResourceSink(Protocol):
-    """Structural sink for per-firing resource attribution."""
+ResourceTuple = tuple[
+    str, str, str, str, float, float, float, float, float, float, float, str, int, str, str, str
+]
 
-    def append(
-        self,
-        record: tuple[str, str, str, str, float, float, float, float, float, float, float],
-    ) -> None: ...
+
+class ResourceSink(Protocol):
+    """Structural sink for per-firing resource attribution, one row per job firing
+    (RESOURCE_USAGE_SCHEMA order): resources, times, then lot_id, visit, defects,
+    caught and escape (G5/E1, D-166)."""
+
+    def append(self, record: ResourceTuple) -> None: ...
 
 
 class PullRule:
@@ -125,6 +141,16 @@ class PullRule:
         return selected
 
 
+class Detect:
+    """A gate's defect detection (E2, D-166): a job carrying any of `tags` is caught
+    with chance `catch_rate`; the caught tags are cleared and the job goes to `sink`."""
+
+    def __init__(self, tags: frozenset[str], catch_rate: float, sink: Stock | list[Bundle]):
+        self.tags = tags
+        self.catch_rate = catch_rate
+        self.sink = sink
+
+
 class RoutingPolicy:
     """Probabilistic quality gate: routes one output `thing` among weighted sinks.
 
@@ -138,8 +164,13 @@ class RoutingPolicy:
     so `choose` treats the declared order as an exhaustive cumulative partition.
     """
 
-    def __init__(self, branches: list[tuple[float, Stock | list[Bundle]]]) -> None:
+    def __init__(
+        self,
+        branches: list[tuple[float, Stock | list[Bundle]]],
+        detect: Detect | None = None,
+    ) -> None:
         self._branches = branches
+        self.detect = detect
 
     def choose(self, u: float) -> Stock | list[Bundle]:
         """Return the sink for a uniform draw `u` in [0, 1) by cumulative probability.
@@ -150,6 +181,32 @@ class RoutingPolicy:
             if u < cumulative:
                 return sink
         return self._branches[-1][1]
+
+
+Sink = Stock | list[Bundle]
+
+
+class ForkPolicy:
+    """Graph routing for one output `thing` (G2): a list of edges, each sending a copy.
+
+    An edge `(prob, sink, else_sink)` with `prob is None` always takes a copy, so two
+    such edges fork the job. With a `prob`, one uniform draw per edge decides: below
+    `prob` the copy goes to `sink`, otherwise to `else_sink` (a skip), or nowhere when
+    that is `None`. The caller (Location) owns the draws, as with `RoutingPolicy`.
+    """
+
+    def __init__(self, edges: list[tuple[float | None, Sink, Sink | None]]) -> None:
+        self.edges = edges
+
+    def targets(self, draws: list[float | None]) -> list[Sink]:
+        """The sinks one output goes to, given one draw per edge (None where unused)."""
+        chosen: list[Sink] = []
+        for (prob, sink, else_sink), u in zip(self.edges, draws, strict=True):
+            if prob is None or (u is not None and u < prob):
+                chosen.append(sink)
+            elif else_sink is not None:
+                chosen.append(else_sink)
+        return chosen
 
 
 class MaterialRequirementLike(Protocol):
@@ -181,7 +238,7 @@ class LocationSpecLike(Protocol):
     time_model: TimeModel
     transform: Transform
     registry: PartTypeRegistry
-    labor_skill: str
+    labor_skill: str | None
     material_requirement: MaterialRequirementLike | None
     destinations: dict[str, Stock | list[Bundle]]
 
@@ -199,7 +256,7 @@ class Location:
         spec: LocationSpecLike,
         env: simpy.Environment,
         machine_pool: simpy.PriorityResource,
-        labor_pool: LaborPool,
+        labor_pool: LaborPool | None,
         event_log: EventSink,
         rng: RngRegistry,
         resource_log: ResourceSink | None = None,
@@ -248,6 +305,11 @@ class Location:
         self._dispatch: str = getattr(spec, "dispatch", "fifo")
         self._queue_revision = 0
         self._decision_revision = -1
+        # Keyed draws (D-168): firings per job at this location, so a rework loop's
+        # second visit gets its own draw.
+        self._keyed: bool = bool(getattr(spec, "keyed_draws", False))
+        self._visits: dict[str, int] = {}
+        self._start_counter = 0
 
     def current_setups(self) -> dict[str, str | None]:
         """The current setup group of every machine, busy or idle, by machine id (D-137).
@@ -374,7 +436,11 @@ class Location:
         """Step 1: pull the dispatch-preferred job per the pull rule, or wait."""
         while True:
             ordered = self._dispatch_order()
-            selected = self.spec.pull_rule.select(ordered, self._target_setup(ordered))
+            join = getattr(self.spec, "join", None)
+            if join is not None:
+                selected = _join_selection(ordered, join.inputs, join.key)
+            else:
+                selected = self.spec.pull_rule.select(ordered, self._target_setup(ordered))
             if selected:
                 selected_ids = {id(bundle) for bundle in selected}
                 self._queue = [b for b in self._queue if id(b) not in selected_ids]
@@ -384,9 +450,72 @@ class Location:
                 self._arrival_event = self.env.event()
             yield self._arrival_event
 
+    def _transform_inputs(self, selected: list[Bundle]) -> list[Bundle]:
+        """A join (G3) fires once for one job: its inputs are copies of that job, so
+        the transform sees one unit of the basis thing. Otherwise the selection."""
+        join = getattr(self.spec, "join", None)
+        if join is None:
+            return selected
+        head = selected[0]
+        return [Bundle(qty=head.qty, thing=join.basis_thing, uom=head.uom, attrs=head.attrs)]
+
+    def _request_operator(
+        self, priority: int
+    ) -> Generator[simpy.Event, None, PriorityRequest | None]:
+        """Hold an operator for this firing, or nothing for a labor-free step (G4)."""
+        if self.labor_pool is None or self.spec.labor_skill is None:
+            return None
+        return (yield from self.labor_pool.request(self.spec.labor_skill, priority))
+
+    def _work(self, seconds: float, crossing: str) -> Generator[simpy.Event, None, None]:
+        """Spend work time: on the labor pool's calendar, or plain clock time when the
+        step has no labor (G4); a zero-time labor-free step adds no event."""
+        if self.labor_pool is None:
+            if seconds > 0.0:
+                yield self.env.timeout(seconds)
+            return
+        yield from self.labor_pool.work(seconds, crossing)
+
+    def _chance(self, keyed_source: str, key: str) -> float:
+        """One uniform draw for a defect or detection (D-166): the shared defect stream,
+        or keyed by job when keyed draws are on (D-168)."""
+        if not self._keyed:
+            return float(self.rng.generator(SOURCE_DEFECT).random())
+        return keyed_uniform(self.rng.base_seed, self.rng.replication_index, keyed_source, key)
+
+    def _new_defects(self, draw_key: str) -> set[str]:
+        """Tags this firing adds: each declared `defect` rule tags by chance (E2)."""
+        added: set[str] = set()
+        for rate, tag in getattr(self.spec, "defect_rules", ()):
+            if self._chance(SOURCE_OP_DEFECT, f"{draw_key}\x1f{tag}") < rate:
+                added.add(tag)
+        return added
+
+    def _time_generator(self, draw_key: str) -> np.random.Generator:
+        """The run-time stream: the shared cycle-time stream, or with keyed draws a
+        generator seeded by (seed, replication, job, location, visit) only (D-168)."""
+        if not self._keyed:
+            return self.rng.generator(SOURCE_CYCLE_TIME)
+        return keyed_generator(
+            self.rng.base_seed, self.rng.replication_index, SOURCE_OP_TIME, draw_key
+        )
+
+    def _gate_uniform(self, key: str) -> float:
+        """One uniform routing draw: the shared routing stream, or keyed by job (D-168)."""
+        if not self._keyed:
+            return float(self.rng.generator(SOURCE_ROUTING).random())
+        return keyed_uniform(self.rng.base_seed, self.rng.replication_index, SOURCE_OP_GATE, key)
+
     def _fire(self, selected: list[Bundle]) -> Generator[simpy.Event, None, None]:
         """Execute steps 2-8 of the fixed order for one selected job."""
         queue_arrival_time = min(self._arrival_times.pop(id(b)) for b in selected)
+        self._start_counter += 1
+        lot_id = str(
+            selected[0].attrs.get("lot_id", f"{self.spec.location_id}-start-{self._start_counter}")
+        )
+        visit = self._visits.get(lot_id, 0) + 1
+        self._visits[lot_id] = visit
+        draw_key = f"{lot_id}\x1f{self.spec.location_id}\x1f{visit}"
 
         # Step 2: acquire machine, THEN operator, fixed global order (D-045).
         # D-053: Location is the sole dual-acquire site and owns this order:
@@ -398,9 +527,7 @@ class Location:
         machine = self._available_machines.pop(0)
         operator_handle: PriorityRequest | None = None
         try:
-            operator_handle = yield from self.labor_pool.request(
-                self.spec.labor_skill, PRIORITY_LOAD
-            )
+            operator_handle = yield from self._request_operator(PRIORITY_LOAD)
 
             # Step 3: pull and consume required input material, if any is declared.
             job_bundle = selected[0]
@@ -427,15 +554,13 @@ class Location:
             if active_wip:
                 setup_seconds = 0.0
             crossing = getattr(self.spec, "shift_crossing", "overtime")
-            yield from self.labor_pool.work(setup_seconds, crossing)
+            yield from self._work(setup_seconds, crossing)
             machine.current_setup = new_setup
 
             actual_start = self.env.now
 
             # Step 5: charge run time.
-            phase_times = self.spec.time_model.sample(
-                job_bundle, self.rng.generator(SOURCE_CYCLE_TIME)
-            )
+            phase_times = self.spec.time_model.sample(job_bundle, self._time_generator(draw_key))
             remaining_time = job_bundle.attrs.get("remaining_time")
             if remaining_time is not None:
                 phase_times = replace(
@@ -446,25 +571,29 @@ class Location:
                 )
             run_seconds = phase_times.load + phase_times.run + phase_times.unload
             labor_seconds = setup_seconds + run_seconds
-            if crossing == "finish_unattended":
-                yield from self.labor_pool.work(phase_times.load, crossing)
-                self.labor_pool.release(operator_handle)
+            if self.labor_pool is None:
+                labor_seconds = 0.0
+                yield from self._work(run_seconds, crossing)
+            elif crossing == "finish_unattended":
+                yield from self._work(phase_times.load, crossing)
+                if operator_handle is not None:
+                    self.labor_pool.release(operator_handle)
                 operator_handle = None
                 yield self.env.timeout(phase_times.run)
-                operator_handle = yield from self.labor_pool.request(
-                    self.spec.labor_skill, PRIORITY_UNLOAD
-                )
-                yield from self.labor_pool.work(phase_times.unload, crossing)
+                operator_handle = yield from self._request_operator(PRIORITY_UNLOAD)
+                yield from self._work(phase_times.unload, crossing)
                 labor_seconds = setup_seconds + phase_times.load + phase_times.unload
             else:
-                yield from self.labor_pool.work(run_seconds, crossing)
+                yield from self._work(run_seconds, crossing)
 
             actual_end = self.env.now
 
             # Steps 6-7: scrap is an ordinary output bundle, never a special case
             # (D-043), apply the transform, then emit every output to its
             # declared destination (a Stock is put() into; a list sink appended).
-            outputs = self.spec.transform.apply(selected, self.spec.registry)
+            outputs = self.spec.transform.apply(
+                self._transform_inputs(selected), self.spec.registry
+            )
             if getattr(self.spec, "split_output", False):
                 # Explode each produced lot into individual unit bundles, the
                 # inverse of a `batch_size` accumulation. A step that turns a lot
@@ -474,35 +603,72 @@ class Location:
                 # Every unit inherits the lot's attrs (order_id, due_date, ...),
                 # so within one order the split preserves that order's identity.
                 outputs = [unit for bundle in outputs for unit in _explode(bundle)]
+            tags = defect_tags(selected) | self._new_defects(draw_key)
+            if tags or any(DEFECTS_ATTR in bundle.attrs for bundle in selected):
+                outputs = [_with_defects(bundle, tags) for bundle in outputs]
+            caught: set[str] = set()
+            shipped = False
             routers = getattr(self.spec, "routers", {})
+            forks: dict[str, ForkPolicy] = getattr(self.spec, "forks", {})
             for output_bundle in outputs:
+                fork = forks.get(output_bundle.thing)
+                if fork is not None:
+                    draws = [
+                        None
+                        if prob is None
+                        else self._gate_uniform(
+                            f"{draw_key}\x1fnext{index}\x1f{output_bundle.thing}"
+                        )
+                        for index, (prob, _sink, _else) in enumerate(fork.edges)
+                    ]
+                    for sink in fork.targets(draws):
+                        shipped |= bool(tags) and _is_terminal(sink)
+                        _send(
+                            sink,
+                            Bundle(
+                                output_bundle.qty,
+                                output_bundle.thing,
+                                output_bundle.uom,
+                                output_bundle.attrs,
+                            ),
+                        )
+                    continue
                 router = routers.get(output_bundle.thing)
                 if router is not None:
                     # Probabilistic quality gate: one draw from the dedicated
                     # SOURCE_ROUTING stream picks a whole-unit pass/fail branch.
-                    draw = float(self.rng.generator(SOURCE_ROUTING).random())
+                    draw = self._gate_uniform(f"{draw_key}\x1fgate\x1f{output_bundle.thing}")
                     destination = router.choose(draw)
+                    found = _caught_tags(router.detect, output_bundle)
+                    if found and router.detect is not None:
+                        u = self._chance(SOURCE_OP_DETECT, f"{draw_key}\x1fdetect")
+                        if u < router.detect.catch_rate:
+                            caught |= found
+                            output_bundle = _with_defects(
+                                output_bundle, defect_tags([output_bundle]) - found
+                            )
+                            destination = router.detect.sink
                 else:
                     destination = self.spec.destinations[output_bundle.thing]
-                if isinstance(destination, Stock):
-                    destination.put(output_bundle)
-                else:
-                    destination.append(output_bundle)
+                if defect_tags([output_bundle]) and _is_terminal(destination):
+                    shipped = True
+                _send(destination, output_bundle)
 
             release_time = self.env.now
 
             self._lot_counter += 1
+            record_lot_id = str(
+                job_bundle.attrs.get("lot_id", f"{self.spec.location_id}-{self._lot_counter}")
+            )
             self.event_log.append(
                 (
                     self.spec.location_id,
                     job_bundle.thing,
-                    str(
-                        job_bundle.attrs.get(
-                            "lot_id", f"{self.spec.location_id}-{self._lot_counter}"
-                        )
-                    ),
+                    record_lot_id,
                     "transform",
-                    sum(bundle.qty for bundle in selected),
+                    selected[0].qty
+                    if getattr(self.spec, "join", None) is not None
+                    else sum(bundle.qty for bundle in selected),
                     queue_arrival_time,
                     material_ready_time,
                     actual_start,
@@ -517,8 +683,8 @@ class Location:
                     (
                         self.spec.location_id,
                         machine.machine_id,
-                        self.labor_pool.name,
-                        self.spec.labor_skill,
+                        self.labor_pool.name if self.labor_pool is not None else "",
+                        self.spec.labor_skill or "",
                         setup_start,
                         actual_start,
                         actual_end,
@@ -526,13 +692,66 @@ class Location:
                         setup_seconds,
                         run_seconds,
                         labor_seconds,
+                        record_lot_id,
+                        visit,
+                        ",".join(sorted(tags)),
+                        ",".join(sorted(caught)),
+                        _escape(
+                            bool(getattr(self.spec, "finds_escapes", False)) and bool(tags), shipped
+                        ),
                     )
                 )
         finally:
             # Step 8: release operator, THEN machine, the reverse of the
             # acquisition order, and symmetric on any mid-firing failure
             # (D-053): release only whatever leg was actually acquired.
-            if operator_handle is not None:
+            if operator_handle is not None and self.labor_pool is not None:
                 self.labor_pool.release(operator_handle)
             self._available_machines.append(machine)
             self.machine_pool.release(machine_request)
+
+
+def _send(sink: Sink, bundle: Bundle) -> None:
+    """Deliver one output bundle: a Stock is put into, a list sink appended."""
+    if isinstance(sink, Stock):
+        sink.put(bundle)
+    else:
+        sink.append(bundle)
+
+
+def _join_selection(ordered: list[Bundle], inputs: int, key: str) -> list[Bundle]:
+    """The first job (in dispatch order) with `inputs` bundles queued under the same
+    `key` value, or [] when no job is complete yet (G3). Waiting holds nothing."""
+    groups: dict[str, list[Bundle]] = {}
+    for bundle in ordered:
+        group = groups.setdefault(str(bundle.attrs.get(key, id(bundle))), [])
+        group.append(bundle)
+        if len(group) == inputs:
+            return group
+    return []
+
+
+def _with_defects(bundle: Bundle, tags: set[str]) -> Bundle:
+    """The bundle with its `defects` attr set to `tags` (comma-joined, sorted)."""
+    attrs = dict(bundle.attrs)
+    attrs[DEFECTS_ATTR] = ",".join(sorted(tags))
+    return Bundle(qty=bundle.qty, thing=bundle.thing, uom=bundle.uom, attrs=attrs)
+
+
+def _caught_tags(detect: Detect | None, bundle: Bundle) -> set[str]:
+    """The bundle's tags a gate's detection looks for (empty when none or no detect)."""
+    if detect is None:
+        return set()
+    return defect_tags([bundle]) & detect.tags
+
+
+def _is_terminal(sink: Sink) -> bool:
+    """A sink where the job ends: not a stock, not a sink that routes onward."""
+    return not isinstance(sink, Stock) and not getattr(sink, "routes_onward", False)
+
+
+def _escape(found: bool, shipped: bool) -> str:
+    """The escape column (E2): found at a finds_escapes step, else shipped, else ""."""
+    if found:
+        return "found"
+    return "shipped" if shipped else ""

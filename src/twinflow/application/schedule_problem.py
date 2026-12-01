@@ -173,7 +173,13 @@ def _rework_cycles(routing: Mapping[str, Sequence[str]]) -> Iterator[ScheduleIss
 
 
 def _labor_issues(model: CompiledModel) -> Iterator[ScheduleIssue]:
-    for skill in sorted({spec.labor_skill for spec in model.locations}):
+    for spec in model.locations:
+        if spec.labor_skill is None:
+            message = "A step with no labor (labor_skill: null) is not scheduled"
+            yield _issue("labor_free_step", f"locations.{spec.location_id}", message)
+    for skill in sorted(
+        {spec.labor_skill for spec in model.locations if spec.labor_skill is not None}
+    ):
         holders = [pool.name for pool in model.labor_pools if skill in pool.skills]
         if not holders:
             yield _issue("skill_without_pool", f"labor.{skill}", "No labor pool has this skill")
@@ -387,7 +393,7 @@ def _problem(problem_id: str, model: CompiledModel, orders: Sequence[Mapping[str
     operator_pools, calendars = _labor(model.labor_pools, latest_release + PLANNING_WINDOW_SECONDS)
     pool_by_skill = {skill: pool for pool in model.labor_pools for skill in pool.skills}
     stations = {
-        spec.location_id: _station(spec, pool_by_skill[spec.labor_skill])
+        spec.location_id: _station(spec, pool_by_skill[str(spec.labor_skill)])
         for spec in model.locations
     }
     jobs = tuple(

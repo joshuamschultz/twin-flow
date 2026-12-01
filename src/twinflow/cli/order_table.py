@@ -61,7 +61,7 @@ def on_shift_busy(
     pool_of_skill = {skill: pool.name for pool in compiled.labor_pools for skill in pool.skills}
     calendars: dict[str, ShiftCalendar] = {}
     for spec in compiled.locations:
-        calendar = calendar_of_pool.get(pool_of_skill.get(spec.labor_skill, ""))
+        calendar = calendar_of_pool.get(pool_of_skill.get(spec.labor_skill or "", ""))
         if calendar is not None:
             calendars[spec.location_id] = calendar
     engine = KpiEngine()
