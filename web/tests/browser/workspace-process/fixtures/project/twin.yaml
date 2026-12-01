@@ -1,0 +1,7 @@
+# A small project folder for the workspace-process browser specs (W4).
+canvas: process.json
+client: Acme
+resources:
+  engineer:
+    people: 3
+    rate: 75

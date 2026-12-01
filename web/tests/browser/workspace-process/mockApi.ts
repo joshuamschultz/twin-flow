@@ -4,7 +4,7 @@
 // each change, so a spec can upload, replace and re-check without the Python service.
 // Other builders: call `mockWorkspace(page)` and add routes with `extra`.
 import type { Page, Route } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const DOCS = fileURLToPath(
@@ -12,6 +12,11 @@ const DOCS = fileURLToPath(
 );
 // The fixtures are loose JSON on purpose: specs reach into them freely.
 type Json = { [key: string]: any };
+
+const FIXTURES = fileURLToPath(new URL("./fixtures/", import.meta.url));
+/** Chromium leaves file bytes out of a recorded multipart body; read the fixture instead. */
+const fixtureText = (path: string) =>
+  existsSync(FIXTURES + path) ? readFileSync(FIXTURES + path, "utf8") : "";
 
 export const readExample = (name: "workspace" | "forecast"): Json =>
   JSON.parse(readFileSync(`${DOCS}example.${name}.json`, "utf8")) as Json;
@@ -207,8 +212,14 @@ export async function mockWorkspace(
         request.postDataBuffer() ?? Buffer.from(""),
         request.headers()["content-type"] ?? "",
       );
-      const paths = parts.filter((p) => p.name === "paths").map((p) => p.body);
-      const files = parts.filter((p) => p.name === "files");
+      const archive = parts.find((p) => p.name === "archive");
+      // A zip: the mock does not unzip; it stands for a folder with a setup and a map.
+      const paths = archive
+        ? ["zipped/twin.yaml", "zipped/process.json"]
+        : parts.filter((p) => p.name === "paths").map((p) => p.body);
+      const files = archive
+        ? paths.map((path) => ({ name: "files", body: path }))
+        : parts.filter((p) => p.name === "files");
       const name = parts.find((p) => p.name === "name")?.body || "";
       const root = paths[0]?.split("/")[0] ?? "project";
       const strip = (p: string) =>
@@ -229,14 +240,15 @@ export async function mockWorkspace(
         runs: 0,
         last_run: null,
         files: paths.map((p, i) => {
-          texts.set(strip(p), files[i]?.body ?? "");
+          const body = files[i]?.body || fixtureText(p);
+          texts.set(strip(p), body);
           return {
             path: strip(p),
             kind: kindOf(strip(p)),
             status: "ok",
-            facts: `${(files[i]?.body ?? "").split("\n").filter(Boolean).length} lines`,
+            facts: `${body.split("\n").filter(Boolean).length} lines`,
             changed: false,
-            size: files[i]?.body.length ?? 0,
+            size: body.length,
           };
         }),
         states: [],
@@ -288,7 +300,9 @@ export async function mockWorkspace(
           path: file,
           kind: kindOf(file),
           status: "ok",
-          facts: `${text.split("\n").filter(Boolean).length - 1} rows`,
+          facts: text
+            ? `${text.split("\n").filter(Boolean).length - 1} rows`
+            : "New file",
           changed: true,
           size: text.length,
         };

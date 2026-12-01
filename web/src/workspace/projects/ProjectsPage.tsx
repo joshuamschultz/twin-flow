@@ -12,11 +12,15 @@ import {
   type ProjectIssue,
 } from "../api";
 import { CheckResults } from "./CheckResults";
+import { FilePreview } from "./FilePreview";
 import { FileTree } from "./FileTree";
+import { FOLDER_INPUT_ID, FolderDrop } from "./FolderDrop";
+import { routeDrop, type Picked } from "./folder";
 import { ImportBar } from "./ImportBar";
 import { ProjectHead } from "./ProjectHead";
 import { ProjectList } from "./ProjectList";
 import { ThreeInputs, foldThreeInputs } from "./ThreeInputs";
+import { navigate } from "../routes";
 import { importBar, type ImportPhase } from "./words";
 
 export function ProjectsPage(props: { projectId: string | null }) {
@@ -40,6 +44,8 @@ export function ProjectsPage(props: { projectId: string | null }) {
     before?: string;
   }>({ id: null, phase: "idle", failure: [] });
   const [error, setError] = useState("");
+  const [sending, setSending] = useState<string[]>([]);
+  const [previewing, setPreviewing] = useState("");
 
   const counts = Object.fromEntries(
     (clients.data ?? []).map((c) => [c.id, c.projects]),
@@ -82,6 +88,29 @@ export function ProjectsPage(props: { projectId: string | null }) {
     onError: (failure) => setError(failure.message),
   });
 
+  const upload = useMutation({
+    mutationFn: async (picked: Picked[]) => {
+      const action = routeDrop(picked, project.data?.files ?? null);
+      setSending(picked.map((p) => p.path));
+      if (action.kind === "zip")
+        return projectsApi.uploadZip(
+          action.file,
+          action.file.name.replace(/\.zip$/i, ""),
+        );
+      if (action.kind === "folder") return projectsApi.upload(action.files);
+      if (action.kind === "file")
+        return projectsApi.putFile(project.data!.id, action.path, action.file);
+      return null;
+    },
+    onSuccess: (next) => {
+      if (!next) return;
+      show(next);
+      if (next.id !== project.data?.id) navigate("projects", { id: next.id });
+    },
+    onError: (failure) => setError(failure.message),
+    onSettled: () => setSending([]),
+  });
+
   const open = project.data;
   const mine = phase.id === open?.id ? phase : null;
   const checking =
@@ -98,6 +127,13 @@ export function ProjectsPage(props: { projectId: string | null }) {
             what the check finds, and import. Then ask your questions.
           </p>
         </div>
+        <button
+          type="button"
+          className="ws-btn primary"
+          onClick={() => document.getElementById(FOLDER_INPUT_ID)?.click()}
+        >
+          New project
+        </button>
       </div>
       {(error || rows.error || project.error) && (
         <div className="ws-error" role="alert">
@@ -108,10 +144,13 @@ export function ProjectsPage(props: { projectId: string | null }) {
         </div>
       )}
       {rows.data && !rows.data.length && (
-        <EmptyState
-          title="No projects yet."
-          body={<p>Drop a project folder or a zip below to start one.</p>}
-        />
+        <div className="ws-pj-empty">
+          <EmptyState
+            title="No projects yet."
+            body={<p>Drop a project folder or a zip below to start one.</p>}
+          />
+          <FolderDrop onPicked={(p) => upload.mutate(p)} sending={sending} />
+        </div>
       )}
       <div className="ws-pj">
         {!!rows.data?.length && (
@@ -121,11 +160,12 @@ export function ProjectsPage(props: { projectId: string | null }) {
           <div className="ws-pj-main">
             <ProjectHead project={open} />
             <ThreeInputs />
+            <FolderDrop onPicked={(p) => upload.mutate(p)} sending={sending} />
             <FileTree
               files={open.files}
               issues={open.issues}
               checking={open.status === "checking"}
-              onPreview={() => undefined}
+              onPreview={setPreviewing}
               onReplace={(path, file) =>
                 replace.mutate({ id: open.id, path, file })
               }
@@ -148,6 +188,14 @@ export function ProjectsPage(props: { projectId: string | null }) {
           </div>
         )}
       </div>
+      {open && previewing && (
+        <FilePreview
+          key={previewing}
+          projectId={open.id}
+          path={previewing}
+          onClose={() => setPreviewing("")}
+        />
+      )}
     </section>
   );
 }

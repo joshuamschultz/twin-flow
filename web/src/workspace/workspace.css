@@ -2065,3 +2065,90 @@
     width: 120px;
   }
 }
+
+/* FolderDrop and FilePreview */
+.ws-drop {
+  border: 1.5px dashed var(--ba-rule);
+  border-radius: 4px;
+  background: var(--ba-tint);
+  padding: 22px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ws-drop.over {
+  border-color: var(--ba-accent);
+  border-style: solid;
+}
+.ws-drop-text {
+  flex: 1;
+  min-width: 220px;
+}
+.ws-drop-text b {
+  color: var(--ba-headline);
+  font: 500 17px var(--ba-font-display);
+  display: block;
+}
+.ws-drop-text span {
+  font-size: 13px;
+  color: var(--ba-body-2);
+}
+.ws-pick {
+  position: relative;
+}
+.ws-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.ws-pick:focus-within {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 2px;
+}
+.ws-sending {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 12.5px var(--ba-font-mono);
+  color: var(--ba-body-2);
+}
+.ws-pj-empty {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.ws-preview {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  border: 1px solid var(--ba-border);
+  border-radius: 4px;
+  background: var(--ba-surface);
+  color: var(--ba-body);
+  padding: 20px;
+}
+.ws-preview::backdrop {
+  background: rgb(0 20 50 / 0.45);
+}
+.ws-preview h3 {
+  font: 500 15px var(--ba-font-mono);
+  color: var(--ba-headline);
+  margin: 0;
+}
+.ws-preview .ws-rowpeek {
+  margin-top: 8px;
+}
+.ws-preview-text {
+  margin: 12px 0 0;
+  padding: 12px;
+  background: var(--ba-surface-2);
+  border: 1px solid var(--ba-border);
+  border-radius: 2px;
+  font: 12.5px/1.5 var(--ba-font-mono);
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 60vh;
+}
