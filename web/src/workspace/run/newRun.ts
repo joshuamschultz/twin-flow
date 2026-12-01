@@ -77,7 +77,9 @@ export function runEntries(
   labels: Record<string, string>,
 ): string[] {
   const named = form.ticked.map((id) => labels[id] ?? id);
-  return stacked(form) ? ["No change", named.join(" + ")] : ["No change", ...named];
+  return stacked(form)
+    ? ["No change", named.join(" + ")]
+    : ["No change", ...named];
 }
 
 /** The runs go side by side, so the time is one run's time. */

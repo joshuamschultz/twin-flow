@@ -1,9 +1,16 @@
 // New run: ask one question of one project (DESIGN.md workspace-process 4.2). Form state,
 // submit and progress live here; the parts draw what they are given.
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { EmptyState } from "../../decision/primitives";
-import { projectsApi, runsApi, type Project, type RunJob } from "../api";
+import {
+  ApiError,
+  projectsApi,
+  runsApi,
+  type Project,
+  type RunJob,
+  type WhatIf,
+} from "../api";
 import { navigate, routeHref } from "../routes";
 import {
   aboutWords,
@@ -16,6 +23,8 @@ import {
   withRequest,
   type RunForm,
 } from "./newRun";
+import { NumberEditor } from "./NumberEditor";
+import { draftName, editsToChanges, issuesByPath } from "./numbers";
 import { RequestPicker } from "./RequestPicker";
 import { RunSettings } from "./RunSettings";
 import { RunSummary } from "./RunSummary";
@@ -68,18 +77,79 @@ function RunPanel(props: {
   projects: { id: string; label: string }[];
 }) {
   const { project } = props;
+  const cache = useQueryClient();
   const [form, setForm] = useState<RunForm>(() => initialForm(project));
   const [started, setStarted] = useState<RunJob[] | null>(null);
-  const labels = Object.fromEntries(
-    project.whatifs.map((w) => [w.id, w.label]),
-  );
-  const entries = runEntries(form, labels);
-  const blocked = blockedReason(form, project);
+  // The number editor's unsaved edit: typed text by path, its name, ticked or not.
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [name, setName] = useState<string | null>(null);
+  const [draftTicked, setDraftTicked] = useState(true);
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  const rows = project.key_numbers.flatMap((g) => g.rows);
+  const changes = editsToChanges(rows, edits);
+  const label = name ?? draftName(rows, edits);
+  const draft = changes.length
+    ? {
+        label: label || "A change to try",
+        count: changes.length,
+        ticked: draftTicked,
+      }
+    : null;
+  const DRAFT = "__draft__";
+  const withDraft: RunForm = draft?.ticked
+    ? { ...form, ticked: [...form.ticked, DRAFT] }
+    : form;
+  const labels = {
+    ...Object.fromEntries(project.whatifs.map((w) => [w.id, w.label])),
+    [DRAFT]: draft?.label ?? "",
+  };
+  const entries = runEntries(withDraft, labels);
+  const blocked = blockedReason(withDraft, project);
 
+  const failed = (error: Error) =>
+    setServerErrors(
+      error instanceof ApiError && error.issues.length
+        ? issuesByPath(error.issues as { path?: string; words?: string }[])
+        : { "": error.message },
+    );
+  const makeWhatIf = (save: boolean) =>
+    projectsApi.createWhatIf(project.id, {
+      label: draft!.label,
+      changes,
+      save,
+    });
+  const save = useMutation({
+    mutationFn: () => makeWhatIf(true),
+    onMutate: () => setServerErrors({}),
+    onSuccess: (made: WhatIf) => {
+      cache.setQueryData<Project>(["project", project.id], {
+        ...project,
+        whatifs: [...project.whatifs.filter((w) => w.id !== made.id), made],
+      });
+      void cache.invalidateQueries({ queryKey: ["project", project.id] });
+      setForm({ ...form, ticked: [...form.ticked, made.id] });
+      setEdits({});
+      setName(null);
+      setDraftTicked(true);
+    },
+    onError: failed,
+  });
   const submit = useMutation({
-    mutationFn: () =>
-      runsApi.submit(project.id, requestBody(form, crypto.randomUUID())),
+    mutationFn: async () => {
+      // An unsaved edit still runs: it goes up unsaved and runs under its id.
+      const ticked = draft?.ticked
+        ? [...form.ticked, (await makeWhatIf(false)).id]
+        : form.ticked;
+      return runsApi.submit(
+        project.id,
+        requestBody({ ...form, ticked }, crypto.randomUUID()),
+      );
+    },
+    onMutate: () => setServerErrors({}),
     onSuccess: (group) => setStarted(group.jobs),
+    onError: (error) => {
+      if (error instanceof ApiError && error.issues.length) failed(error);
+    },
   });
 
   const toggle = (id: string) => {
@@ -107,9 +177,7 @@ function RunPanel(props: {
             <select
               className="ws-in"
               value={project.id}
-              onChange={(e) =>
-                navigate("new-run", { project: e.target.value })
-              }
+              onChange={(e) => navigate("new-run", { project: e.target.value })}
             >
               {props.projects.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -147,10 +215,27 @@ function RunPanel(props: {
           <WhatIfPicker
             whatifs={project.whatifs}
             ticked={form.ticked}
-            draft={null}
+            draft={draft}
             onToggle={toggle}
-            onToggleDraft={() => undefined}
-          />
+            onToggleDraft={() => setDraftTicked(!draftTicked)}
+          >
+            <NumberEditor
+              groups={project.key_numbers}
+              edits={edits}
+              serverErrors={serverErrors}
+              name={label}
+              canSave={changes.length > 0}
+              saving={save.isPending}
+              open={!project.whatifs.length}
+              onEdit={(path, text) => {
+                setEdits({ ...edits, [path]: text });
+                const { [path]: _gone, ...rest } = serverErrors;
+                setServerErrors(rest);
+              }}
+              onName={setName}
+              onSave={() => save.mutate()}
+            />
+          </WhatIfPicker>
           <RunSettings
             value={form.settings}
             request={form.request}
@@ -170,11 +255,14 @@ function RunPanel(props: {
             sending={submit.isPending}
             onRun={() => submit.mutate()}
           />
-          {submit.error && (
-            <div className="ws-error" role="alert">
-              {submit.error.message}
-            </div>
-          )}
+          {submit.error &&
+            !(
+              submit.error instanceof ApiError && submit.error.issues.length
+            ) && (
+              <div className="ws-error" role="alert">
+                {submit.error.message}
+              </div>
+            )}
           {started && (
             <p className="ws-hint" role="status">
               {started.length} runs started.

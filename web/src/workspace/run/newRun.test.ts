@@ -67,8 +67,7 @@ describe("requestBody", () => {
   it("no tick is one run with no change; 2 and 3 ticks keep the order shown", () => {
     expect(requestBody(form(), "k").whatifs).toEqual([null]);
     expect(
-      requestBody(form({ ticked: ["cfo-covered", "maker-slow"] }), "k")
-        .whatifs,
+      requestBody(form({ ticked: ["cfo-covered", "maker-slow"] }), "k").whatifs,
     ).toEqual([null, "cfo-covered", "maker-slow"]);
     expect(
       requestBody(
@@ -79,10 +78,7 @@ describe("requestBody", () => {
   });
 
   it("leaves the look-ahead out unless it is a forecast", () => {
-    const body = requestBody(
-      withRequest(form(), "analysis", project),
-      "k",
-    );
+    const body = requestBody(withRequest(form(), "analysis", project), "k");
     expect(body.state).toBeNull();
     expect(body.settings).toEqual({ runs: 30, seed: 7 });
   });
