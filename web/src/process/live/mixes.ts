@@ -7,7 +7,7 @@ import type {
   ScenarioOk,
   SweepScenario,
 } from "../types";
-import { runMix } from "./api";
+import { runMix, type LiveClient } from "./api";
 
 export const MAX_MIXES = 5;
 
@@ -40,6 +40,7 @@ export const emptyMixes = (): MixState => ({
 export async function addMix(
   state: MixState,
   request: LiveRunRequest,
+  run: LiveClient["run"] = runMix,
 ): Promise<MixState> {
   if (state.mixes.length >= MAX_MIXES)
     return {
@@ -49,7 +50,7 @@ export async function addMix(
         words: `You can keep ${MAX_MIXES} mixes. Remove one first.`,
       },
     };
-  const out = await runMix(request);
+  const out = await run(request);
   if (!out.ok)
     return { ...state, running: false, error: out.issue ?? "network" };
   const r = out.response;
@@ -80,10 +81,14 @@ export async function addMix(
 
 /** Asks for the volume test of a mix that already ran. The server returns the same mix
  *  with its sweep; the mix keeps its place. */
-export async function addSweep(state: MixState, id: string): Promise<MixState> {
+export async function addSweep(
+  state: MixState,
+  id: string,
+  run: LiveClient["run"] = runMix,
+): Promise<MixState> {
   const mix = state.mixes.find((m) => m.scenario.id === id);
   if (!mix) return state;
-  const out = await runMix({ ...mix.request, include: ["volume_sweep"] });
+  const out = await run({ ...mix.request, include: ["volume_sweep"] });
   if (!out.ok)
     return { ...state, running: false, error: out.issue ?? "network" };
   const sweep = out.response.volume_sweep;
