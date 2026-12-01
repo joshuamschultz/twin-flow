@@ -33,10 +33,7 @@ def _validator(schema: dict) -> jsonschema.Draft202012Validator:
 
 
 def _errors(schema: dict, doc: object) -> list[str]:
-    return [
-        f"{list(e.absolute_path)}: {e.message}"
-        for e in _validator(schema).iter_errors(doc)
-    ]
+    return [f"{list(e.absolute_path)}: {e.message}" for e in _validator(schema).iter_errors(doc)]
 
 
 def _example(name: str) -> dict:
@@ -73,9 +70,18 @@ def test_schema_rejects_a_bad_caution_section() -> None:
 def test_failed_scenario_has_a_problem_and_no_numbers() -> None:
     doc = _example("example.process-results.json")
     doc["scenarios"].append(
-        {"id": "broken", "label": "Broken", "kind": "mix", "one_line": "x", "does": [],
-         "owner": None, "start_week": None, "status": "failed", "tags": [],
-         "problem": "A step points at a person who does not exist."}
+        {
+            "id": "broken",
+            "label": "Broken",
+            "kind": "mix",
+            "one_line": "x",
+            "does": [],
+            "owner": None,
+            "start_week": None,
+            "status": "failed",
+            "tags": [],
+            "problem": "A step points at a person who does not exist.",
+        }
     )
     assert _errors(_schemas()["results"], doc) == []
     doc["scenarios"][-1]["summary"] = {}
