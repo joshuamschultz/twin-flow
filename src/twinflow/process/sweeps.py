@@ -105,14 +105,14 @@ def find_break_even(
 
 
 def error_rate_now(run: ScenarioRun, step: str, resource: str) -> float:
-    """The helper's set error rate, or the rate seen in the run when it has none."""
+    """The helper's set error rate, or the rate seen in the run when it has none: mistakes
+    recorded at the step (on any part, rework and escape fixes included) per main run."""
     rate = getattr(run.overlay.resources.get(resource), "error_rate", None)
     if isinstance(rate, int | float):
         return float(rate)
-    mains = [
-        o for o in run.ops if o.step_id == step and o.resource_id == resource and o.part == "main"
-    ]
-    return sum(o.errors_made for o in mains) / len(mains) if mains else 0.0
+    at_step = [o for o in run.ops if o.step_id == step]
+    mains = sum(1 for o in at_step if o.resource_id == resource and o.part == "main")
+    return sum(o.errors_made for o in at_step) / mains if mains else 0.0
 
 
 def break_evens(

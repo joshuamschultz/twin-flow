@@ -17,6 +17,7 @@ from twinflow.process.records import ScenarioRun
 from twinflow.process.sweeps import (
     VOLUME_XS,
     break_evens,
+    error_rate_now,
     find_break_even,
     helper_steps,
     volume_sweep,
@@ -130,3 +131,28 @@ def test_volume_sweep_points_and_break_volumes() -> None:
 def test_volume_sweep_break_is_none_when_never_full() -> None:
     sweep = volume_sweep(lambda o: run(o.get("scenario", "today")), "today")
     assert all(b.at_x is None and b.at_jobs_per_month is None for b in sweep.breaks)
+
+
+def test_error_rate_now_is_measured_when_the_helper_has_none() -> None:
+    from twinflow.process.overlay import parse_overlay
+
+    base = run()
+    ov = parse_overlay({"resources": {"manila": {"kind": "overseas", "rate": 12}}}, base.canvas)
+    mains = [
+        op(1, "x", f"j{i}", "pick", part="main", resource_id="manila", resource_kind="overseas")
+        for i in range(4)
+    ]
+    redo = op(
+        1,
+        "x",
+        "j0",
+        "pick",
+        part="rework",
+        resource_id="manila",
+        resource_kind="overseas",
+        errors_made=1,
+        errors_caught=1,
+    )
+    r = replace(base, overlay=ov, ops=(*mains, redo))
+    assert error_rate_now(r, "pick", "manila") == 0.25
+    assert error_rate_now(run("agents"), "enter", "order_agent") == 0.05
