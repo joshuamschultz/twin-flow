@@ -14,7 +14,7 @@ import difflib
 import json
 import logging
 import shutil
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -84,19 +84,19 @@ def flatten(model: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return found
 
 
-def file_marks(old: str, new: str) -> builtins.list[dict[str, Any]]:
-    """Line marks of `new` against `old`: `+` added, `!` changed, `-` removed (old text)."""
+def file_marks(old: str, new: str, bad_lines: Iterable[int] = ()) -> builtins.list[dict[str, Any]]:
+    """Line marks of `new` against `old`. A change is its old text as `-` (shown after line
+    `line`, 0 for the top) and its new text as `+`. `!` marks a line that needs a fix."""
     marks: list[dict[str, Any]] = []
     a, b = old.splitlines(), new.splitlines()
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(a=a, b=b, autojunk=False).get_opcodes():
-        if tag == "insert":
+        if tag in ("replace", "delete"):
+            marks += [{"line": j1, "sign": "-", "text": a[i]} for i in range(i1, i2)]
+        if tag in ("replace", "insert"):
             marks += [{"line": j + 1, "sign": "+"} for j in range(j1, j2)]
-        elif tag == "replace":
-            marks += [{"line": j + 1, "sign": "!"} for j in range(j1, j2)]
-            marks += [{"line": j2, "sign": "-", "text": a[i]} for i in range(i1 + (j2 - j1), i2)]
-        elif tag == "delete":
-            marks += [{"line": max(j1, 1), "sign": "-", "text": a[i]} for i in range(i1, i2)]
-    return marks
+    bad = set(bad_lines)
+    marks = [m for m in marks if m["sign"] == "-" or m["line"] not in bad]
+    return marks + [{"line": line, "sign": "!"} for line in sorted(bad)]
 
 
 def parse_problems(files: dict[str, str]) -> builtins.list[dict[str, Any]]:
@@ -363,11 +363,17 @@ class SetupEditor:
             "diff": self._changes(project_id, base_files, files, issues) if has_draft else [],
             "issues": [_full_issue(i) for i in issues],
             "files": [
-                {"path": name, "text": text, "marks": file_marks(base_files.get(name, ""), text)}
+                {
+                    "path": name,
+                    "text": text,
+                    "marks": file_marks(
+                        base_files.get(name, "") if has_draft else text,
+                        text,
+                        _bad_lines(name, issues),
+                    ),
+                }
                 for name, text in files.items()
-            ]
-            if has_draft
-            else [{"path": name, "text": text, "marks": []} for name, text in files.items()],
+            ],
         }
 
     @staticmethod
@@ -463,6 +469,17 @@ def _issue(file: str, words: str, path: str | None = None) -> dict[str, Any]:
         "words": words,
         "fix": "Undo the change or fix the file.",
     }
+
+
+def _bad_lines(name: str, issues: Sequence[dict[str, Any]]) -> builtins.list[int]:
+    """The lines of one file that hold a problem."""
+    return sorted(
+        {
+            int(i["line"])
+            for i in map(_full_issue, issues)
+            if i["level"] == "problem" and i["file"] == name and isinstance(i.get("line"), int)
+        }
+    )
 
 
 def _full_issue(issue: dict[str, Any]) -> dict[str, Any]:

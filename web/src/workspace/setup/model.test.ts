@@ -146,13 +146,22 @@ describe("fileRows: marks → the rows of the marked view", () => {
     ]);
   });
 
-  it("a changed line with no problem is shown as new text", () => {
+  it("the service's ! means a line to fix; + is a change (contract: +/- change, ! fix)", () => {
     const rows = fileRows(
-      "a\nb",
-      [{ line: 2, sign: "!" }],
+      "a\nb\nc",
+      [
+        { line: 1, sign: "-", text: "a0" },
+        { line: 2, sign: "+" },
+        { line: 3, sign: "!" },
+      ],
       [issue(2, "warning")],
     );
-    expect(rows[1]).toEqual({ no: 2, sign: "+", kind: "add", text: "b" });
+    expect(rows.map((r) => [r.no, r.sign, r.kind, r.text])).toEqual([
+      [1, " ", "", "a"],
+      [null, "−", "del", "a0"],
+      [2, "+", "add", "b"],
+      [3, "!", "err", "c"],
+    ]);
   });
 
   it("a removed line before the first line goes on top", () => {

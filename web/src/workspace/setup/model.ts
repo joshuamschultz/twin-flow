@@ -133,19 +133,20 @@ export type FileRow = {
 };
 
 /** One file's text and marks → the rows of the marked view. A `-` mark at line L is shown
- *  after line L, with its old text and no number. A line with a problem gets `!`; any
- *  other changed line (`+` or the service's `!` for a changed line) is new text, `+`. */
+ *  after line L, with its old text and no number. A `+` mark is new text. A line to fix
+ *  (a `!` mark, or a problem in `issues`) gets `!`, which wins over `+`. */
 export function fileRows(
   text: string,
   marks: SetupModel["files"][number]["marks"],
   issues: Issue[],
 ): FileRow[] {
   const lines = text.split("\n");
-  const bad = new Set(
-    issues.filter((i) => i.level === "problem").map((i) => i.line),
-  );
+  const bad = new Set([
+    ...issues.filter((i) => i.level === "problem").map((i) => i.line),
+    ...marks.filter((m) => m.sign === "!").map((m) => m.line),
+  ]);
   const changed = new Set(
-    marks.filter((m) => m.sign !== "-").map((m) => m.line),
+    marks.filter((m) => m.sign === "+").map((m) => m.line),
   );
   const removed = (after: number): FileRow[] =>
     marks

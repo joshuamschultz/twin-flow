@@ -103,3 +103,25 @@ def test_start_a_draft_from_an_older_setup(client: TestClient) -> None:
     assert draft["has_draft"] is True and draft["based_on"]["version"] == "c2"
     assert [c["words"] for c in draft["diff"]] == ["People: 3 → 2"]
     assert client.post(f"{base}/draft/from/c9").status_code == 404
+
+
+def test_file_marks_use_plus_and_minus_for_changes() -> None:
+    """A changed line is the old text as `-` and the new as `+`; `!` is kept for issues."""
+    from twinflow.application.process_setup import file_marks
+
+    marks = file_marks("a: 1\nb: 2\nc: 3\n", "a: 1\nb: 5\nc: 3\nd: 4\n")
+    assert marks == [
+        {"line": 1, "sign": "-", "text": "b: 2"},
+        {"line": 2, "sign": "+"},
+        {"line": 4, "sign": "+"},
+    ]
+    assert not any(m["sign"] == "!" for m in marks)
+
+
+def test_a_line_with_a_problem_is_marked_bang(client: TestClient) -> None:
+    project = upload(client)
+    url = f"{API}/projects/{project['id']}/setup/draft"
+    draft = client.put(url, json={"files": {"twin.yaml": "resources: [unclosed\n"}}).json()
+    twin = next(f for f in draft["files"] if f["path"] == "twin.yaml")
+    line = draft["issues"][0]["line"]
+    assert {"line": line, "sign": "!"} in twin["marks"]
