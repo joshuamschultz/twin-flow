@@ -342,7 +342,9 @@ def _check_scenarios(raw: Any, canvas: Canvas) -> list[DomainIssue]:
     return issues
 
 
-def _check_shape(raw: Mapping[str, Any], canvas: Canvas) -> list[DomainIssue]:
+def _check_shape(
+    raw: Mapping[str, Any], canvas: Canvas, project_dir: Path | None = None
+) -> list[DomainIssue]:
     issues = [
         _warn(f"$.{key}", f"{key} is not a twin.yaml setting, so it is not used")
         for key in raw
@@ -355,15 +357,19 @@ def _check_shape(raw: Mapping[str, Any], canvas: Canvas) -> list[DomainIssue]:
     else:
         lanes = _internal_lane_ids(canvas)
         for rid, entry in _merged_resources(resources, canvas).items():
-            issues.extend(check_resource(rid, entry, path=f"$.resources.{rid}", lane_ids=lanes))
+            issues.extend(
+                check_resource(
+                    rid, entry, path=f"$.resources.{rid}", lane_ids=lanes, project_dir=project_dir
+                )
+            )
     issues.extend(_check_assign_map(raw.get("assign"), "$.assign"))
     issues.extend(_check_scenarios(raw.get("scenarios"), canvas))
     return issues
 
 
-def _build(raw: Mapping[str, Any], canvas: Canvas) -> Overlay:
+def _build(raw: Mapping[str, Any], canvas: Canvas, project_dir: Path | None = None) -> Overlay:
     resources = {
-        rid: parse_resource(rid, entry)
+        rid: parse_resource(rid, entry, project_dir)
         for rid, entry in _merged_resources(raw.get("resources") or {}, canvas).items()
     }
     scenarios: list[Scenario] = []
@@ -399,25 +405,27 @@ def _dedupe(issues: Iterable[DomainIssue]) -> list[DomainIssue]:
     return list(dict.fromkeys(issues))
 
 
-def check_overlay(raw: Any, canvas: Canvas) -> list[DomainIssue]:
+def check_overlay(raw: Any, canvas: Canvas, project_dir: Path | None = None) -> list[DomainIssue]:
     """Every problem in a raw twin.yaml against its canvas, with paths."""
     if not isinstance(raw, Mapping):
         return [_err("$", "twin.yaml must be a mapping of settings")]
-    issues = _check_shape(raw, canvas)
+    issues = _check_shape(raw, canvas, project_dir)
     if any(i.severity == "error" for i in issues):
         return _dedupe(issues)
-    overlay = _build(raw, canvas)
+    overlay = _build(raw, canvas, project_dir)
     for scenario in overlay.scenarios:
         issues.extend(resolve_assignments(canvas, overlay, scenario.id)[1])
     return _dedupe(issues)
 
 
-def parse_overlay(raw: Mapping[str, Any], canvas: Canvas) -> Overlay:
+def parse_overlay(
+    raw: Mapping[str, Any], canvas: Canvas, project_dir: Path | None = None
+) -> Overlay:
     """Check then build the overlay. Raises OverlayError when the check finds an error."""
-    errors = [i for i in check_overlay(raw, canvas) if i.severity == "error"]
+    errors = [i for i in check_overlay(raw, canvas, project_dir) if i.severity == "error"]
     if errors:
         raise OverlayError(errors)
-    return _build(raw, canvas)
+    return _build(raw, canvas, project_dir)
 
 
 def load_overlay(path: str | Path, canvas: Canvas | None = None) -> tuple[Canvas, Overlay]:
@@ -428,7 +436,7 @@ def load_overlay(path: str | Path, canvas: Canvas | None = None) -> tuple[Canvas
         raise OverlayError([_err("$", "twin.yaml must be a mapping of settings")])
     if canvas is None:
         canvas = load_canvas(target.parent / str(raw.get("canvas", "process.json")))
-    return canvas, parse_overlay(raw, canvas)
+    return canvas, parse_overlay(raw, canvas, target.parent)
 
 
 # --- init ------------------------------------------------------------------------------------

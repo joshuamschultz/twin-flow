@@ -20,6 +20,7 @@ from typing import Any
 
 from twinflow.process.canvas import SCHEMA_VERSION, check_canvas, parse_canvas
 from twinflow.process.overlay import init_overlay, write_overlay
+from twinflow.process.settings import load_defaults
 from twinflow.process.tables import TableError, read_table
 
 REQUIRED_COLUMNS = ("step", "who", "minutes")
@@ -38,10 +39,13 @@ STEP_KINDS = frozenset(
     "transport system".split()
 )
 
-DEFAULT_JOBS_PER_MONTH = 20
-DEFAULT_WORKDAYS_PER_MONTH = 21.7
-DEFAULT_PEOPLE = 1
-DEFAULT_HOURS_PER_WEEK = 40
+START_SETTINGS = (
+    "jobs_per_month",
+    "workdays_per_month",
+    "hours_per_day",
+    "people",
+    "hours_per_week",
+)
 _PHASE = "main"
 _START = "start"
 _END = "end"
@@ -163,10 +167,27 @@ def _read_rows(source: str | Path | Iterable[Mapping[str, Any]]) -> list[dict[st
     return [{_normal_key(k): v for k, v in row.items() if k is not None} for row in source]
 
 
+def start_defaults(project_dir: str | Path | None = None) -> dict[str, float]:
+    """The `start:` numbers: the package file with the project's laid over it, checked."""
+    block = load_defaults(project_dir).get("start")
+    if not isinstance(block, Mapping):
+        raise ValueError("process-defaults.yaml: start must be a block of named settings")
+    out: dict[str, float] = {}
+    for name in START_SETTINGS:
+        value = block.get(name)
+        if isinstance(value, bool) or not isinstance(value, int | float) or value <= 0:
+            raise ValueError(
+                f"process-defaults.yaml: start.{name} must be a number above 0, not {value!r}"
+            )
+        out[name] = value
+    return out
+
+
 class _Builder:
     """Collects one canvas from table rows. Every problem is kept, not just the first."""
 
-    def __init__(self) -> None:
+    def __init__(self, defaults: Mapping[str, float]) -> None:
+        self.defaults = defaults
         self.problems: list[str] = []
         self.lanes: dict[str, dict[str, Any]] = {}
         self.steps: list[dict[str, Any]] = []
@@ -185,8 +206,8 @@ class _Builder:
                 lane["external"] = True
             else:
                 lane.update(
-                    people=DEFAULT_PEOPLE,
-                    hours_per_week=DEFAULT_HOURS_PER_WEEK,
+                    people=self.defaults["people"],
+                    hours_per_week=self.defaults["hours_per_week"],
                     available=1,
                     assumed=True,
                 )
@@ -317,17 +338,19 @@ def canvas_from_steps_table(
     name: str,
     unit: str = "job",
     jobs_per_month: float | None = None,
-    hours_per_day: float = 8,
+    hours_per_day: float | None = None,
     *,
     trigger: str | None = None,
     output: str | None = None,
+    project_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Turn a steps table into a canvas dict that passes `check_canvas`.
 
     Columns: `step, who, minutes` (required) and `wait_days, after, rate, people,
     right_first_time, share, outside_days, kind` (optional). `minutes` is `10` or
     `5-10-30`. A blank `after` means the row above; otherwise earlier step names split
-    by `;`. Raises `StartError` listing every bad row and column.
+    by `;`. Raises `StartError` listing every bad row and column. Guessed numbers come from
+    `process-defaults.yaml` (`start:`), and a copy in `project_dir` overrides them by key.
     """
     rows = [r for r in _read_rows(path_or_rows) if any(_cell(r, k) for k in r)]
     if not rows:
@@ -335,7 +358,8 @@ def canvas_from_steps_table(
     problems = _check_columns(rows)
     if problems:
         raise StartError(problems)
-    builder = _Builder()
+    defaults = start_defaults(project_dir)
+    builder = _Builder(defaults)
     previous = _START
     for number, data in enumerate(rows, start=2):  # row 1 is the header
         previous = builder.add_row(number, data, previous)
@@ -350,13 +374,13 @@ def _canvas(
     name: str,
     unit: str,
     jobs_per_month: float | None,
-    hours_per_day: float,
+    hours_per_day: float | None,
     trigger: str | None,
     output: str | None,
 ) -> dict[str, Any]:
     assumed = ["workdays_per_month"]
     if jobs_per_month is None:
-        jobs_per_month = DEFAULT_JOBS_PER_MONTH
+        jobs_per_month = builder.defaults["jobs_per_month"]
         assumed.insert(0, "jobs_per_month")
     process: dict[str, Any] = {"id": slugify(name) or "process", "name": name, "unit": unit}
     if trigger:
@@ -368,8 +392,8 @@ def _canvas(
         "process": process,
         "economics": {
             "jobs_per_month": jobs_per_month,
-            "hours_per_day": hours_per_day,
-            "workdays_per_month": DEFAULT_WORKDAYS_PER_MONTH,
+            "hours_per_day": hours_per_day or builder.defaults["hours_per_day"],
+            "workdays_per_month": builder.defaults["workdays_per_month"],
             "assumed": assumed,
         },
         "phases": [{"id": _PHASE, "name": name}],
@@ -401,7 +425,9 @@ def list_guesses(canvas: Mapping[str, Any]) -> list[str]:
     return guesses
 
 
-def canvas_from_answers(answers: Mapping[str, Any]) -> dict[str, Any]:
+def canvas_from_answers(
+    answers: Mapping[str, Any], project_dir: str | Path | None = None
+) -> dict[str, Any]:
     """The same canvas from the replies to `QUESTIONS`, keyed by each question's `key`."""
     asks = {q["key"]: q["ask"] for q in QUESTIONS}
     missing = [
@@ -425,6 +451,7 @@ def canvas_from_answers(answers: Mapping[str, Any]) -> dict[str, Any]:
         jobs_per_month=jobs,
         trigger=_text(answers.get("starts")),
         output=_text(answers.get("output")),
+        project_dir=project_dir,
     )
 
 
@@ -442,7 +469,7 @@ def write_new_process(directory: str | Path, canvas: Mapping[str, Any]) -> tuple
     for path in (process_file, twin_file):
         if path.exists():
             raise FileExistsError(f"{path} already exists")
-    overlay = init_overlay(parse_canvas(canvas), process_file.name)
+    overlay = init_overlay(parse_canvas(canvas), process_file.name, project_dir=target)
     target.mkdir(parents=True, exist_ok=True)
     process_file.write_text(json.dumps(canvas, indent=2) + "\n", encoding="utf-8")
     write_overlay(twin_file, overlay)

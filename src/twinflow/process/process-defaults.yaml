@@ -99,3 +99,12 @@ resources:
       sample_rate: 0.2
     system: {cost_per_run: 0.01, platform_month: 50, run_seconds: 5, error_rate: 0.002}
     machine: {hours_per_week: 40}
+
+# Starting a new process from a steps table or answers (`start.py`). A guess made here is marked
+# `assumed` in the canvas, so the report can say it is a guess.
+start:
+  jobs_per_month: 20          # when nobody says how many jobs a month
+  workdays_per_month: 21.7    # an average month (52 weeks x 5 days / 12)
+  hours_per_day: 8            # hours in one working day
+  people: 1                   # people in a lane nobody sized
+  hours_per_week: 40          # hours a week for each person in a lane nobody sized

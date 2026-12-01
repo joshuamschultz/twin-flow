@@ -210,9 +210,9 @@ def _rule_problem(
     rule: str,
     value: Any,
     lane_ids: set[str] | None,
-    limits: Mapping[str, Any] | None = None,
+    limits: Mapping[str, Any],
 ) -> str | None:
-    cap = limits if limits is not None else _limits()
+    cap = limits
     tz_max, days_max = cap["timezone_hours"], cap["days_per_week_max"]
     checks: dict[str, Callable[[Any], str | None]] = {
         "non_negative": lambda v: None if _is_number(v) and v >= 0 else "must be 0 or more",
@@ -255,8 +255,13 @@ def check_resource(
     *,
     path: str | None = None,
     lane_ids: Iterable[str] | None = None,
+    project_dir: str | Path | None = None,
 ) -> list[DomainIssue]:
-    """Plain-word issues for one resource. `lane_ids` (internal lanes) checks lane names."""
+    """Plain-word issues for one resource. `lane_ids` (internal lanes) checks lane names.
+
+    `project_dir` holds a `process-defaults.yaml` whose `limits` replace the package ones.
+    """
+    limits = _limits(project_dir)
     where = path or f"$.resources.{resource_id}"
     label = f'resource "{resource_id}"'
     if not isinstance(raw, Mapping):
@@ -287,7 +292,7 @@ def check_resource(
             continue
         if value is None:
             continue
-        problem = _rule_problem(_RULES[name], value, lanes)
+        problem = _rule_problem(_RULES[name], value, lanes, limits)
         if problem:
             issues.append(DomainIssue(f"{where}.{name}", f"{label}: {name} {problem}"))
     if kind == "outsourced" and raw.get("price_per_hour") is None and not raw.get("price_per_job"):
@@ -322,16 +327,20 @@ def _read(rule: str, value: Any) -> Any:
     return float(value)
 
 
-def parse_resource(resource_id: str, raw: Mapping[str, Any]) -> Resource:
+def parse_resource(
+    resource_id: str, raw: Mapping[str, Any], project_dir: str | Path | None = None
+) -> Resource:
     """Check then build one resource. Raises ValueError when the check finds an error."""
-    errors = [i for i in check_resource(resource_id, raw) if i.severity == "error"]
+    issues = check_resource(resource_id, raw, project_dir=project_dir)
+    errors = [i for i in issues if i.severity == "error"]
     if errors:
         raise ValueError("; ".join(i.message for i in errors))
     kind = str(raw["kind"])
     known = set(_kind_fields(kind))
     given = {name: value for name, value in raw.items() if name in known and value is not None}
     values = {
-        name: _read(_RULES[name], value) for name, value in {**_fallbacks(kind), **given}.items()
+        name: _read(_RULES[name], value)
+        for name, value in {**_fallbacks(kind, project_dir), **given}.items()
     }
     extra = {k: v for k, v in raw.items() if k != "kind" and k not in known}
     return CLASSES[kind](id=resource_id, extra=extra, **values)
@@ -384,12 +393,14 @@ def _check_block(block: Any, path: str) -> Mapping[str, Any]:
     return block
 
 
-def _check_settings(kind: str, values: Mapping[str, Any], path: str) -> None:
+def _check_settings(
+    kind: str, values: Mapping[str, Any], path: str, project_dir: str | Path | None
+) -> None:
     known = set(_kind_fields(kind))
     for name, value in values.items():
         if name not in known:
             raise ValueError(f"process-defaults.yaml: {path}.{name} is not a {kind} setting")
-        problem = _rule_problem(_RULES[name], value, None, _limits())
+        problem = _rule_problem(_RULES[name], value, None, _limits(project_dir))
         if problem:
             raise _bad(f"{path}.{name}", problem, value)
 
@@ -400,7 +411,9 @@ def _check_factors(factors: Mapping[str, Any], path: str) -> None:
             raise _bad(f"{path}.{name}", "must be a number above 0", value)
 
 
-def _kind_defaults(kind: str, entry: Any, path: str) -> KindDefaults:
+def _kind_defaults(
+    kind: str, entry: Any, path: str, project_dir: str | Path | None
+) -> KindDefaults:
     body = _check_block(entry, path)
     source = body.get("source")
     if not isinstance(source, str) or not source:
@@ -410,7 +423,7 @@ def _kind_defaults(kind: str, entry: Any, path: str) -> KindDefaults:
     values = _check_block(body.get("values") or {}, f"{path}.values")
     factors = _check_block(body.get("rate_factors") or {}, f"{path}.rate_factors")
     lanes = body.get("lane_fields") or []
-    _check_settings(kind, values, f"{path}.values")
+    _check_settings(kind, values, f"{path}.values", project_dir)
     _check_factors(factors, f"{path}.rate_factors")
     if not isinstance(lanes, list) or any(_RULES.get(str(n)) != "lane" for n in lanes):
         raise _bad(f"{path}.lane_fields", "must be a list of lane settings", lanes)
@@ -431,25 +444,25 @@ def _resources_block(project_dir: str | Path | None) -> Mapping[str, Any]:
 
 
 @cache
-def _limits() -> Mapping[str, Any]:
+def _package_limits() -> Mapping[str, Any]:
     limits: Mapping[str, Any] = _resources_block(None)["limits"]
     return limits
 
 
-@cache
-def _fallbacks_by_kind() -> Mapping[str, Mapping[str, Any]]:
-    table = _check_block(_resources_block(None).get("fallbacks"), "resources.fallbacks")
-    for kind, values in table.items():
-        _check_settings(
-            str(kind),
-            _check_block(values, f"resources.fallbacks.{kind}"),
-            f"resources.fallbacks.{kind}",
-        )
-    return {str(k): v for k, v in table.items()}
+def _limits(project_dir: str | Path | None = None) -> Mapping[str, Any]:
+    if project_dir is None:
+        return _package_limits()
+    limits: Mapping[str, Any] = _resources_block(project_dir)["limits"]
+    return limits
 
 
-def _fallbacks(kind: str) -> Mapping[str, Any]:
-    return _fallbacks_by_kind().get(kind, {})
+def _fallbacks(kind: str, project_dir: str | Path | None = None) -> Mapping[str, Any]:
+    """Settings a resource of `kind` takes when twin.yaml leaves them out."""
+    table = _check_block(_resources_block(project_dir).get("fallbacks"), "resources.fallbacks")
+    values = table.get(kind) or {}
+    path = f"resources.fallbacks.{kind}"
+    _check_settings(kind, _check_block(values, path), path, project_dir)
+    return values
 
 
 def load_resource_defaults(project_dir: str | Path | None = None) -> dict[str, KindDefaults]:
@@ -461,7 +474,7 @@ def load_resource_defaults(project_dir: str | Path | None = None) -> dict[str, K
     missing = [k for k in KINDS if k not in kinds]
     if missing:
         raise ValueError(f"process-defaults.yaml: resources.kinds.{missing[0]} is missing")
-    return {k: _kind_defaults(k, kinds[k], f"resources.kinds.{k}") for k in KINDS}
+    return {k: _kind_defaults(k, kinds[k], f"resources.kinds.{k}", project_dir) for k in KINDS}
 
 
 def staff_from_lane(lane: Lane) -> dict[str, Any]:
