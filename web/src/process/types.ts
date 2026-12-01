@@ -58,6 +58,16 @@ export interface ProcessResults {
   agent_summary: string[];
   warnings: string[];
   problems: ScenarioProblem[];
+  inputs?: RunInputs;
+  metrics?: RunMetrics;
+  /**
+   * One sentence for history rows.
+   */
+  headline?: string;
+  /**
+   * The pill id for history rows.
+   */
+  level?: string | null;
 }
 /**
  * This interface was referenced by `ProcessResults`'s JSON-Schema
@@ -509,6 +519,28 @@ export interface ScenarioProblem {
   fix?: string;
 }
 /**
+ * What the run was made from (D-179, API-NEEDS A.1): project, config, state, what-if, settings.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "RunInputs".
+ */
+export interface RunInputs {
+  project: {} | null;
+  config: {} | null;
+  state: {} | null;
+  whatif: {} | null;
+  settings: {};
+}
+/**
+ * The common metrics block for history and compare (API-NEEDS A.3). Absent keys are not in this run.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "RunMetrics".
+ */
+export interface RunMetrics {
+  [k: string]: number | string | null;
+}
+/**
  * This interface was referenced by `ProcessResults`'s JSON-Schema
  * via the `definition` "SlimScenarioFailed".
  */
@@ -574,6 +606,16 @@ export interface ForecastResults {
   agent_summary: string[];
   warnings: string[];
   problems: ScenarioProblem1[];
+  inputs?: RunInputs;
+  metrics?: RunMetrics;
+  /**
+   * One sentence for history rows.
+   */
+  headline?: string;
+  /**
+   * The pill id for history rows.
+   */
+  level?: string | null;
 }
 export interface ScenarioProblem1 {
   scenario?: string;
@@ -602,6 +644,16 @@ export interface AnalysisResults {
   agent_summary: string[];
   warnings: string[];
   problems: ScenarioProblem2[];
+  inputs?: RunInputs;
+  metrics?: RunMetrics;
+  /**
+   * One sentence for history rows.
+   */
+  headline?: string;
+  /**
+   * The pill id for history rows.
+   */
+  level?: string | null;
 }
 export interface Phase1 {
   id: string;
