@@ -95,4 +95,7 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 addopts = "-ra"
 # `slow` tests still run by default (CI runs bare `pytest`); deselect locally with -m "not slow".
-markers = ["slow: long-running scale checks, included in the default run"]
+markers = [
+    "slow: long-running scale checks, included in the default run",
+    "client_data: reads real client files in place (Dropbox); skips when they are missing",
+]
