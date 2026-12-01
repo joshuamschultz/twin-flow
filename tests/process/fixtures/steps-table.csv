@@ -1,0 +1,7 @@
+step,who,minutes,wait_days,after,rate,people,right_first_time,share,outside_days,kind
+Get the order,Customer,0,,,,,,,,
+Enter the order,Sales,5-10-30,1,,60,1,90,,,
+Check credit,Finance,15,0.5,Enter the order,70,,,0.3,,
+Pick the parts,Warehouse,45,,Enter the order,40,2,,,,
+Ship it,Carrier,0,,Check credit;Pick the parts,,,,,2,
+Send the bill,Finance,10,,Ship it,,,,,,
