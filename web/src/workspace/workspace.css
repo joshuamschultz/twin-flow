@@ -82,6 +82,9 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  /* more nav than window: the sidebar scrolls on its own, it never spills below */
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .ws-brand {
   display: flex;

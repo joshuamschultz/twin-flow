@@ -307,6 +307,12 @@ def test_compare_three_questions_names_each_run_and_keeps_the_table(client: Test
     assert tones == {"request": "warn"}
     words = " ".join(f"{m['title']} {m['words']}" for m in body["mismatches"])
     assert "None" not in words and "2026-12-01" not in words
+    metrics = {m["id"]: m for m in body["metrics"]}
+    assert metrics["on_time_count"]["missing"].endswith("Run a forecast to see it.")
+    assert metrics["lead_days_p50"]["missing"].endswith("Run an analysis to see it.")
+    charted = [m for m in body["metrics"] if m["chart"]]
+    assert 1 <= len(charted) <= 3
+    assert all(sum(v is not None for v in m["values"].values()) >= 2 for m in charted)
 
 
 def test_compare_words_use_plain_dates(client: TestClient) -> None:

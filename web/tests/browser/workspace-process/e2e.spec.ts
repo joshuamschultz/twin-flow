@@ -55,6 +55,16 @@ async function shoot(page: Page, name: string) {
       }
       return { over: de.scrollWidth - de.clientWidth, path: path.slice(-3) };
     });
+    // the sidebar is as tall as the window; its own items must scroll inside it
+    const spills = await page.evaluate(() => {
+      const bar = document.querySelector(".ws-sidebar");
+      return (
+        !!bar &&
+        bar.scrollHeight > bar.clientHeight + 1 &&
+        getComputedStyle(bar).overflowY === "visible"
+      );
+    });
+    expect(spills, `${name}: the sidebar spills below the window`).toBe(false);
     expect(
       scroll.over,
       `${name} scrolls sideways at ${width}: ${scroll.path.join(" > ")}`,

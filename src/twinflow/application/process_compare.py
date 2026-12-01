@@ -273,6 +273,12 @@ class ProcessCompare:
             }
             self._extras(row, key, jobs, paired)
             rows.append(row)
+        # charts: the first three charted numbers that at least two runs have
+        charted = [
+            r for r in rows if r["chart"] and sum(v is not None for v in r["values"].values()) >= 2
+        ][:3]
+        for row in rows:
+            row["chart"] = row in charted
         return rows
 
     @staticmethod
@@ -290,11 +296,15 @@ class ProcessCompare:
         missing = [j for j in jobs if row["values"][j["id"]] is None]
         if missing:
             kinds = {j.get("request") for j in missing}
-            row["missing"] = (
-                "A forecast does not work out cost. Run an analysis to see it."
-                if kinds == {"forecast"} and key == "cost_per_job"
-                else "Not in this run. This kind of run does not work it out."
-            )
+            if key in FORECAST_ONLY and "forecast" not in kinds:
+                words = "Only a forecast looks at open work. Run a forecast to see it."
+            elif kinds == {"forecast"} and key == "cost_per_job":
+                words = "A forecast does not work out cost. Run an analysis to see it."
+            elif kinds == {"forecast"}:
+                words = "A forecast does not work this out. Run an analysis to see it."
+            else:
+                words = "Not in this run. This kind of run does not work it out."
+            row["missing"] = words
 
     # Jobs -------------------------------------------------------------------------------
 
