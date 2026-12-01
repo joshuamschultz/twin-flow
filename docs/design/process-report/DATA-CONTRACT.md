@@ -70,6 +70,7 @@ type ProcessResults = {
   scenarios: Scenario[];                          // today first, then twin.yaml order
   break_even: BreakEven[];                        // one row per helper step per scenario
   volume_sweep: VolumeSweep | null;               // null when the run skipped it
+  forecast?: Forecast | null;                     // optional; null when the run started empty (1.10)
   assumptions: Assumptions;
   agent_summary: string[];
   warnings: string[];
@@ -99,6 +100,9 @@ type Kind = "staff" | "part_time" | "outsourced" | "overseas" | "agent" | "syste
 | `jobs_counted` | integer | Won jobs that finished, summed over the runs of `today` |
 | `twinflow_version` | string | |
 | `method` | string[] | 3 to 6 plain sentences for the method note |
+| `config_digest` | string, optional | Stable name of the resolved config (canvas, `twin.yaml`, defaults). Same config, same digest (D-179) |
+| `state_as_of` | date \| null, optional | The state the run started from. `null` when it started empty |
+| `whatif_id` | string \| null, optional | The what-if this run answers. `null` for none |
 
 ### 1.2 `economics`
 
@@ -310,6 +314,39 @@ type Assumptions = {
 
 One row per thing a reader would check, not one per YAML key. A lane is one row. A step's times
 are one row. A helper is one row.
+
+### 1.10 `forecast` (REQ-264, optional)
+
+Present when the run started from a state file (open jobs) or jobs have due dates. The page
+design for it is still to come; the shape is fixed now so Python can write it.
+
+```ts
+type Forecast = {
+  as_of: string | null;           // state date
+  scenarios: {                    // one per ok scenario that has state
+    scenario: string;
+    open_jobs: number;            // jobs open at as_of
+    on_time: number | null;       // 0 to 1, over jobs with a due date (open and new), mean of runs
+    jobs_with_due: number;
+    queue_clear: { p50_days: number | null; p90_days: number | null;
+                   p50_date: string | null; p90_date: string | null };  // last open job done
+    jobs: {                       // one per open job
+      job: string; priority: number | null;
+      due_days: number | null; due_date: string | null;
+      finish_p50_days: number | null; finish_p90_days: number | null;   // null = not done in the run
+      finish_p50_date: string | null; finish_p90_date: string | null;
+      late_chance: number | null; // 0 to 1; null without a due date
+    }[];
+    late: string[];               // job ids at or over `analysis.forecast.late_chance`, worst first
+    backlog: { resource: string; label: string; hours: number }[];   // work in the open jobs
+    headline: string;             // "2 of 12 open orders may be late."
+    sentence: string;             // one plain line with late count, queue clear, on-time share
+  }[];
+};
+```
+
+Days are working days from `as_of`. Dates step over the run calendar's non-working days and
+holidays. Thresholds come from `process-defaults.yaml` (`analysis.forecast`), not code.
 
 ## 2. Live API
 

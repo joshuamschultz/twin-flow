@@ -103,6 +103,16 @@
         }
       ]
     },
+    "forecast": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Forecast"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "assumptions": {
       "$ref": "#/$defs/Assumptions"
     },
@@ -371,6 +381,32 @@
           "items": {
             "type": "string"
           }
+        },
+        "config_digest": {
+          "type": "string",
+          "description": "Stable name of the resolved config: canvas, twin.yaml, defaults (D-179)."
+        },
+        "state_as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Date of the state the run started from; null when it started empty (D-179)."
+        },
+        "whatif_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The what-if this run answers; null for none (D-179)."
         }
       },
       "required": [
@@ -1495,6 +1531,274 @@
         "rows"
       ],
       "additionalProperties": false
+    },
+    "ForecastJob": {
+      "type": "object",
+      "title": "ForecastJob",
+      "properties": {
+        "job": {
+          "type": "string"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_p50_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_p90_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_p50_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_p90_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "late_chance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "job",
+        "priority",
+        "due_days",
+        "due_date",
+        "finish_p50_days",
+        "finish_p90_days",
+        "finish_p50_date",
+        "finish_p90_date",
+        "late_chance"
+      ],
+      "additionalProperties": false
+    },
+    "QueueClear": {
+      "type": "object",
+      "title": "QueueClear",
+      "properties": {
+        "p50_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p90_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p50_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p90_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "p50_days",
+        "p90_days",
+        "p50_date",
+        "p90_date"
+      ],
+      "additionalProperties": false
+    },
+    "Backlog": {
+      "type": "object",
+      "title": "Backlog",
+      "properties": {
+        "resource": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "resource",
+        "label",
+        "hours"
+      ],
+      "additionalProperties": false
+    },
+    "ForecastScenario": {
+      "type": "object",
+      "title": "ForecastScenario",
+      "properties": {
+        "scenario": {
+          "type": "string"
+        },
+        "open_jobs": {
+          "type": "integer"
+        },
+        "on_time": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobs_with_due": {
+          "type": "integer"
+        },
+        "queue_clear": {
+          "$ref": "#/$defs/QueueClear"
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ForecastJob"
+          }
+        },
+        "late": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "backlog": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Backlog"
+          }
+        },
+        "headline": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario",
+        "open_jobs",
+        "on_time",
+        "jobs_with_due",
+        "queue_clear",
+        "jobs",
+        "late",
+        "backlog",
+        "headline",
+        "sentence"
+      ],
+      "additionalProperties": false
+    },
+    "Forecast": {
+      "type": "object",
+      "title": "Forecast",
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ForecastScenario"
+          }
+        }
+      },
+      "required": [
+        "as_of",
+        "scenarios"
+      ],
+      "additionalProperties": false,
+      "description": "Forecast from today's state (REQ-264). Days are working days from as_of; dates use the run calendar. Optional; null when the run started empty."
     }
   }
 }

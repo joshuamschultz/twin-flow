@@ -176,7 +176,8 @@ def test_blanket_results_have_the_example_shape(blanket_doc: dict[str, Any]) -> 
             Path(__file__).parents[2] / "docs/design/process-report/example.process-results.json"
         ).read_text()
     )
-    assert list(blanket_doc) == list(example)
+    assert [k for k in blanket_doc if k in example] == list(example)
+    assert blanket_doc["forecast"] is None  # no state: the optional block is null
     assert [s["id"] for s in blanket_doc["steps"]] == [s["id"] for s in example["steps"]]
     assert blanket_doc["phases"] == example["phases"]
     assert [b["id"] for b in blanket_doc["buckets"]] == list(BUCKETS)

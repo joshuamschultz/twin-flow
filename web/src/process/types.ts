@@ -49,6 +49,7 @@ export interface ProcessResults {
   scenarios: Scenario[];
   break_even: BreakEven[];
   volume_sweep: VolumeSweep | null;
+  forecast?: Forecast | null;
   assumptions: Assumptions;
   agent_summary: string[];
   warnings: string[];
@@ -72,6 +73,18 @@ export interface About {
   jobs_counted: number;
   twinflow_version: string;
   method: string[];
+  /**
+   * Stable name of the resolved config: canvas, twin.yaml, defaults (D-179).
+   */
+  config_digest?: string;
+  /**
+   * Date of the state the run started from; null when it started empty (D-179).
+   */
+  state_as_of?: string | null;
+  /**
+   * The what-if this run answers; null for none (D-179).
+   */
+  whatif_id?: string | null;
 }
 export interface ProcessName {
   id: string;
@@ -403,6 +416,66 @@ export interface SweepBreak {
   label: string;
   at_x: number | null;
   at_jobs_per_month: number | null;
+}
+/**
+ * Forecast from today's state (REQ-264). Days are working days from as_of; dates use the run calendar. Optional; null when the run started empty.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "Forecast".
+ */
+export interface Forecast {
+  as_of: string | null;
+  scenarios: ForecastScenario[];
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "ForecastScenario".
+ */
+export interface ForecastScenario {
+  scenario: string;
+  open_jobs: number;
+  on_time: number | null;
+  jobs_with_due: number;
+  queue_clear: QueueClear;
+  jobs: ForecastJob[];
+  late: string[];
+  backlog: Backlog[];
+  headline: string;
+  sentence: string;
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "QueueClear".
+ */
+export interface QueueClear {
+  p50_days: number | null;
+  p90_days: number | null;
+  p50_date: string | null;
+  p90_date: string | null;
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "ForecastJob".
+ */
+export interface ForecastJob {
+  job: string;
+  priority: number | null;
+  due_days: number | null;
+  due_date: string | null;
+  finish_p50_days: number | null;
+  finish_p90_days: number | null;
+  finish_p50_date: string | null;
+  finish_p90_date: string | null;
+  late_chance: number | null;
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "Backlog".
+ */
+export interface Backlog {
+  resource: string;
+  label: string;
+  hours: number;
 }
 /**
  * This interface was referenced by `ProcessResults`'s JSON-Schema

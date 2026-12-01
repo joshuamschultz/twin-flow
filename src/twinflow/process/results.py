@@ -25,6 +25,7 @@ from typing import Any
 from twinflow import __version__
 from twinflow.process.analysis import (
     Delta,
+    Forecast,
     Option,
     Pick,
     ScenarioStats,
@@ -33,16 +34,18 @@ from twinflow.process.analysis import (
     build_cost,
     choose,
     contribution_per_job,
+    forecast,
     paired_delta,
     payback,
     resource_label,
     run_cost_month,
+    work_date,
 )
 from twinflow.process.canvas import Canvas, Range
 from twinflow.process.overlay import AGENTS_SCENARIO, TODAY, Overlay
 from twinflow.process.records import BUCKETS, ScenarioRun
 from twinflow.process.resources import Resource
-from twinflow.process.settings import AnalysisSettings
+from twinflow.process.settings import AnalysisSettings, config_digest
 from twinflow.process.sweeps import BreakEvenRow, ScenarioSweep
 
 SCHEMA_VERSION = 1
@@ -859,6 +862,83 @@ def _sweep_json(sweeps: Sequence[ScenarioSweep]) -> dict[str, Any] | None:
     }
 
 
+def _forecast_json(sid: str, fc: Forecast, run: ScenarioRun, ctx: Context) -> dict[str, Any]:
+    f = run.facts
+
+    def days(h: float | None) -> float | None:
+        return None if h is None else round(h / f.hours_per_day, 2)
+
+    def when(h: float | None) -> str | None:
+        if h is None or fc.as_of is None:
+            return None
+        return work_date(fc.as_of, h / f.hours_per_day, workdays=f.workdays, holidays=f.holidays)
+
+    jobs = [
+        {
+            "job": j.job_id,
+            "priority": j.priority,
+            "due_days": days(j.due_h),
+            "due_date": when(j.due_h),
+            "finish_p50_days": days(j.finish_p50_h),
+            "finish_p90_days": days(j.finish_p90_h),
+            "finish_p50_date": when(j.finish_p50_h),
+            "finish_p90_date": when(j.finish_p90_h),
+            "late_chance": None if j.late_chance is None else round(j.late_chance, 3),
+        }
+        for j in fc.open_jobs
+    ]
+    n, late = len(fc.open_jobs), len(fc.late)
+    headline = (
+        f"{late} of {n} open {ctx.units} may be late."
+        if late
+        else f"All {n} open {ctx.units} look on time."
+    )
+    parts = [f"Of {n} open {ctx.units}, {late} may be late."]
+    if fc.clear_p50_h is not None:
+        clear = f"The queue clears in about {num(fc.clear_p50_h / f.hours_per_day)} working days"
+        date_words = when(fc.clear_p50_h)
+        parts.append(f"{clear}, by {date_words}." if date_words else f"{clear}.")
+    elif n:
+        parts.append("The queue does not clear inside the run.")
+    if fc.on_time_share is not None:
+        parts.append(
+            f"About {pct(fc.on_time_share)} of {ctx.units} with a due date finish on time."
+        )
+    return {
+        "scenario": sid,
+        "open_jobs": n,
+        "on_time": None if fc.on_time_share is None else round(fc.on_time_share, 3),
+        "jobs_with_due": fc.jobs_with_due,
+        "queue_clear": {
+            "p50_days": days(fc.clear_p50_h),
+            "p90_days": days(fc.clear_p90_h),
+            "p50_date": when(fc.clear_p50_h),
+            "p90_date": when(fc.clear_p90_h),
+        },
+        "jobs": jobs,
+        "late": list(fc.late),
+        "backlog": [
+            {"resource": rid, "label": resource_label(run, rid), "hours": round(h, 1)}
+            for rid, h in sorted(fc.backlog_h.items(), key=lambda kv: -kv[1])
+        ],
+        "headline": headline,
+        "sentence": " ".join(parts),
+    }
+
+
+def _forecast_block(runs: Sequence[ScenarioRun], ctx: Context) -> dict[str, Any] | None:
+    rows = []
+    for run in runs:
+        if run.problem:
+            continue
+        fc = forecast(run)
+        if fc is not None:
+            rows.append(_forecast_json(run.scenario.id, fc, run, ctx))
+    if not rows:
+        return None
+    return {"as_of": runs[0].facts.as_of, "scenarios": rows}
+
+
 def _method(ctx: Context, run: ScenarioRun) -> list[str]:
     f = run.facts
     econ = ctx.canvas.economics
@@ -1152,6 +1232,9 @@ def build_results(
             "jobs_counted": sum(r.won for r in today.per_rep.values()) if today else 0,
             "twinflow_version": twinflow_version,
             "method": _method(ctx, today_run),
+            "config_digest": config_digest(today_run.base, today_run.overlay, today_run.settings),
+            "state_as_of": today_run.facts.as_of,
+            "whatif_id": today_run.facts.whatif_id,
         },
         "economics": {
             "jobs_per_month": econ.jobs_per_month,
@@ -1167,6 +1250,7 @@ def build_results(
         "scenarios": scenarios,
         "break_even": be_json,
         "volume_sweep": sweep_json,
+        "forecast": _forecast_block(runs, ctx),
         "assumptions": _assumptions(ctx, runs),
         "warnings": [n for r in runs for n in r.facts.notes],
         "problems": problems,
@@ -1193,6 +1277,7 @@ _ORDER = (
     "scenarios",
     "break_even",
     "volume_sweep",
+    "forecast",
     "assumptions",
     "agent_summary",
     "warnings",

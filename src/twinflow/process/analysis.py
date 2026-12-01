@@ -19,6 +19,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from statistics import mean, stdev
 
 import numpy as np
@@ -626,3 +627,137 @@ def choose(today: ScenarioStats | None, options: Sequence[Option], *, unit: str)
         return Pick("keep_today", None, checks, tuple(not_picked))
     kind = "switch" if best.delta.level == "very_likely_better" else "switch_maybe"
     return Pick(kind, best.id, checks, tuple(not_picked))
+
+
+# --- forecast from today's state (REQ-264) --------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class OpenJobForecast:
+    """One job open at the start. Hours count from `as_of` on the run clock."""
+
+    job_id: str
+    priority: int | None
+    due_h: float | None
+    finish_p50_h: float | None  # None: not done inside the horizon in that share of runs
+    finish_p90_h: float | None
+    late_chance: float | None  # None when the job has no due date
+
+
+@dataclass(frozen=True)
+class Forecast:
+    as_of: str | None
+    open_jobs: tuple[OpenJobForecast, ...]
+    on_time_share: float | None  # over jobs with a due date; None when none could be judged
+    jobs_with_due: int
+    late: tuple[str, ...]  # open jobs at or over the late chance, worst first
+    clear_p50_h: float | None  # when the last open job is done
+    clear_p90_h: float | None
+    backlog_h: Mapping[str, float]  # in-house resource id -> hours of work in the open jobs
+
+
+def nearest_rank(values: Sequence[float], q: float) -> float | None:
+    """The q-th percentile by nearest rank; None when it falls on an unfinished run (inf)."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = max(0, -int(-q / 100 * len(ordered) // 1) - 1)
+    value = ordered[min(rank, len(ordered) - 1)]
+    return None if value == float("inf") else value
+
+
+def _late(job: JobRecord, horizon_end: float) -> bool | None:
+    """True late, False on time, None when the run ended before it could tell."""
+    if job.due_h is None:
+        return None
+    if job.finished_h is None:
+        return True if job.due_h <= horizon_end else None
+    return job.finished_h > job.due_h
+
+
+def forecast(run: ScenarioRun) -> Forecast | None:
+    """Finish P50/P90 and late chance per open job, on-time share, the late list, when the
+    queue clears, and backlog hours at the start. None when the run has no state."""
+    jobs = [j for j in run.jobs if j.won or j.open_at_start]
+    open_jobs = [j for j in jobs if j.open_at_start]
+    if not open_jobs and not any(j.due_h is not None for j in jobs):
+        return None
+    f, s = run.facts, run.settings
+    start = f.start_h
+    horizon_end = start + (f.warmup_days + f.horizon_days) * f.hours_per_day
+    inf = float("inf")
+
+    def done(j: JobRecord) -> float:
+        return inf if j.finished_h is None else j.finished_h - start
+
+    by_job: dict[str, list[JobRecord]] = defaultdict(list)
+    for j in open_jobs:
+        by_job[j.job_id].append(j)
+    rows = []
+    for job_id, runs in by_job.items():
+        finishes = [done(j) for j in runs]
+        judged = [x for j in runs if (x := _late(j, horizon_end)) is not None]
+        rows.append(
+            OpenJobForecast(
+                job_id=job_id,
+                priority=runs[0].priority,
+                due_h=None if runs[0].due_h is None else runs[0].due_h - start,
+                finish_p50_h=nearest_rank(finishes, 50),
+                finish_p90_h=nearest_rank(finishes, 90),
+                late_chance=sum(judged) / len(judged) if judged else None,
+            )
+        )
+    shares = []
+    for rep in run.replications:
+        judged = [
+            x for j in jobs if j.replication == rep and (x := _late(j, horizon_end)) is not None
+        ]
+        if judged:
+            shares.append(1 - sum(judged) / len(judged))
+    late = sorted(
+        (r for r in rows if r.late_chance is not None and r.late_chance >= s.late_chance),
+        key=lambda r: (-(r.late_chance or 0), -(r.finish_p90_h or inf)),
+    )
+    clears = [
+        max((done(j) for j in open_jobs if j.replication == rep), default=0.0)
+        for rep in run.replications
+    ]
+    open_keys = {(j.replication, j.job_id) for j in open_jobs}
+    backlog: dict[str, float] = defaultdict(float)
+    for o in run.ops:
+        if (o.replication, o.job_id) in open_keys:
+            for rid, h in o.labor_h.items():
+                backlog[rid] += h / len(run.replications)
+    return Forecast(
+        as_of=f.as_of,
+        open_jobs=tuple(rows),
+        on_time_share=mean(shares) if shares else None,
+        jobs_with_due=len({j.job_id for j in jobs if j.due_h is not None}),
+        late=tuple(r.job_id for r in late[: s.late_list_max]),
+        clear_p50_h=nearest_rank(clears, 50) if open_jobs else None,
+        clear_p90_h=nearest_rank(clears, 90) if open_jobs else None,
+        backlog_h=dict(backlog),
+    )
+
+
+def work_date(
+    as_of: str,
+    days: float,
+    *,
+    workdays: Sequence[int] = (0, 1, 2, 3, 4),
+    holidays: Sequence[str] = (),
+) -> str:
+    """The working day `days` working days after `as_of` (part days finish that day)."""
+    off = set(holidays)
+    day = date.fromisoformat(as_of[:10])
+
+    def working(d: date) -> bool:
+        return d.weekday() in workdays and d.isoformat() not in off
+
+    while not working(day):
+        day += timedelta(days=1)
+    for _ in range(int(days)):
+        day += timedelta(days=1)
+        while not working(day):
+            day += timedelta(days=1)
+    return day.isoformat()
