@@ -26,6 +26,7 @@ const project = (over: Partial<Project> = {}): Project =>
       scenario_id: "s3",
     },
     changed_since_import: 5,
+    next_setup: "Setup 4",
     files: ws.project.files.map((f) => ({ size: 1, ...f })),
     whatifs: [],
     key_numbers: [],
@@ -229,11 +230,27 @@ describe("import bar state table (DESIGN 4.1)", () => {
     ],
     [
       "clean, never imported",
-      project({ status: "ready", problems: 0, imported: null }),
+      project({
+        status: "ready",
+        problems: 0,
+        imported: null,
+        next_setup: "Setup 1",
+      }),
       "idle",
       {
         sentence: "Ready to import.",
         hint: "Import makes Setup 1.",
+        canImport: true,
+        newRun: false,
+      },
+    ],
+    [
+      "the next setup label is the server's (setups saved in the editor count)",
+      { ...setupChanged, next_setup: "Setup 6" },
+      "idle",
+      {
+        sentence: "Ready to import.",
+        hint: "Import makes Setup 6. Runs you already made keep Setup 3.",
         canImport: true,
         newRun: false,
       },

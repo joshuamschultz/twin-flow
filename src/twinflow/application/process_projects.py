@@ -240,6 +240,7 @@ class ProcessProjects:
             "unit": check.get("unit", "job"),
             "units": check.get("units", "jobs"),
             "imported": imported,
+            "next_setup": f"Setup {len(self.store.versions(project_id)) + 1}",
             "changed_since_import": sum(1 for f in files if f["changed"]) + len(removed),
             "files": files,
             "issues": issues,

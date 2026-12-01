@@ -353,6 +353,7 @@ export function mockSetup(): SetupMock {
           at: "2026-12-01T11:00:00",
           scenario_id: null,
         },
+        next_setup: `Setup ${n + 1}`,
       });
       return true;
     }

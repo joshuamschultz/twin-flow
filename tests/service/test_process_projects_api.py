@@ -123,3 +123,10 @@ def test_import_takes_no_body(client: TestClient) -> None:
     done = client.post(f"{API}/projects/{project['id']}/import")
     assert done.status_code == 201, done.text
     assert done.json()["imported"]["label"] == "Setup 1"
+
+
+def test_project_names_the_setup_the_next_import_makes(client: TestClient) -> None:
+    project = upload(client)
+    assert project["next_setup"] == "Setup 1"
+    done = client.post(f"{API}/projects/{project['id']}/import").json()
+    assert done["next_setup"] == "Setup 2"

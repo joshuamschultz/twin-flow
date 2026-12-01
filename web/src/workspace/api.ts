@@ -475,6 +475,8 @@ export interface Project extends Omit<ProjectRow, "files"> {
     scenario_id: string;
   };
   changed_since_import: number;
+  /** The label the next import makes when the setup changed ("Setup 4"); from the server. */
+  next_setup: string;
   files: ProjectFile[];
   issues: ProjectIssue[];
   states: ProjectState[];

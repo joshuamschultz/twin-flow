@@ -48,6 +48,7 @@ export function exampleProject(): Json {
       scenario_id: "sc-acme-blanket-3",
     },
     changed_since_import: 5,
+    next_setup: "Setup 4",
     files: project.files.map((f: Json) => ({ size: 1200, ...f })),
     issues: project.issues.map((issue: Json, n: number) =>
       n === 0
@@ -236,6 +237,7 @@ export async function mockWorkspace(
         units: "orders",
         imported: null,
         changed_since_import: 0,
+        next_setup: "Setup 1",
         state_as_of: "2026-12-01",
         runs: 0,
         last_run: null,
@@ -333,6 +335,7 @@ export async function mockWorkspace(
         scenario_id: `sc-${project.id}-${n + 1}`,
       };
       project.status = "imported";
+      project.next_setup = `Setup ${n + 2}`;
       project.changed_since_import = 0;
       for (const f of project.files as Json[]) f.changed = false;
       syncRow(project);

@@ -148,12 +148,6 @@ export function headLine(project: Project): string {
   return `In use now: ${label}, imported ${day(at)} at ${clock(at)}. ${since}`;
 }
 
-/** The label the next import makes, from the one in use ("Setup 3" → "Setup 4"). */
-export function nextSetupLabel(project: Project): string {
-  const n = Number(/(\d+)\s*$/.exec(project.imported?.label ?? "")?.[1] ?? 0);
-  return `Setup ${n + 1}`;
-}
-
 /** True when only state and table files changed: an import makes no new setup. */
 export function onlyNumbersChanged(project: Project): boolean {
   const changed = project.files.filter((f) => f.changed);
@@ -236,8 +230,8 @@ export function importBar(
   const hint = onlyNumbersChanged(project)
     ? `New numbers for ${numbersFor}. ${inUse} is unchanged.`
     : inUse
-      ? `Import makes ${nextSetupLabel(project)}. Runs you already made keep ${inUse}.`
-      : `Import makes ${nextSetupLabel(project)}.`;
+      ? `Import makes ${project.next_setup}. Runs you already made keep ${inUse}.`
+      : `Import makes ${project.next_setup}.`;
   if (phase === "importing")
     return { sentence: "Importing.", hint, canImport: false, newRun: false };
   if (project.problems > 0)
