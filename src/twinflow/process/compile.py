@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -860,3 +861,18 @@ def compile_process(
         hours_per_day=builder.hpd,
         warnings=tuple(builder.warnings),
     )
+
+
+def set_engine_path(model: dict[str, Any], path: str, value: Any) -> None:
+    """Set `locations[name].field` (or `labor.pools[name].field`) in a model dict."""
+    m = re.match(r"^(?P<group>[a-z_.]+)\[(?P<id>[^\]]+)\]\.(?P<field>[a-z_]+)$", path)
+    if m is None:
+        raise ValueError(f"{path} is not an engine path")
+    node: Any = model
+    for key in m["group"].split("."):
+        node = node[key]
+    for entry in node:
+        if entry.get("name") == m["id"]:
+            entry[m["field"]] = value
+            return
+    raise ValueError(f'The model has no {m["group"]} named "{m["id"]}".')

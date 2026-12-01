@@ -45,6 +45,7 @@ from twinflow.process.compile import (
     CompileOptions,
     NodeInfo,
     compile_process,
+    set_engine_path,
 )
 from twinflow.process.overlay import Overlay
 from twinflow.process.records import JobRecord, OpRecord, RunFacts, ScenarioRun
@@ -490,6 +491,7 @@ def simulate(
     project_dir: str | Path | None = None,
     settings: AnalysisSettings | None = None,
     whatif_id: str | None = None,
+    engine_changes: Mapping[str, Any] | None = None,
     progress: Callable[[int], None] | None = None,
     cancelled: Callable[[], bool] | None = None,
     workdir: str | Path | None = None,
@@ -507,6 +509,8 @@ def simulate(
         calendar_exceptions=start.exceptions,
         origin=start.as_of,
     )
+    for path, value in (engine_changes or {}).items():
+        set_engine_path(compiled.model, path, value)
     reps = overlay.replications if replications is None else replications
     seed = overlay.seed if seed is None else seed
     horizon = overlay.horizon_days if horizon_days is None else horizon_days
