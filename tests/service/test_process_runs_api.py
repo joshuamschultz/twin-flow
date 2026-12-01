@@ -326,3 +326,25 @@ def test_compare_words_use_plain_dates(client: TestClient) -> None:
     state = next(m for m in body["mismatches"] if m["id"] == "state")
     assert "Nov 24" in state["words"] and "Dec 1" in state["words"]
     assert state["fix"] == "Run it again from Dec 1"
+
+
+TABLE_STATE = b"as_of: 2026-12-01\nopen_jobs: data/open-jobs.csv\n"
+NEWER_STATE = b"as_of: 2026-12-02\nopen_jobs: data/open-jobs.csv\n"
+NEWER_TABLE = b"id,step,due\nBO-2001,post,2026-12-30\n"
+
+
+def test_a_kept_state_keeps_the_tables_it_names(client: TestClient, port: FakeProcessPort) -> None:
+    from conftest import FILES, OPEN_JOBS
+
+    project = imported(client, {**FILES, "acme/state.yaml": TABLE_STATE})
+    pid = project["id"]
+    client.put(f"{API}/projects/{pid}/files/state.yaml", content=NEWER_STATE)
+    client.put(f"{API}/projects/{pid}/files/data/open-jobs.csv", content=NEWER_TABLE)
+    for key, state, table in (
+        ("t1", "s-2026-12-01", OPEN_JOBS),
+        ("t2", "s-2026-12-02", NEWER_TABLE),
+    ):
+        job = run(client, pid, key, request="forecast", state=state)["jobs"][0]
+        wait(client, job["id"])
+        kept: Path = port.calls[-1]["state"]
+        assert (kept.parent / "data" / "open-jobs.csv").read_bytes() == table, state

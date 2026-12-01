@@ -2,7 +2,8 @@
 
 Under `<workspace>/process/<project id>/`, never inside the project folder:
 
-    states/<as_of>.yaml          every state load, kept by its as_of date
+    states/<as_of>/state.yaml    every state load, kept by its as_of date, with the
+    states/<as_of>/data/...      tables it names (open jobs, calendar), as they were then
     whatifs/<id>.json            what-ifs made in the UI and not saved to the project
     setups/index.json            the setup versions: label, time, note
     setups/<n>/<config files>    the config files of each saved setup, so old runs open
@@ -25,6 +26,8 @@ from twinflow.application.process_port import CONFIG_FILES, read_yaml
 
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
+STATE_NAME = "state.yaml"
+_TABLE_SUFFIXES = (".csv", ".json", ".xlsx")
 
 
 def now() -> str:
@@ -70,29 +73,46 @@ class ProcessStore:
 
     # States by as_of (D-184) -------------------------------------------------------
 
-    def keep_state(self, project_id: str, data: bytes) -> str | None:
-        """Keep one state load by its as_of; the as_of, or None when it has no date."""
+    def keep_state(
+        self, project_id: str, data: bytes, tables: dict[str, bytes] | None = None
+    ) -> str | None:
+        """Keep one state load and the tables it names by its as_of; the as_of, or None."""
         parsed = read_yaml_bytes(data)
         as_of = str(parsed.get("as_of", ""))[:10] if isinstance(parsed, dict) else ""
         if not _DATE.fullmatch(as_of):
             return None
-        target = self.base(project_id) / "states" / f"{as_of}.yaml"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        states = self.base(project_id) / "states"
+        target = states / as_of
+        shutil.rmtree(target, ignore_errors=True)
+        target.mkdir(parents=True, exist_ok=True)
+        (target / STATE_NAME).write_bytes(data)
+        for name, body in (tables or {}).items():
+            path = target / name
+            if not path.resolve().is_relative_to(target.resolve()):
+                continue
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(body)
+        (states / f"{as_of}.yaml").unlink(missing_ok=True)  # an older flat copy
         return as_of
 
     def states(self, project_id: str) -> builtins.list[tuple[str, Path]]:
         """Every kept state, newest as_of first."""
         folder = self.base(project_id) / "states"
-        found = [(p.stem, p) for p in folder.glob("*.yaml") if _DATE.fullmatch(p.stem)]
-        return sorted(found, reverse=True)
+        found = {p.stem: p for p in folder.glob("*.yaml") if _DATE.fullmatch(p.stem)}
+        for p in folder.glob(f"*/{STATE_NAME}"):
+            if _DATE.fullmatch(p.parent.name):
+                found[p.parent.name] = p
+        return sorted(found.items(), reverse=True)
 
     def state_path(self, project_id: str, state_id: str) -> Path:
         as_of = state_id.removeprefix("s-")
-        path = self.base(project_id) / "states" / f"{as_of}.yaml"
-        if not _DATE.fullmatch(as_of) or not path.is_file():
+        if not _DATE.fullmatch(as_of):
             raise KeyError(state_id)
-        return path
+        states = self.base(project_id) / "states"
+        for path in (states / as_of / STATE_NAME, states / f"{as_of}.yaml"):
+            if path.is_file():
+                return path
+        raise KeyError(state_id)
 
     # What-ifs made in the UI ---------------------------------------------------------
 
@@ -236,6 +256,23 @@ def write_config(folder: Path, files: dict[str, str]) -> None:
         if name not in CONFIG_FILES:
             raise ValueError(f"{name} is not a setup file.")
         (folder / name).write_text(text, encoding="utf-8")
+
+
+def state_tables(path: Path, folder: Path) -> list[str]:
+    """The table files a state file names (`open_jobs: data/open-jobs.csv`), relative to the
+    state file, that exist inside the project folder. Lists, numbers and other text are left."""
+    raw = read_yaml(path)
+    if not isinstance(raw, dict):
+        return []
+    root, base = folder.resolve(), path.parent.resolve()
+    found = []
+    for value in raw.values():
+        if not isinstance(value, str) or not value.lower().endswith(_TABLE_SUFFIXES):
+            continue
+        target = (base / value).resolve()
+        if target.is_file() and target.is_relative_to(root) and target.is_relative_to(base):
+            found.append(target.relative_to(base).as_posix())
+    return sorted(set(found))
 
 
 def state_facts(path: Path, unit: str = "job", units: str = "jobs") -> dict[str, Any]:

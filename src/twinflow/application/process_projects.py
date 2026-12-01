@@ -33,6 +33,7 @@ from twinflow.application.process_store import (
     read_config,
     slug,
     state_facts,
+    state_tables,
 )
 from twinflow.application.projects import KIND, ProjectError, ProjectStore, file_kind
 from twinflow.application.repository import WorkspaceRepository
@@ -327,10 +328,24 @@ class ProcessProjects:
         return {"id": state_id, "as_of": state_id.removeprefix("s-"), **facts}
 
     def _keep_states(self, project_id: str, paths: Iterable[str]) -> None:
+        """Keep each state load with the tables it names; a replaced table re-keeps them."""
         folder = self.folder(project_id)
-        for path in paths:
-            if file_kind(path) == "state" and (folder / path).is_file():
-                self.store.keep_state(project_id, (folder / path).read_bytes())
+        changed = set(paths)
+        states = {p for p in changed if file_kind(p) == "state"}
+        if any(file_kind(p) == "table" for p in changed):
+            states |= {
+                p.relative_to(folder).as_posix()
+                for p in folder.rglob("state.y*ml")
+                if p.is_file() and not changed.isdisjoint(state_tables(p, folder))
+            }
+        for path in sorted(states):
+            source = folder / path
+            if source.is_file() and not source.is_symlink():
+                tables = {
+                    name: (source.parent / name).read_bytes()
+                    for name in state_tables(source, folder)
+                }
+                self.store.keep_state(project_id, source.read_bytes(), tables)
 
     # Editing ----------------------------------------------------------------------
 
