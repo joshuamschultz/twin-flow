@@ -11,7 +11,7 @@ from contextlib import contextmanager
 from typing import Any, Literal, TypeVar
 
 from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from twinflow.application.process_port import ProcessUnavailable
@@ -227,12 +227,13 @@ def _client_routes(router: APIRouter, process: ProcessWorkspace) -> None:
         key = request.request_key or f"refresh-{client_id}-{process.workspace.now()}"
         return _call("Client not found", lambda: portfolio.refresh(client_id, request.only, key))
 
-    @router.get("/clients/{client_id}/portfolio/export")
-    def export_portfolio(client_id: str) -> dict[str, Any]:
-        raise HTTPException(
-            501,
-            "The offline portfolio page is not in this build yet. "
-            "Open the portfolio in the workspace instead.",
+    @router.get("/clients/{client_id}/portfolio/export", response_class=Response)
+    def export_portfolio(client_id: str) -> Response:
+        name, page = _call("Client not found", lambda: portfolio.export(client_id))
+        return Response(
+            page,
+            media_type="text/html; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{name}"'},
         )
 
 

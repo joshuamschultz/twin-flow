@@ -12,7 +12,7 @@ from __future__ import annotations
 import builtins
 from typing import Any
 
-from twinflow.application.process_port import ProcessCaller
+from twinflow.application.process_port import ProcessCaller, ProcessUnavailable
 from twinflow.application.process_projects import ProcessProjects
 from twinflow.application.process_runs import ProcessRuns, RunBlocked, RunRefused
 from twinflow.application.process_store import ProcessStore, slug
@@ -136,6 +136,16 @@ class ProcessPortfolio:
         if stale_count:
             doc["cautions"] = [self._out_of_date(stale_count), *doc.get("cautions", [])]
         return doc
+
+    def export(self, client_id: str) -> tuple[str, str]:
+        """The offline portfolio page: the file name and the HTML the CLI writer makes."""
+        doc = self.portfolio(client_id)
+        try:
+            from twinflow.process.report import render
+        except ImportError as exc:
+            raise ProcessUnavailable("The offline portfolio page is not in this build.") from exc
+        page = {k: v for k, v in doc.items() if k != "refresh"}  # live job state stays here
+        return f"{doc['client']['id']}-portfolio.html", render(page)
 
     def _build(self, label: str, results: builtins.list[dict[str, Any]]) -> dict[str, Any]:
         if results:

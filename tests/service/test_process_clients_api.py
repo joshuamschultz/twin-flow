@@ -55,7 +55,14 @@ def test_portfolio_marks_not_run_then_ran_then_stale(client: TestClient) -> None
     assert client.get(url).json()["client"]["stale"] == 0
 
     assert client.get(f"{API}/clients/nobody/portfolio").status_code == 404
-    assert client.get(f"{API}/clients/acme/portfolio/export").status_code == 501
+    exported = client.get(f"{API}/clients/acme/portfolio/export")
+    assert exported.status_code == 200, exported.text
+    assert exported.headers["content-type"].startswith("text/html")
+    assert 'filename="acme-portfolio.html"' in exported.headers["content-disposition"]
+    page = exported.text
+    assert "/*__TWINFLOW_DATA__*/" not in page and '"view":"portfolio"' in page
+    assert "<title>Acme: every process</title>" in page
+    assert client.get(f"{API}/clients/nobody/portfolio/export").status_code == 404
 
 
 def test_live_meta_and_a_live_run_capped_at_20(client: TestClient) -> None:
