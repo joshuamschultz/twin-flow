@@ -18,14 +18,16 @@ from test_process_sweeps import rework_runner, volume_runner
 from twinflow.process.analysis import analyze
 from twinflow.process.canvas import parse_canvas
 from twinflow.process.overlay import parse_overlay
-from twinflow.process.records import BUCKETS
-from twinflow.process.results import (
+from twinflow.process.portfolio_results import (
     FailedProcess,
     build_portfolio,
+    portfolio_problems,
+)
+from twinflow.process.records import BUCKETS
+from twinflow.process.results import (
     build_results,
     contract_errors,
     money,
-    portfolio_problems,
     results_problems,
     schema_errors,
     write_results,
