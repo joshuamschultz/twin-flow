@@ -10,9 +10,15 @@ import {
   halfDoneBy,
   workingDaysLate,
 } from "../../src/process/forecast/dates";
+import { weekTicks } from "../../src/process/forecast/BacklogBars";
+import { ForecastDetails } from "../../src/process/forecast/ForecastDetails";
 import { ForecastHero } from "../../src/process/forecast/ForecastHero";
 import { heroFigures, heroState } from "../../src/process/forecast/hero";
 import type { ForecastResults } from "../../src/process/forecast/types";
+import {
+  whatIfPills,
+  WhatIfSection,
+} from "../../src/process/forecast/WhatIfCards";
 
 const load = (): ForecastResults =>
   JSON.parse(
@@ -201,5 +207,65 @@ describe("forecast hero", () => {
     const t = text(renderToStaticMarkup(<ForecastHero model={m} />));
     expect(t).toContain("1 more order on time than with no change.");
     expect(t).not.toContain(f.previous!.words);
+  });
+});
+
+describe("forecast lower sections", () => {
+  it("what-if pills say the gap to this run in words, with a tone", () => {
+    const f = load().forecast!;
+    expect(whatIfPills(f.what_ifs[0])).toEqual([
+      { tone: "g", words: "1 more on time" },
+      { tone: "n", words: "clears the same day" },
+    ]);
+    expect(whatIfPills(f.what_ifs[1])).toEqual([
+      { tone: "l", words: "2 fewer on time" },
+      { tone: "l", words: "clears 6 days later" },
+    ]);
+    expect(whatIfPills(f.what_ifs[2])).toEqual([]);
+  });
+
+  it("backlog axis: whole weeks to at least 4", () => {
+    expect(weekTicks(2.4)).toEqual([0, 1, 2, 3, 4]);
+    expect(weekTicks(5.2)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it("details list the run's inputs", () => {
+    const m = load();
+    const t = text(renderToStaticMarkup(<ForecastDetails model={m} />));
+    for (const want of [
+      "Setup Setup 3",
+      "Numbers from Dec 1",
+      "What-if None",
+      "Test runs 30",
+      "Looks ahead 60 days",
+      "Seed 7",
+      "Open orders 9",
+      "People out 1",
+      "4 open orders had no hours left. We used the share done.",
+      "Download the numbers (JSON)",
+    ])
+      expect(t).toContain(want);
+  });
+
+  it("what-if cards: open and compare only with links, run it for one not run", () => {
+    const m = load();
+    const none = text(renderToStaticMarkup(<WhatIfSection model={m} />));
+    expect(none).toContain("8 of 9 on time");
+    expect(none).toContain("Not run on these numbers yet.");
+    expect(none).not.toContain("Compare");
+    const html = renderToStaticMarkup(
+      <WhatIfSection
+        model={m}
+        links={{
+          run: (id) => `?page=run-result&id=${id}`,
+          compare: (id) => `?page=compare&ids=r-0116,${id}`,
+          newRun: (o) => `?page=new-run&whatif=${o.whatif ?? ""}`,
+        }}
+      />,
+    );
+    expect(html).toContain('href="?page=run-result&amp;id=r-0113"');
+    expect(html).toContain('href="?page=compare&amp;ids=r-0116,r-0114"');
+    expect(html).toContain('href="?page=new-run&amp;whatif=two-engineers"');
+    expect(text(html)).toContain("Try another change");
   });
 });

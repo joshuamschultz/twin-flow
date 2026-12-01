@@ -5,9 +5,13 @@ import { EmptyState } from "../../decision/primitives";
 import { Cautions } from "../Cautions";
 import type { ProcessViewLinks } from "../links";
 import { ProcessShell, type SectionRef } from "../Shell";
+import { RolesSection } from "./BacklogBars";
+import { BacklogSection } from "./BurnDown";
 import { OrdersSection } from "./FinishTimeline";
+import { ForecastDetails } from "./ForecastDetails";
 import { ForecastHero } from "./ForecastHero";
 import type { ForecastResults } from "./types";
+import { WhatIfSection } from "./WhatIfCards";
 
 const SECTIONS: SectionRef[] = [
   { id: "forecast", label: "Forecast" },
@@ -55,6 +59,10 @@ export function ForecastView({
           <Cautions cautions={model.cautions} eyebrow="Before you plan" />
           <div className="tf-wrap">
             <OrdersSection model={model} />
+            <BacklogSection model={model} />
+            <RolesSection model={model} />
+            <WhatIfSection model={model} links={links} />
+            <ForecastDetails model={model} />
           </div>
         </>
       ) : (
