@@ -108,3 +108,11 @@ start:
   hours_per_day: 8            # hours in one working day
   people: 1                   # people in a lane nobody sized
   hours_per_week: 40          # hours a week for each person in a lane nobody sized
+
+# How a canvas becomes an engine model (`compile.py`, COMP-170).
+compile:
+  unlimited: 500              # heads or slots that stand for "no limit" (waits, flow, outside firms)
+  day_start: "08:00"          # an in-house work window opens at this time each working day
+  vendor_day_start: "08:00"   # an overseas team's day opens at this time, their clock
+  origin: "2026-01-05"        # a Monday: day 0 of a run that starts with no state file
+  drain_days: 260             # working days after the last arrival for open work to finish
