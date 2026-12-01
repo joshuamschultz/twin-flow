@@ -40,10 +40,10 @@ from twinflow.process.levers import (
     normalize_actor,
 )
 from twinflow.process.resources import (
-    DEFAULTS,
     Resource,
     check_resource,
     default_resource,
+    load_resource_defaults,
     parse_resource,
     staff_from_lane,
 )
@@ -435,22 +435,29 @@ def load_overlay(path: str | Path, canvas: Canvas | None = None) -> tuple[Canvas
 
 
 def _agent_resource(
-    step: Step, actor: str | None, canvas: Canvas, resources: dict[str, Any]
+    step: Step,
+    actor: str | None,
+    canvas: Canvas,
+    resources: dict[str, Any],
+    project_dir: Path | None = None,
 ) -> str | None:
     """The resource id an actor maps to, adding it to `resources` when new."""
     if actor == "agent":
-        resources.setdefault("agent", default_resource("agent"))
+        resources.setdefault("agent", default_resource("agent", project_dir=project_dir))
         return "agent"
     if actor == "human_approves_agent":
         lane = canvas.lane(step.lane)
         rid = f"agent-approved-{lane.id}"
-        resources.setdefault(rid, default_resource("agent", lane))
+        resources.setdefault(rid, default_resource("agent", lane, project_dir))
         return rid
     return None
 
 
 def _agent_assign(
-    canvas: Canvas, actors: Mapping[str, str], resources: dict[str, Any]
+    canvas: Canvas,
+    actors: Mapping[str, str],
+    resources: dict[str, Any],
+    project_dir: Path | None = None,
 ) -> tuple[dict[str, str], list[str]]:
     assign: dict[str, str] = {}
     skipped: list[str] = []
@@ -461,7 +468,7 @@ def _agent_assign(
         if step.work == "hands" or canvas.is_external(step.lane):
             skipped.append(step.id)
             continue
-        rid = _agent_resource(step, actor, canvas, resources)
+        rid = _agent_resource(step, actor, canvas, resources, project_dir)
         if rid:
             assign[step.id] = rid
     return assign, skipped
@@ -475,8 +482,13 @@ def _skip_note(skipped: Sequence[str]) -> str:
     )
 
 
-def init_overlay(canvas: Canvas, canvas_file: str = "process.json") -> dict[str, Any]:
-    """The starting twin.yaml for a canvas (REQ-234). Defaults carry `assumed: true`."""
+def init_overlay(
+    canvas: Canvas, canvas_file: str = "process.json", project_dir: Path | None = None
+) -> dict[str, Any]:
+    """The starting twin.yaml for a canvas (REQ-234). Defaults carry `assumed: true`.
+
+    `project_dir` holds a `process-defaults.yaml` that overrides the package numbers by key.
+    """
     resources: dict[str, Any] = {}
     for lane in canvas.internal_lanes:
         entry = staff_from_lane(lane)
@@ -486,7 +498,7 @@ def init_overlay(canvas: Canvas, canvas_file: str = "process.json") -> dict[str,
     scenarios: list[dict[str, Any]] = [{"id": TODAY}]
     for lever in canvas.levers:
         scen = apply_levers(canvas, [lever.id]).canvas
-        assign, skipped = _agent_assign(scen, actor_assignments(scen), resources)
+        assign, skipped = _agent_assign(scen, actor_assignments(scen), resources, project_dir)
         entry = {"id": lever.id, "name": lever.name, "lever": lever.id}
         if assign:
             entry["assign"] = assign
@@ -496,7 +508,7 @@ def init_overlay(canvas: Canvas, canvas_file: str = "process.json") -> dict[str,
     future = {
         s.id: actor for s in canvas.steps if (actor := normalize_actor(s.future_actor)) is not None
     }
-    assign, skipped = _agent_assign(canvas, future, resources)
+    assign, skipped = _agent_assign(canvas, future, resources, project_dir)
     if assign:
         entry = {"id": AGENTS_SCENARIO, "name": "Agents where the canvas says so", "assign": assign}
         if skipped:
@@ -564,8 +576,9 @@ def _resource_comment(entry: Mapping[str, Any]) -> str | None:
     kind = entry.get("kind")
     if kind == "staff":
         return None
-    if entry.get("assumed") and kind in DEFAULTS:
-        return DEFAULTS[str(kind)].source
+    table = load_resource_defaults()
+    if entry.get("assumed") and kind in table:
+        return table[str(kind)].source
     return None
 
 

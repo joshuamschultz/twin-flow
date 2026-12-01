@@ -8,7 +8,6 @@ import pytest
 
 from twinflow.process.canvas import Lane, Range
 from twinflow.process.resources import (
-    DEFAULTS,
     KINDS,
     Agent,
     Machine,
@@ -19,6 +18,7 @@ from twinflow.process.resources import (
     System,
     check_resource,
     default_resource,
+    load_resource_defaults,
     parse_resource,
     resource_to_dict,
 )
@@ -233,8 +233,9 @@ def test_parse_raises_on_errors() -> None:
 
 
 def test_defaults_cover_every_kind() -> None:
-    assert set(DEFAULTS) == set(KINDS)
-    for kind, entry in DEFAULTS.items():
+    table = load_resource_defaults()
+    assert set(table) == set(KINDS)
+    for kind, entry in table.items():
         assert entry.source, kind
 
 

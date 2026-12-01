@@ -4,18 +4,23 @@ Kinds (REQ-235..240): `staff`, `part_time`, `outsourced`, `overseas`, `agent`, `
 `machine`. Each has its own cost and time numbers, all tunable in `twin.yaml`. Today's staff
 come from the canvas lanes by id (D-159); `staff_from_lane` and `default_resource` build them.
 
-`DEFAULTS` holds the starting numbers per kind with a source note. They are assumptions
-(D-161): every dict `default_resource` returns carries `assumed: true`.
+The starting numbers per kind, their source notes, the rule limits, and the fallbacks for a
+missing setting all live in `process-defaults.yaml` under `resources:` (REQ-263, D-176). A project
+file of that name next to `twin.yaml` overrides by key. They are assumptions (D-161): every dict
+`default_resource` returns carries `assumed: true`.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, fields
+from functools import cache
+from pathlib import Path
 from typing import Any, ClassVar
 
 from twinflow.domain.registry import DomainIssue
 from twinflow.process.canvas import Lane, Range, range_issue
+from twinflow.process.settings import load_defaults
 
 KINDS = ("staff", "part_time", "outsourced", "overseas", "agent", "system", "machine")
 REVIEW_MODES = ("none", "human_approves", "sample")
@@ -24,7 +29,7 @@ REVIEW_MODES = ("none", "human_approves", "sample")
 # --- the kinds -------------------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Staff:
     """Employees: loaded rate per hour, people, and the share of their week on this process."""
 
@@ -32,7 +37,7 @@ class Staff:
     id: str
     rate: float = 0.0
     people: float = 1.0
-    hours_per_week: float = 40.0
+    hours_per_week: float
     available: float = 1.0
     speed_factor: float = 1.0
     error_factor: float = 1.0
@@ -40,7 +45,7 @@ class Staff:
     extra: Mapping[str, Any] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class PartTime:
     """Staff who work `days_per_week` of 5 days."""
 
@@ -48,8 +53,8 @@ class PartTime:
     id: str
     rate: float = 0.0
     people: float = 1.0
-    hours_per_week: float = 20.0
-    days_per_week: int = 3
+    hours_per_week: float
+    days_per_week: int
     available: float = 1.0
     speed_factor: float = 1.0
     error_factor: float = 1.0
@@ -57,7 +62,7 @@ class PartTime:
     extra: Mapping[str, Any] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Outsourced:
     """An outside firm: a price, a turnaround in days, and in-house handoff hours."""
 
@@ -65,16 +70,16 @@ class Outsourced:
     id: str
     price_per_hour: float | None = None
     price_per_job: float | None = None
-    turnaround: Range = Range(1.0, 2.0, 5.0)
-    error_rate: float = 0.03
-    handoff_hours: float = 0.25
+    turnaround: Range
+    error_rate: float
+    handoff_hours: float
     handoff_lane: str | None = None
     capacity: int | None = None
     assumed: bool = False
     extra: Mapping[str, Any] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Overseas:
     """A team in another time zone: work sent today returns the next in-house morning."""
 
@@ -82,55 +87,55 @@ class Overseas:
     id: str
     rate: float = 0.0
     people: float = 1.0
-    hours_per_week: float = 40.0
-    tz_offset_hours: float = 11.0
-    question_rate: float = 0.2
+    hours_per_week: float
+    tz_offset_hours: float
+    question_rate: float
     speed_factor: float = 1.0
-    error_factor: float = 1.5
-    handoff_hours: float = 0.2
+    error_factor: float
+    handoff_hours: float
     handoff_lane: str | None = None
     assumed: bool = False
     extra: Mapping[str, Any] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Agent:
     """An AI agent: cost per run, errors, exceptions kicked to a human, and review."""
 
     kind: ClassVar[str] = "agent"
     id: str
-    cost_per_run: float = 0.25
-    platform_month: float = 200.0
-    run_minutes: Range = Range(0.5, 2.0, 6.0)
-    concurrency: int = 5
-    error_rate: float = 0.06
-    exception_rate: float = 0.12
+    cost_per_run: float
+    platform_month: float
+    run_minutes: Range
+    concurrency: int
+    error_rate: float
+    exception_rate: float
     exception_lane: str | None = None
     review: str = "none"
     review_hours: Range | None = None
-    review_touch_share: float = 0.15
+    review_touch_share: float
     review_lane: str | None = None
-    catch_rate: float = 0.85
-    sample_rate: float = 0.2
+    catch_rate: float
+    sample_rate: float
     assumed: bool = False
     extra: Mapping[str, Any] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class System:
     """Software automation: cost per transaction, monthly cost, seconds per run."""
 
     kind: ClassVar[str] = "system"
     id: str
-    cost_per_run: float = 0.01
-    platform_month: float = 50.0
-    run_seconds: Range = Range(5.0, 5.0, 5.0)
-    error_rate: float = 0.002
+    cost_per_run: float
+    platform_month: float
+    run_seconds: Range
+    error_rate: float
     assumed: bool = False
     extra: Mapping[str, Any] = field(default_factory=dict)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, kw_only=True)
 class Machine:
     """Floor equipment (compiles to an engine machine): cost per hour and how many."""
 
@@ -138,7 +143,7 @@ class Machine:
     id: str
     rate: float = 0.0
     count: int = 1
-    hours_per_week: float = 40.0
+    hours_per_week: float
     available: float = 1.0
     speed_factor: float = 1.0
     error_rate: float = 0.0
@@ -201,7 +206,14 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool)
 
 
-def _rule_problem(rule: str, value: Any, lane_ids: set[str] | None) -> str | None:
+def _rule_problem(
+    rule: str,
+    value: Any,
+    lane_ids: set[str] | None,
+    limits: Mapping[str, Any] | None = None,
+) -> str | None:
+    cap = limits if limits is not None else _limits()
+    tz_max, days_max = cap["timezone_hours"], cap["days_per_week_max"]
     checks: dict[str, Callable[[Any], str | None]] = {
         "non_negative": lambda v: None if _is_number(v) and v >= 0 else "must be 0 or more",
         "positive": lambda v: None if _is_number(v) and v > 0 else "must be above 0",
@@ -211,10 +223,14 @@ def _rule_problem(rule: str, value: Any, lane_ids: set[str] | None) -> str | Non
         ),
         "days": lambda v: (
             None
-            if _is_number(v) and 1 <= v <= 5 and float(v).is_integer()
-            else "must be a whole number of days from 1 to 5"
+            if _is_number(v) and 1 <= v <= days_max and float(v).is_integer()
+            else f"must be a whole number of days from 1 to {days_max:g}"
         ),
-        "tz": lambda v: None if _is_number(v) and -14 <= v <= 14 else "must be -14 to 14 hours",
+        "tz": lambda v: (
+            None
+            if _is_number(v) and -tz_max <= v <= tz_max
+            else f"must be -{tz_max:g} to {tz_max:g} hours"
+        ),
         "range": range_issue,
         "review": lambda v: (
             None if v in REVIEW_MODES else "must be one of " + ", ".join(REVIEW_MODES)
@@ -313,10 +329,9 @@ def parse_resource(resource_id: str, raw: Mapping[str, Any]) -> Resource:
         raise ValueError("; ".join(i.message for i in errors))
     kind = str(raw["kind"])
     known = set(_kind_fields(kind))
+    given = {name: value for name, value in raw.items() if name in known and value is not None}
     values = {
-        name: _read(_RULES[name], value)
-        for name, value in raw.items()
-        if name in known and value is not None
+        name: _read(_RULES[name], value) for name, value in {**_fallbacks(kind), **given}.items()
     }
     extra = {k: v for k, v in raw.items() if k != "kind" and k not in known}
     return CLASSES[kind](id=resource_id, extra=extra, **values)
@@ -359,59 +374,94 @@ class KindDefaults:
     lane_fields: tuple[str, ...] = ()
 
 
-DEFAULTS: dict[str, KindDefaults] = {
-    "staff": KindDefaults(
-        values={},
-        source="the canvas lane: rate, people, hours a week, and share of week (D-159)",
-    ),
-    "part_time": KindDefaults(
-        values={"people": 1, "hours_per_week": 20, "days_per_week": 3, "available": 1.0},
-        rate_factors={"rate": 0.9},
-        source="assumed: part-time loaded rate a little under full-time (lane rate x 0.9)",
-    ),
-    "outsourced": KindDefaults(
-        values={"turnaround": [1, 2, 5], "error_rate": 0.03, "handoff_hours": 0.25},
-        rate_factors={"price_per_hour": 1.3},
-        lane_fields=("handoff_lane",),
-        source="assumed: outside firm bills about 1.3x the in-house loaded rate",
-    ),
-    "overseas": KindDefaults(
-        values={
-            "people": 1,
-            "hours_per_week": 40,
-            "tz_offset_hours": 11,
-            "question_rate": 0.2,
-            "error_factor": 1.5,
-            "handoff_hours": 0.2,
-        },
-        rate_factors={"rate": 0.3},
-        lane_fields=("handoff_lane",),
-        source="assumed: offshore team at about 0.3x the in-house rate, 11 hours ahead",
-    ),
-    "agent": KindDefaults(
-        values={
-            "cost_per_run": 0.25,
-            "platform_month": 200,
-            "run_minutes": [0.5, 2, 6],
-            "concurrency": 5,
-            "error_rate": 0.06,
-            "exception_rate": 0.12,
-            "review": "human_approves",
-            "review_touch_share": 0.15,
-            "catch_rate": 0.85,
-        },
-        lane_fields=("exception_lane", "review_lane"),
-        source="assumed: hosted LLM agent; review takes 15% of the step's touch time",
-    ),
-    "system": KindDefaults(
-        values={"cost_per_run": 0.01, "platform_month": 50, "run_seconds": 5, "error_rate": 0.002},
-        source="assumed: off-the-shelf automation or integration",
-    ),
-    "machine": KindDefaults(
-        values={"rate": 50, "count": 1, "hours_per_week": 40, "available": 1.0, "error_rate": 0.01},
-        source="assumed: typical shop machine burden rate",
-    ),
-}
+def _bad(path: str, rule: str, value: Any) -> ValueError:
+    return ValueError(f"process-defaults.yaml: {path} {rule}, not {value!r}")
+
+
+def _check_block(block: Any, path: str) -> Mapping[str, Any]:
+    if not isinstance(block, Mapping):
+        raise _bad(path, "must be a block of named settings", block)
+    return block
+
+
+def _check_settings(kind: str, values: Mapping[str, Any], path: str) -> None:
+    known = set(_kind_fields(kind))
+    for name, value in values.items():
+        if name not in known:
+            raise ValueError(f"process-defaults.yaml: {path}.{name} is not a {kind} setting")
+        problem = _rule_problem(_RULES[name], value, None, _limits())
+        if problem:
+            raise _bad(f"{path}.{name}", problem, value)
+
+
+def _check_factors(factors: Mapping[str, Any], path: str) -> None:
+    for name, value in factors.items():
+        if not _is_number(value) or value <= 0:
+            raise _bad(f"{path}.{name}", "must be a number above 0", value)
+
+
+def _kind_defaults(kind: str, entry: Any, path: str) -> KindDefaults:
+    body = _check_block(entry, path)
+    source = body.get("source")
+    if not isinstance(source, str) or not source:
+        raise _bad(
+            f"{path}.source", "must be a sentence saying where the numbers come from", source
+        )
+    values = _check_block(body.get("values") or {}, f"{path}.values")
+    factors = _check_block(body.get("rate_factors") or {}, f"{path}.rate_factors")
+    lanes = body.get("lane_fields") or []
+    _check_settings(kind, values, f"{path}.values")
+    _check_factors(factors, f"{path}.rate_factors")
+    if not isinstance(lanes, list) or any(_RULES.get(str(n)) != "lane" for n in lanes):
+        raise _bad(f"{path}.lane_fields", "must be a list of lane settings", lanes)
+    return KindDefaults(values, source, factors, tuple(str(n) for n in lanes))
+
+
+def _check_limits(limits: Mapping[str, Any]) -> None:
+    for name in ("timezone_hours", "days_per_week_max", "rate_decimals"):
+        value: Any = limits.get(name)
+        if not _is_number(value) or value < 0:
+            raise _bad(f"resources.limits.{name}", "must be a number of 0 or more", value)
+
+
+def _resources_block(project_dir: str | Path | None) -> Mapping[str, Any]:
+    block = _check_block(load_defaults(project_dir).get("resources"), "resources")
+    _check_limits(_check_block(block.get("limits"), "resources.limits"))
+    return block
+
+
+@cache
+def _limits() -> Mapping[str, Any]:
+    limits: Mapping[str, Any] = _resources_block(None)["limits"]
+    return limits
+
+
+@cache
+def _fallbacks_by_kind() -> Mapping[str, Mapping[str, Any]]:
+    table = _check_block(_resources_block(None).get("fallbacks"), "resources.fallbacks")
+    for kind, values in table.items():
+        _check_settings(
+            str(kind),
+            _check_block(values, f"resources.fallbacks.{kind}"),
+            f"resources.fallbacks.{kind}",
+        )
+    return {str(k): v for k, v in table.items()}
+
+
+def _fallbacks(kind: str) -> Mapping[str, Any]:
+    return _fallbacks_by_kind().get(kind, {})
+
+
+def load_resource_defaults(project_dir: str | Path | None = None) -> dict[str, KindDefaults]:
+    """Starting numbers per kind: the package file with the project's laid over it, checked."""
+    kinds = _check_block(_resources_block(project_dir).get("kinds"), "resources.kinds")
+    unknown = [str(k) for k in kinds if k not in CLASSES]
+    if unknown:
+        raise ValueError(f"process-defaults.yaml: resources.kinds.{unknown[0]} is not a kind")
+    missing = [k for k in KINDS if k not in kinds]
+    if missing:
+        raise ValueError(f"process-defaults.yaml: resources.kinds.{missing[0]} is missing")
+    return {k: _kind_defaults(k, kinds[k], f"resources.kinds.{k}") for k in KINDS}
 
 
 def staff_from_lane(lane: Lane) -> dict[str, Any]:
@@ -425,22 +475,25 @@ def staff_from_lane(lane: Lane) -> dict[str, Any]:
     }
 
 
-def default_resource(kind: str, lane: Lane | None = None) -> dict[str, Any]:
+def default_resource(
+    kind: str, lane: Lane | None = None, project_dir: str | Path | None = None
+) -> dict[str, Any]:
     """A twin.yaml dict for `kind` with default numbers, marked `assumed: true`.
 
     With a lane, rates scale from the lane's rate and handoff, exception, and review lanes
     point at it. Without one, an agent gets no review (there is nobody named to review).
     """
-    if kind not in DEFAULTS:
+    if kind not in CLASSES:
         raise ValueError(f"kind must be one of {', '.join(KINDS)}")
-    entry = DEFAULTS[kind]
+    entry = load_resource_defaults(project_dir)[kind]
+    places = int(_resources_block(project_dir)["limits"]["rate_decimals"])
     out: dict[str, Any] = {"kind": kind}
     if kind == "staff" and lane is not None:
         out.update(staff_from_lane(lane))
     out.update(entry.values)
     if lane is not None:
         for name, factor in entry.rate_factors.items():
-            out[name] = round(lane.rate * factor, 2)
+            out[name] = round(lane.rate * factor, places)
         for name in entry.lane_fields:
             out[name] = lane.id
     elif kind == "agent":
