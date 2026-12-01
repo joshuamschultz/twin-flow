@@ -5,6 +5,7 @@ import { download, type Scenario, type Experiment } from "./api";
 import { AnswerHero } from "../decision/AnswerHero";
 import { Card, Section, StatusPill, Tag } from "../decision/primitives";
 import { Icon } from "./Icons";
+import { domainView } from "./domains";
 
 export function ScenarioView({
   scenario,
@@ -25,7 +26,9 @@ export function ScenarioView({
     (job) => job.scenario_id === scenario.id && job.status === "completed",
   );
   const graph = scenario.summary;
-  const domain = String(scenario.capsule.model.domain ?? "manufacturing");
+  const words = domainView(
+    scenario.capsule.model.domain as string | undefined,
+  ).scenario;
   const rawOrders = (scenario.capsule.snapshot.production_plan ??
     scenario.capsule.snapshot.orders ??
     scenario.capsule.snapshot.cases ??
@@ -37,12 +40,7 @@ export function ScenarioView({
     due_date: String(row.due_date ?? row.due_at ?? row.due ?? "Not specified"),
   }));
   const latestMetric = latest?.result?.metrics;
-  const headline =
-    domain === "manufacturing"
-      ? latestMetric?.on_time_pct
-      : domain === "office"
-        ? latestMetric?.completed_cases
-        : latestMetric?.feasible_count;
+  const headline = words.headline(latestMetric);
   return (
     <>
       <div className="ws-page-heading">
@@ -83,13 +81,13 @@ export function ScenarioView({
       </div>
       <div className="ws-metrics">
         <Metric
-          label={domain === "supply_chain" ? "Items" : "Processes"}
+          label={words.nodesLabel}
           value={graph.processes}
           hint="Connected model elements"
           icon="flow"
         />
         <Metric
-          label={domain === "office" ? "Cases in scope" : "Orders in scope"}
+          label={words.demandLabel}
           value={graph.orders}
           hint="From this snapshot"
           icon="layers"
@@ -135,11 +133,8 @@ export function ScenarioView({
                 ? []
                 : [
                     {
-                      value: `${headline.toFixed(1)}${domain === "manufacturing" ? "%" : ""}`,
-                      label:
-                        domain === "manufacturing"
-                          ? "On-time · simulated"
-                          : "Completed / feasible",
+                      value: `${headline.toFixed(1)}${words.headlineSuffix}`,
+                      label: words.headlineLabel,
                     },
                   ]
             }
@@ -165,11 +160,7 @@ export function ScenarioView({
                       <th>Order</th>
                       <th>Part / work item</th>
                       <th>Quantity</th>
-                      <th>
-                        {domain === "supply_chain"
-                          ? "Due date"
-                          : "Due · simulation time"}
-                      </th>
+                      <th>{words.dueColumn}</th>
                     </tr>
                   </thead>
                   <tbody>

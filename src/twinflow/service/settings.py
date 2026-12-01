@@ -39,6 +39,10 @@ class ServiceSettings:
     max_simulation_replications: int = 200
     max_simulation_candidates: int = 20
     max_simulation_workers: int = 4
+    # Project folders (TF-007 T-305): an upload, one file, and the file count.
+    max_project_bytes: int = 52_428_800
+    max_project_file_bytes: int = 20_971_520
+    max_project_files: int = 500
 
     def __post_init__(self) -> None:
         if not self.local_only and self.tokens_file is None:
@@ -58,6 +62,9 @@ class ServiceSettings:
             ("max_simulation_replications", self.max_simulation_replications),
             ("max_simulation_candidates", self.max_simulation_candidates),
             ("max_simulation_workers", self.max_simulation_workers),
+            ("max_project_bytes", self.max_project_bytes),
+            ("max_project_file_bytes", self.max_project_file_bytes),
+            ("max_project_files", self.max_project_files),
         ):
             if not value > 0:
                 raise ValueError(f"{name} must be positive")

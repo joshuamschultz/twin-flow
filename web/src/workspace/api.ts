@@ -10,6 +10,7 @@ export interface Scenario {
   name: string;
   digest: string;
   parent_id: string | null;
+  project_id?: string | null;
   created_at: string;
   capsule: {
     model: Record<string, unknown>;
@@ -36,6 +37,9 @@ export interface Band {
 export interface Experiment {
   id: string;
   scenario_id: string;
+  project_id?: string | null;
+  domain?: string | null;
+  request?: string | null;
   status: string;
   reps: number;
   seed: number;
@@ -99,6 +103,19 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
   return readJson<T>(response);
 }
 
+async function send<T>(path: string, init: RequestInit): Promise<T> {
+  const headers = new Headers(init.headers);
+  for (const [name, value] of Object.entries(authHeaders()))
+    headers.set(name, value);
+  return readJson<T>(
+    await fetch(`/api/workspace${path}`, { ...init, headers }),
+  );
+}
+
+/** A project file path with each segment encoded, slashes kept. */
+const filePath = (path: string) =>
+  path.split("/").map(encodeURIComponent).join("/");
+
 async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const payload = await response.json().catch(() => null);
@@ -125,6 +142,49 @@ export interface ActionProposal {
   created_at: string;
   mode: string;
 }
+/** What a file is in the project folder layout (D-181). */
+export type ProjectFileKind =
+  "config" | "state" | "table" | "whatif" | "canvas" | "capsule" | "other";
+export interface ProjectFile {
+  path: string;
+  size: number;
+  kind: ProjectFileKind;
+}
+export interface Project {
+  id: string;
+  name: string;
+  created_at: string;
+  updated_at: string;
+  files: ProjectFile[];
+}
+/** Run history filters (T-307); every one is optional. */
+export interface JobFilters {
+  project?: string;
+  scenario?: string;
+  domain?: string;
+  request?: string;
+  status?: string;
+  since?: string;
+  limit?: number;
+  cursor?: string;
+}
+export interface JobPage {
+  jobs: Experiment[];
+  nextCursor: string | null;
+}
+export interface CandidateComparison {
+  candidate_id: string;
+  comparable: boolean;
+  mismatches: string[];
+  compared: Record<string, unknown> | null;
+  delta: Record<string, number>;
+}
+export interface CompareMany {
+  baseline_id: string;
+  candidates: CandidateComparison[];
+  interpretation: string;
+}
+
 export const workspaceApi = {
   proposals: () => request<ActionProposal[]>("/proposals"),
   propose: (job_id: string, action: Record<string, unknown>) =>
@@ -192,6 +252,54 @@ export const workspaceApi = {
       "/compare",
       { baseline_id, candidate_id },
     ),
+  /** One baseline against several runs; each candidate reports its own mismatches. */
+  compareMany: (baseline: string, candidates: string[]) =>
+    request<CompareMany>("/compare", { baseline, candidates }),
+  /** Filtered run history, newest first, one page at a time. */
+  jobHistory: async (filters: JobFilters = {}): Promise<JobPage> => {
+    const query = new URLSearchParams();
+    for (const [name, value] of Object.entries(filters))
+      if (value !== undefined && value !== "") query.set(name, String(value));
+    const text = query.toString();
+    const response = await fetch(
+      `/api/workspace/jobs${text ? `?${text}` : ""}`,
+      { headers: authHeaders() },
+    );
+    const jobs = await readJson<Experiment[]>(response);
+    return { jobs, nextCursor: response.headers.get("X-Next-Cursor") };
+  },
+
+  projects: () => request<Project[]>("/projects"),
+  project: (id: string) => request<Project>(`/projects/${id}`),
+  /** A new project from files; each `path` is relative, like "acme/data/labor.csv". */
+  createProject: (files: { path: string; file: Blob }[], name = "") => {
+    const form = new FormData();
+    form.set("name", name);
+    for (const { path, file } of files) {
+      form.append("files", file, path.split("/").pop());
+      form.append("paths", path);
+    }
+    return send<Project>("/projects", { method: "POST", body: form });
+  },
+  uploadProjectZip: (zip: Blob, name = "") => {
+    const form = new FormData();
+    form.set("name", name);
+    form.set("archive", zip, "project.zip");
+    return send<Project>("/projects", { method: "POST", body: form });
+  },
+  /** Replace or add one file. */
+  putProjectFile: (id: string, path: string, content: Blob | string) =>
+    send<Project>(`/projects/${id}/files/${filePath(path)}`, {
+      method: "PUT",
+      body: content,
+    }),
+  deleteProjectFile: (id: string, path: string) =>
+    send<Project>(`/projects/${id}/files/${filePath(path)}`, {
+      method: "DELETE",
+    }),
+  /** Import the project's .twin.yaml (or the named one) as a scenario. */
+  importProject: (id: string, options: { file?: string; name?: string } = {}) =>
+    request<Scenario>(`/projects/${id}/import`, options),
 };
 
 export function download(

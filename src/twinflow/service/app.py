@@ -32,6 +32,7 @@ from twinflow.application.artifacts import SignedArtifactStore
 from twinflow.application.decision_tools import DecisionTools
 from twinflow.application.planning import PlanningService
 from twinflow.application.portfolio_port import PortfolioApi, load_portfolio_api
+from twinflow.application.projects import ProjectLimits
 from twinflow.application.workspace import Workspace
 from twinflow.mcp.guard import ToolGuard
 from twinflow.mcp.spec import ToolServices
@@ -63,8 +64,9 @@ from twinflow.service.decisions import decision_router
 from twinflow.service.floor import build_floor, suggest_levers
 from twinflow.service.jobs import JobStore
 from twinflow.service.limits import CallerLimiter
-from twinflow.service.middleware import ServiceBoundaryMiddleware
+from twinflow.service.middleware import PROJECT_FORM_OVERHEAD_BYTES, ServiceBoundaryMiddleware
 from twinflow.service.planning import PlanningRoutes
+from twinflow.service.projects import project_router
 from twinflow.service.schemas import OptimizeRequest, RunRequest, SweepRequest
 from twinflow.service.serialize import (
     intervals_to_dict,
@@ -174,6 +176,7 @@ def create_app(
     app.add_exception_handler(RequestValidationError, _validation_refusal(planning))
     app.include_router(planning.router)
     app.include_router(workspace_router(workspace))
+    app.include_router(project_router(workspace))
     app.include_router(decision_router(workspace))
     app.include_router(
         decision_view_router(
@@ -205,6 +208,11 @@ def _open_workspace(
         max_evidence_rows=configured.max_evidence_rows,
         max_content_bytes=configured.max_request_bytes,
         deployment_mode="local" if configured.local_only else "dedicated",
+        project_limits=ProjectLimits(
+            max_files=configured.max_project_files,
+            max_file_bytes=configured.max_project_file_bytes,
+            max_total_bytes=configured.max_project_bytes,
+        ),
     )
 
 
@@ -292,6 +300,7 @@ def _add_boundary_middleware(
         registry=registry,
         max_request_bytes=configured.max_request_bytes,
         max_mcp_request_bytes=configured.max_mcp_request_bytes,
+        max_project_request_bytes=configured.max_project_bytes + PROJECT_FORM_OVERHEAD_BYTES,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(configured.allowed_hosts))
     app.add_middleware(
