@@ -1727,7 +1727,7 @@
 @container tfp-main (max-width: 760px) {
   .tfp-tl-head,
   .tfp-tl-row {
-    grid-template-columns: 140px minmax(0, 1fr) 108px;
+    grid-template-columns: 130px minmax(0, 1fr) 124px;
   }
 }
 
@@ -1994,4 +1994,42 @@ th[aria-sort] .tfp-fc-sort {
   .tfp-fc-facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Analysis hero: "Where it goes" */
+.tf-root .tfp-side .tfp-where a {
+  color: var(--tf-hero-accent);
+}
+.tfp-side .tfp-where b {
+  color: var(--tf-hero-ink);
+  font-weight: 500;
+}
+
+/* Portfolio in the workspace: freshness, run again, refresh progress */
+.tfp-nm small.tfp-stale,
+.tfp-stale {
+  color: var(--tf-loss-text);
+}
+.tf-btn.tfp-pf-act {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 9px;
+  font-size: 12.5px;
+}
+.tfp-val .tf-btn.tfp-pf-act {
+  margin-left: 8px;
+}
+.tfp-refresh-bar {
+  display: inline-block;
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tf-grid);
+  vertical-align: middle;
+  overflow: hidden;
+}
+.tfp-refresh-bar i {
+  display: block;
+  height: 100%;
+  background: var(--tf-gain-fill);
 }

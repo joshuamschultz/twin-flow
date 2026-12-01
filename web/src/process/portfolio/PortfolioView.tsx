@@ -6,10 +6,13 @@ import {
   Section,
   SectionLink,
 } from "../../decision/primitives";
+import { ShellContext } from "../../decision/viewState";
 import { Cautions } from "../Cautions";
+import { fmtDay } from "../forecast/dates";
 import { TakeawayOf } from "../MoneySection";
 import { ProcessShell, type SectionRef } from "../Shell";
 import type { Portfolio, ProcessRowOk, RoleRow } from "../types";
+import type { RowSource, WsPortfolio, WsProcessRow } from "./client";
 import { fasterSlower, n1, plural, usd } from "../words";
 
 const SECTIONS: SectionRef[] = [
@@ -35,11 +38,54 @@ const COUNT = [
 ];
 const countWord = (n: number) => COUNT[n] ?? String(n);
 
-type Ok = ProcessRowOk;
-const okRows = (m: Portfolio) =>
+/** Link targets the workspace passes. The offline file passes none and keeps the
+ *  file's own `report_href` links. */
+export type PortfolioLinks = {
+  /** A process name: its project. */
+  process?: (row: WsProcessRow) => string;
+  /** "Open the run" on a change: that Improve run. */
+  run?: (runId: string) => string;
+  /** A role name: Run history filtered to the client. */
+  role?: (roleId: string) => string;
+  /** "Fix it" on a process that could not run: the project's check results. */
+  fix?: (project: string) => string;
+};
+
+export type PortfolioViewProps = {
+  model: Portfolio | WsPortfolio;
+  /** "app" inside the workspace (no top row), "offline" in the file. */
+  mode?: "app" | "offline";
+  links?: PortfolioLinks;
+  /** "Run again" on an out-of-date process and "Run it" on one never run. */
+  onRunAgain?: (project: string) => void;
+};
+
+type Ok = ProcessRowOk & RowSource;
+const okRows = (m: WsPortfolio) =>
   m.processes.filter((p): p is Ok => p.status === "ok");
 
-function Hero({ model }: { model: Portfolio }) {
+function RunButton({
+  project,
+  words,
+  onRunAgain,
+}: {
+  project?: string | null;
+  words: string;
+  onRunAgain?: (project: string) => void;
+}) {
+  if (!project || !onRunAgain) return null;
+  return (
+    <button
+      type="button"
+      className="tf-btn tfp-pf-act"
+      onClick={() => onRunAgain(project)}
+    >
+      {words}
+    </button>
+  );
+}
+
+function Hero({ model }: { model: WsPortfolio }) {
   const T = model.totals;
   const good = okRows(model);
   const top = model.changes.slice(0, T.top_n);
@@ -176,7 +222,13 @@ function Hero({ model }: { model: Portfolio }) {
 
 const capitalFirst = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-function ChangeRank({ model }: { model: Portfolio }) {
+function ChangeRank({
+  model,
+  links,
+}: {
+  model: WsPortfolio;
+  links?: PortfolioLinks;
+}) {
   const max = Math.max(1, ...model.changes.map((c) => c.gain_per_month));
   return (
     <Section
@@ -248,10 +300,23 @@ function ChangeRank({ model }: { model: Portfolio }) {
                     )}
                     <span>
                       {usd(c.build_cost)} to set up
-                      {c.report_href && (
+                      {c.run_id && links?.run ? (
                         <>
                           {" "}
-                          · <a href={c.report_href}>Open the process page</a>
+                          · <a href={links.run(c.run_id)}>Open the run</a>
+                        </>
+                      ) : (
+                        c.report_href && (
+                          <>
+                            {" "}
+                            · <a href={c.report_href}>Open the process page</a>
+                          </>
+                        )
+                      )}
+                      {c.stale && (
+                        <>
+                          {" "}
+                          · <span className="tfp-stale">Out of date</span>
                         </>
                       )}
                     </span>
@@ -267,11 +332,22 @@ function ChangeRank({ model }: { model: Portfolio }) {
   );
 }
 
-function ProcessCostBars({ model }: { model: Portfolio }) {
+function ProcessCostBars({
+  model,
+  links,
+  onRunAgain,
+}: {
+  model: WsPortfolio;
+  links?: PortfolioLinks;
+  onRunAgain?: (project: string) => void;
+}) {
   const good = okRows(model).sort(
     (a, b) => b.cost_per_month - a.cost_per_month,
   );
   const failed = model.processes.filter((p) => p.status === "failed");
+  const notRun = model.processes.filter((p) => p.status === "not_run");
+  const href = (p: WsProcessRow) =>
+    links?.process ? links.process(p) : (p.report_href ?? null);
   const max = Math.max(1, ...good.map((p) => p.cost_per_month)) * 1.02;
   const kinds = model.buckets.filter((b) =>
     good.some((p) => p.cost_by_bucket[b.id] > 0),
@@ -296,16 +372,22 @@ function ProcessCostBars({ model }: { model: Portfolio }) {
           {good.map((p) => (
             <div className="tfp-pr-row" key={p.id} data-process={p.id}>
               <div className="tfp-nm">
-                {p.report_href ? (
-                  <a href={p.report_href}>{p.label}</a>
-                ) : (
-                  <b>{p.label}</b>
-                )}
+                {href(p) ? <a href={href(p)!}>{p.label}</a> : <b>{p.label}</b>}
                 <small>
                   {p.jobs_per_month.toLocaleString("en-US")} a month ·{" "}
                   {usd(p.cost_per_job)} per {p.unit} · {n1(p.lead_days_p50)}{" "}
                   days
                 </small>
+                {p.stale ? (
+                  <small className="tfp-stale">Out of date. {p.stale}</small>
+                ) : (
+                  p.setup_label &&
+                  p.run_at && (
+                    <small>
+                      {p.setup_label} · run {fmtDay(p.run_at)}
+                    </small>
+                  )
+                )}
               </div>
               <div className="tfp-track">
                 <div
@@ -324,7 +406,36 @@ function ProcessCostBars({ model }: { model: Portfolio }) {
                     ))}
                 </div>
               </div>
-              <div className="tfp-val">{usd(p.cost_per_month)}</div>
+              <div className="tfp-val">
+                {usd(p.cost_per_month)}
+                {p.stale && (
+                  <RunButton
+                    project={p.project}
+                    words="Run again"
+                    onRunAgain={onRunAgain}
+                  />
+                )}
+              </div>
+            </div>
+          ))}
+          {notRun.map((p) => (
+            <div
+              className="tfp-pr-row tfp-notrun"
+              key={p.id}
+              data-process={p.id}
+            >
+              <div className="tfp-nm">
+                {href(p) ? <a href={href(p)!}>{p.label}</a> : <b>{p.label}</b>}
+                <small>Not run yet</small>
+              </div>
+              <div />
+              <div className="tfp-val">
+                <RunButton
+                  project={p.project}
+                  words="Run it"
+                  onRunAgain={onRunAgain}
+                />
+              </div>
             </div>
           ))}
           {failed.map((p) => (
@@ -340,7 +451,14 @@ function ProcessCostBars({ model }: { model: Portfolio }) {
               <div className="tfp-fail">
                 {p.status === "failed" ? p.problem : ""}
               </div>
-              <div className="tfp-val tfp-t">not counted</div>
+              <div className="tfp-val tfp-t">
+                not counted
+                {p.project && links?.fix && (
+                  <a className="tf-btn tfp-pf-act" href={links.fix(p.project)}>
+                    Fix it
+                  </a>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -350,7 +468,13 @@ function ProcessCostBars({ model }: { model: Portfolio }) {
   );
 }
 
-function RoleHours({ model }: { model: Portfolio }) {
+function RoleHours({
+  model,
+  links,
+}: {
+  model: WsPortfolio;
+  links?: PortfolioLinks;
+}) {
   const good = okRows(model);
   const named = good.length > 6 ? good.slice(0, 5) : good;
   const colour = new Map(named.map((p, i) => [p.id, `tfp-p${i + 1}`]));
@@ -400,7 +524,11 @@ function RoleHours({ model }: { model: Portfolio }) {
           {rows.map((r) => (
             <div className="tfp-pr-row" key={r.id} data-role={r.id}>
               <div className="tfp-nm">
-                <b>{r.label}</b>
+                {links?.role ? (
+                  <a href={links.role(r.id)}>{r.label}</a>
+                ) : (
+                  <b>{r.label}</b>
+                )}
                 <small>
                   {r.people} {r.people === 1 ? "person" : "people"} ·{" "}
                   {usd(r.cost_per_month)} a month
@@ -446,7 +574,7 @@ function RoleHours({ model }: { model: Portfolio }) {
   );
 }
 
-function Details({ model }: { model: Portfolio }) {
+function Details({ model }: { model: WsPortfolio }) {
   const a = model.about;
   const name = (id: string) =>
     model.processes.find((p) => p.id === id)?.label ?? id;
@@ -497,7 +625,55 @@ function Details({ model }: { model: Portfolio }) {
   );
 }
 
-export function PortfolioView({ model }: { model: Portfolio }) {
+function RefreshBar({ refresh }: { refresh: { done: number; of: number } }) {
+  return (
+    <div className="tfp-problems tfp-refresh" role="status">
+      <div className="tf-wrap">
+        Running {refresh.done} of {refresh.of}.{" "}
+        <span
+          className="tfp-refresh-bar"
+          role="progressbar"
+          aria-label="Runs done"
+          aria-valuemin={0}
+          aria-valuemax={refresh.of}
+          aria-valuenow={refresh.done}
+        >
+          <i
+            style={{
+              width: `${(refresh.done / Math.max(1, refresh.of)) * 100}%`,
+            }}
+          />
+        </span>{" "}
+        The page refreshes when they finish.
+      </div>
+    </div>
+  );
+}
+
+export function PortfolioView({
+  model: input,
+  mode = "offline",
+  links,
+  onRunAgain,
+}: PortfolioViewProps) {
+  return (
+    <ShellContext.Provider value={mode === "app" ? "workspace" : "offline"}>
+      <PortfolioPage
+        model={input as WsPortfolio}
+        mode={mode}
+        links={links}
+        onRunAgain={onRunAgain}
+      />
+    </ShellContext.Provider>
+  );
+}
+
+function PortfolioPage({
+  model,
+  mode,
+  links,
+  onRunAgain,
+}: Omit<PortfolioViewProps, "model"> & { model: WsPortfolio }) {
   const a = model.about;
   if (a.processes_found === 0)
     return (
@@ -513,6 +689,7 @@ export function PortfolioView({ model }: { model: Portfolio }) {
     <ProcessShell
       view="portfolio"
       sections={SECTIONS}
+      topRow={mode !== "app"}
       crumb={
         <>
           <b>Process portfolio</b> · {a.client}{" "}
@@ -529,6 +706,7 @@ export function PortfolioView({ model }: { model: Portfolio }) {
       }
     >
       <Hero model={model} />
+      {model.refresh && <RefreshBar refresh={model.refresh} />}
       {missing > 0 && (
         <div className="tfp-problems" role="status">
           <div className="tf-wrap">
@@ -540,9 +718,9 @@ export function PortfolioView({ model }: { model: Portfolio }) {
       )}
       <Cautions cautions={model.cautions} />
       <div className="tf-wrap">
-        <ChangeRank model={model} />
-        <ProcessCostBars model={model} />
-        <RoleHours model={model} />
+        <ChangeRank model={model} links={links} />
+        <ProcessCostBars model={model} links={links} onRunAgain={onRunAgain} />
+        <RoleHours model={model} links={links} />
         <Details model={model} />
       </div>
     </ProcessShell>
