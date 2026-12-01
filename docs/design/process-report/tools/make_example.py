@@ -738,6 +738,21 @@ def main():
         "agent_summary": [], "warnings": [],
         "problems": [{"process": "changeover", "words": procs[-1]["problem"]}],
     }
+    by_cost = sorted(good, key=lambda p: -p["cost_per_month"])
+    tight = max(role_rows, key=lambda r: r["busy"])
+    portfolio["takeaways"] = {
+        "changes": tk("One change is about half the money.",
+                      f"An AI agent keying orders saves ${changes[0]['gain_per_month']:,} a month because order entry "
+                      f"runs {good[0]['jobs_per_month']} times a month. Small savings on busy processes beat big "
+                      "savings on rare ones."),
+        "processes": tk("Two processes are two thirds of the cost.",
+                        f"{by_cost[0]['label']} and {by_cost[1]['label'].lower()} cost "
+                        f"${by_cost[0]['cost_per_month'] + by_cost[1]['cost_per_month']:,} of the "
+                        f"${portfolio['totals']['cost_per_month']:,} a month. Nearly all of it is your own people's time."),
+        "roles": tk(f"{tight['label']} is the tightest role, at {round(tight['busy'] * 100)}%.",
+                    "Most of it is order entry. The first change on the list gives back about 95 of those hours "
+                    "a month.", "warn"),
+    }
     portfolio["agent_summary"] = [portfolio["sentence"]] + [
         f"{c['rank']}. {c['process_label']}: {c['label']}. About ${c['gain_per_month']:,} a month." for c in top3]
     (HERE / "example.portfolio.json").write_text(json.dumps(portfolio, indent=1) + "\n")

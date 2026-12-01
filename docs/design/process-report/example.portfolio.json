@@ -493,5 +493,22 @@
    "process": "changeover",
    "words": "Step \"swap tooling\" comes after a step that does not exist. Fix the canvas and run again."
   }
- ]
+ ],
+ "takeaways": {
+  "changes": {
+   "lead": "One change is about half the money.",
+   "body": "An AI agent keying orders saves $7,140 a month because order entry runs 420 times a month. Small savings on busy processes beat big savings on rare ones.",
+   "tone": "info"
+  },
+  "processes": {
+   "lead": "Two processes are two thirds of the cost.",
+   "body": "Spring production routing and order entry cost $34,870 of the $53,050 a month. Nearly all of it is your own people's time.",
+   "tone": "info"
+  },
+  "roles": {
+   "lead": "Customer service is the tightest role, at 88%.",
+   "body": "Most of it is order entry. The first change on the list gives back about 95 of those hours a month.",
+   "tone": "warn"
+  }
+ }
 }

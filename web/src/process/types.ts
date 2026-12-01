@@ -610,6 +610,7 @@ export interface Portfolio {
   roles: RoleRow[];
   changes: ChangeRow[];
   cautions: PortfolioCaution[];
+  takeaways: PortfolioTakeaways;
   agent_summary: string[];
   warnings: string[];
   problems: PortfolioProblem[];
@@ -630,6 +631,11 @@ export interface PortfolioTotals {
   gain_per_month_top: number;
   gain_per_month_all: number;
   build_cost_top: number;
+}
+export interface PortfolioTakeaways {
+  changes: Takeaway;
+  processes: Takeaway;
+  roles: Takeaway;
 }
 export interface PortfolioProblem {
   process: string;

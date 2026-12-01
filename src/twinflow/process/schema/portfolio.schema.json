@@ -124,6 +124,27 @@
         "$ref": "#/$defs/PortfolioCaution"
       }
     },
+    "takeaways": {
+      "type": "object",
+      "title": "PortfolioTakeaways",
+      "properties": {
+        "changes": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "processes": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "roles": {
+          "$ref": "#/$defs/Takeaway"
+        }
+      },
+      "required": [
+        "changes",
+        "processes",
+        "roles"
+      ],
+      "additionalProperties": false
+    },
     "agent_summary": {
       "type": "array",
       "items": {
@@ -169,6 +190,7 @@
     "roles",
     "changes",
     "cautions",
+    "takeaways",
     "agent_summary",
     "warnings",
     "problems"

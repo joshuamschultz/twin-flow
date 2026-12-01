@@ -387,6 +387,9 @@ type Portfolio = {
   roles: RoleRow[];
   changes: ChangeRow[];             // up to 10, biggest gain_per_month first
   cautions: Caution[];              // section is "changes" | "processes" | "roles" | "details"
+  takeaways: {                      // one per section chart, built in Python (added in T-290)
+    changes: Takeaway; processes: Takeaway; roles: Takeaway;
+  };
   agent_summary: string[];
   warnings: string[];
   problems: { process: string; words: string }[];
