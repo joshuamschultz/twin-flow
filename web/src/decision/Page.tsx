@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { scrollToSection, SectionLink } from "./primitives";
+import { MainLandmark, scrollToSection, SectionLink } from "./primitives";
 import { TooltipHost } from "./Tooltip";
 import {
   readParams,
@@ -136,7 +136,10 @@ export function Page(props: {
             ))}
           </nav>
         </header>
-        <main className="tf-main">{props.children}</main>
+        {/* the workspace page owns the one main landmark; the offline file has none */}
+        <MainLandmark shell={shell} className="tf-main">
+          {props.children}
+        </MainLandmark>
         {props.footer && (
           <footer className="tf-wrap tf-footer">{props.footer}</footer>
         )}

@@ -2,7 +2,11 @@
 // additions the shared Page does not have: a slot at the end of the section bar for the
 // "Compare today with" picker, and a class on the root when the builder is open.
 import { useContext, useEffect, useState, type ReactNode } from "react";
-import { scrollToSection, SectionLink } from "../decision/primitives";
+import {
+  MainLandmark,
+  scrollToSection,
+  SectionLink,
+} from "../decision/primitives";
 import { TooltipHost } from "../decision/Tooltip";
 import { readParams, setViewParam, ShellContext } from "../decision/viewState";
 
@@ -116,7 +120,10 @@ export function ProcessShell(props: {
               {props.barEnd}
             </div>
           </header>
-          <main className="tf-main">{props.children}</main>
+          {/* the workspace page owns the one main landmark; the offline file has none */}
+          <MainLandmark shell={shell} className="tf-main">
+            {props.children}
+          </MainLandmark>
           {props.footer && (
             <footer className="tf-wrap tf-footer">{props.footer}</footer>
           )}

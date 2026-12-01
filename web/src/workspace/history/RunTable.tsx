@@ -41,6 +41,7 @@ export function RunTable(props: {
               role="row"
               aria-selected={picked}
               data-status={row.status}
+              data-run={row.id}
             >
               <span role="cell">
                 <input

@@ -3838,7 +3838,11 @@
 }
 .ws-mbar {
   display: grid;
-  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) 54px;
+  /* the value column grows for words like "Not in this run" instead of spilling out */
+  grid-template-columns: minmax(0, 150px) minmax(0, 1fr) minmax(
+      54px,
+      max-content
+    );
   gap: 10px;
   align-items: center;
   padding: 5px 0;

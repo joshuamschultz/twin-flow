@@ -282,3 +282,41 @@ def test_compare_process_runs_gives_metrics_and_mismatches(client: TestClient) -
 
     assert client.post(f"{API}/compare", json={"ids": ids[:1]}).status_code == 409
     assert client.post(f"{API}/compare", json={"ids": [ids[0], "missing"]}).status_code == 404
+
+
+def test_compare_three_questions_names_each_run_and_keeps_the_table(client: TestClient) -> None:
+    """W15: a forecast, an analysis and an improve run compare; only the question differs."""
+    project = imported(client)
+    ids = []
+    for key, request, state in (
+        ("q1", "forecast", "s-2026-12-01"),
+        ("q2", "analysis", None),
+        ("q3", "improve", None),
+    ):
+        settings = {"runs": 3, "seed": 7, **({"horizon_days": 60} if state else {})}
+        job = run(client, project["id"], key, request=request, state=state, settings=settings)
+        ids.append(wait(client, job["jobs"][0]["id"])["id"])
+
+    body = client.post(f"{API}/compare", json={"ids": ids}).json()
+    assert [r["label"] for r in body["runs"]] == [
+        "Forecast · No change",
+        "Analysis · No change",
+        "Improve · No change",
+    ]
+    tones = {m["id"]: m["tone"] for m in body["mismatches"]}
+    assert tones == {"request": "warn"}
+    words = " ".join(f"{m['title']} {m['words']}" for m in body["mismatches"])
+    assert "None" not in words and "2026-12-01" not in words
+
+
+def test_compare_words_use_plain_dates(client: TestClient) -> None:
+    project = imported(client)
+    client.put(f"{API}/projects/{project['id']}/files/state.yaml", content=OLDER_STATE)
+    ids = []
+    for key, state in (("d1", "s-2026-12-01"), ("d2", "s-2026-11-24")):
+        job = run(client, project["id"], key, request="forecast", state=state)
+        ids.append(wait(client, job["jobs"][0]["id"])["id"])
+    body = client.post(f"{API}/compare", json={"ids": ids}).json()
+    state = next(m for m in body["mismatches"] if m["id"] == "state")
+    assert "Nov 24" in state["words"] and "Dec 1" in state["words"]
+    assert state["fix"] == "Run it again from Dec 1"

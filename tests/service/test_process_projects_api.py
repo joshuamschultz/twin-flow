@@ -117,3 +117,11 @@ def test_file_preview_and_download(client: TestClient) -> None:
     assert download.headers["content-type"] == "application/zip"
     with zipfile.ZipFile(io.BytesIO(download.content)) as bundle:
         assert set(bundle.namelist()) == {p.split("/", 1)[1] for p in FILES}
+
+
+def test_import_takes_no_body(client: TestClient) -> None:
+    """The Projects page posts the import with no body (W15 end to end)."""
+    project = upload(client)
+    done = client.post(f"{API}/projects/{project['id']}/import")
+    assert done.status_code == 201, done.text
+    assert done.json()["imported"]["label"] == "Setup 1"

@@ -8,6 +8,7 @@ run the odd one again on the baseline's settings. Deltas are worked out in the p
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from datetime import date
 from typing import Any
 
 from twinflow.application.process_runs import as_dict
@@ -34,6 +35,9 @@ FORECAST_ONLY = frozenset(
     {"on_time_count", "likely_late", "at_risk", "clears_days", "clears_days_p90", "busiest_weeks"}
 )
 REQUEST_WORDS = {"forecast": "a forecast", "analysis": "an analysis", "improve": "an improve run"}
+REQUEST_NAMES = {"forecast": "Forecast", "analysis": "Analysis", "improve": "Improve"}
+# Checks that only mean something between runs of the same question.
+SAME_QUESTION = frozenset({"state", "horizon"})
 
 
 class CompareRefused(ValueError):
@@ -45,8 +49,38 @@ def _metrics(job: dict[str, Any]) -> dict[str, Any]:
 
 
 def _run_label(job: dict[str, Any]) -> str:
+    if job.get("_label"):
+        return str(job["_label"])
     whatif = job.get("whatif")
     return str(whatif["label"]) if isinstance(whatif, dict) else "No change"
+
+
+def _named(jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """When the runs answer different questions, each name starts with its question."""
+    if len({j.get("request") for j in jobs}) < 2:
+        return jobs
+    return [
+        {**j, "_label": f"{REQUEST_NAMES.get(str(j.get('request')), 'Run')} · {_run_label(j)}"}
+        for j in jobs
+    ]
+
+
+def _start(as_of: Any) -> str:
+    """ "2026-12-01" → "Dec 1"; no date → "a normal month"."""
+    if not as_of:
+        return "a normal month"
+    try:
+        day = date.fromisoformat(str(as_of)[:10])
+    except ValueError:
+        return str(as_of)
+    return f"{day:%b} {day.day}"
+
+
+def _setup(job: dict[str, Any]) -> str:
+    """The setup label the run recorded ("Setup 3"), else its version id."""
+    inputs = as_dict(as_dict(job.get("result")).get("inputs"))
+    label = as_dict(inputs.get("config")).get("label")
+    return str(label or f"setup {job.get('config_version')}")
 
 
 def _plural(count: int, word: str) -> str:
@@ -71,7 +105,7 @@ class ProcessCompare:
         base_id = baseline or ids[0]
         if base_id not in ids:
             raise CompareRefused("The baseline must be one of the runs you compare.")
-        jobs = [self.repository.get("jobs", i) for i in ids]
+        jobs = _named([self.repository.get("jobs", i) for i in ids])
         if any(j.get("domain") != "process" for j in jobs):
             raise CompareRefused("Only process runs compare this way.")
         unfinished = [_run_label(j) for j in jobs if j["status"] != "completed"]
@@ -117,7 +151,7 @@ class ProcessCompare:
     def _mismatches(self, base: dict[str, Any], jobs: list[dict[str, Any]]) -> list[dict[str, Any]]:
         checks: tuple[tuple[str, str, str], ...] = (
             ("project", "project_id", "block"),
-            ("request", "request", "block"),
+            ("request", "request", "warn"),
             ("state", "state_as_of", "warn"),
             ("config", "config_version", "warn"),
             ("horizon", "horizon_days", "warn"),
@@ -126,7 +160,12 @@ class ProcessCompare:
         )
         found = []
         for kind, field, tone in checks:
-            odd = [j for j in jobs if j.get(field) != base.get(field)]
+            odd = [
+                j
+                for j in jobs
+                if j.get(field) != base.get(field)
+                and (kind not in SAME_QUESTION or j.get("request") == base.get("request"))
+            ]
             if odd:
                 found.append(self._mismatch(kind, tone, base, odd))
         return found
@@ -152,15 +191,15 @@ class ProcessCompare:
             "state": (
                 f"{lead} {'starts' if one else 'start'} from other numbers.",
                 f"{names} {'starts' if one else 'start'} from "
-                f"{odd[0].get('state_as_of') or 'a normal month'}. The baseline starts from "
-                f"{base.get('state_as_of') or 'a normal month'}. Part of the gap is the start, "
+                f"{_start(odd[0].get('state_as_of'))}. The baseline starts from "
+                f"{_start(base.get('state_as_of'))}. Part of the gap is the start, "
                 "not a change.",
-                f"Run it again from {base.get('state_as_of') or 'a normal month'}",
+                f"Run it again from {_start(base.get('state_as_of'))}",
             ),
             "config": (
                 f"{lead} used another setup.",
-                f"{names} used setup {odd[0].get('config_version')}. The baseline used "
-                f"{base.get('config_version')}. Part of the gap is the setup.",
+                f"{names} used {_setup(odd[0])}. The baseline used "
+                f"{_setup(base)}. Part of the gap is the setup.",
                 "Run it again on the setup of the baseline",
             ),
             "horizon": (

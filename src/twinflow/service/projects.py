@@ -157,9 +157,10 @@ def project_router(workspace: Workspace, process: ProcessWorkspace) -> APIRouter
         response_model=ScenarioResponse | ProjectResponse,
         status_code=201,
     )
-    def import_project(project_id: str, request: ProjectImportRequest) -> Any:
+    def import_project(project_id: str, request: ProjectImportRequest | None = None) -> Any:
         """A process project records its setup version and answers the `Project`; a project
-        with a `*.twin.yaml` capsule imports it as a scenario, as before."""
+        with a `*.twin.yaml` capsule imports it as a scenario, as before. The body is optional."""
+        request = request or ProjectImportRequest()
         try:
             if request.file is None and views.is_process(project_id):
                 return views.import_process(project_id)
