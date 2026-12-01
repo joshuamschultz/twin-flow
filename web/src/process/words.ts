@@ -12,7 +12,10 @@ export const plural = (n: number, word: string, many = word + "s") =>
 /** One decimal, no trailing zero: 4.2, 59, 0.5. */
 export function n1(value: number): string {
   const r = Math.round(value * 10) / 10 + 0;
-  return (r < 0 ? MINUS : "") + Math.abs(r).toLocaleString("en-US", { maximumFractionDigits: 1 });
+  return (
+    (r < 0 ? MINUS : "") +
+    Math.abs(r).toLocaleString("en-US", { maximumFractionDigits: 1 })
+  );
 }
 
 /** Whole percent: 0.27 -> "27%". */
@@ -71,7 +74,8 @@ export function chainWords(share: number): string {
   return `About ${Math.round(share * 10)} in 10`;
 }
 
-export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+export const capital = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 
 export const KIND_LABEL: Record<Kind, string> = {
   staff: "Your staff",

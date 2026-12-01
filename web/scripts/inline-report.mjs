@@ -1,7 +1,11 @@
-// Folds the offline report build (dist-report/) into one HTML template for Python.
+// Folds an offline build into one HTML template for Python.
 //
-//   npm run build:report   build, check, write src/twinflow/report/assets/report.template.html
-//   npm run check:report   build, check, and fail if the committed template differs
+//   npm run build:report    build, check, write src/twinflow/report/assets/report.template.html
+//   npm run check:report    build, check, and fail if the committed template differs
+//   npm run build:process   the same with --entry process: dist-process/ into
+//                           src/twinflow/process/assets/process.template.html (process and
+//                           portfolio pages; main.tsx picks by `view`)
+//   npm run check:process   build, check, and fail if that template is stale
 //
 // Checks: no network URL in src, href or url(); every http(s) string is an XML namespace
 // name (React uses them for createElementNS, they are never fetched); the four Python
@@ -19,11 +23,35 @@ import { fileURLToPath } from "node:url";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
 const repo = join(web, "..");
-const dist = join(web, "dist-report");
-const assets = join(repo, "src/twinflow/report/assets");
-const TEMPLATE = join(assets, "report.template.html");
+export const ENTRIES = {
+  report: {
+    dist: "dist-report",
+    html: "report.html",
+    assets: "src/twinflow/report/assets",
+    template: "report.template.html",
+    sources: "report.sources.json",
+    budget: 500 * 1024, // test budget; DESIGN.md 10 allows 900 KB with fonts
+    build: "npm run build:report",
+  },
+  process: {
+    dist: "dist-process",
+    html: "process.html",
+    assets: "src/twinflow/process/assets",
+    template: "process.template.html",
+    sources: "process.sources.json",
+    budget: 600 * 1024, // process-report/BUILD-PLAN.md: under 900 KB with fonts
+    build: "npm run build:process",
+  },
+};
+const entryArg = process.argv.indexOf("--entry");
+const ENTRY =
+  ENTRIES[entryArg > 0 ? process.argv[entryArg + 1] : "report"] ??
+  ENTRIES.report;
+export const BUDGET = ENTRY.budget;
+const dist = join(web, ENTRY.dist);
+const assets = join(repo, ENTRY.assets);
+const TEMPLATE = join(assets, ENTRY.template);
 const LICENSES = join(assets, "THIRD-PARTY-LICENSES.txt");
-export const BUDGET = 500 * 1024; // test budget; DESIGN.md 10 allows 900 KB with fonts
 export const PLACEHOLDERS = [
   "/*__TWINFLOW_DATA__*/",
   "__TWINFLOW_TITLE__",
@@ -40,10 +68,8 @@ export const NAMESPACES = [
 ];
 
 /** sha256 over the template inputs listed in report.sources.json (mirrored in Python). */
-export function sourceHash() {
-  const spec = JSON.parse(
-    readFileSync(join(web, "report.sources.json"), "utf8"),
-  );
+export function sourceHash(sources = ENTRY.sources) {
+  const spec = JSON.parse(readFileSync(join(web, sources), "utf8"));
   const files = [...spec.files];
   const walk = (dir) => {
     for (const name of readdirSync(join(web, dir))) {
@@ -82,7 +108,7 @@ export function networkProblems(html) {
 }
 
 function fold() {
-  let html = readFileSync(join(dist, "report.html"), "utf8");
+  let html = readFileSync(join(dist, ENTRY.html), "utf8");
   const script = html.match(
     /<script type="module"[^>]*src="\.\/(assets\/[^"]+\.js)"[^>]*><\/script>\s*/,
   );
@@ -90,7 +116,9 @@ function fold() {
     /<link rel="stylesheet"[^>]*href="\.\/(assets\/[^"]+\.css)"[^>]*>\s*/,
   );
   if (!script || !style)
-    throw new Error("dist-report/report.html has no script or stylesheet tag");
+    throw new Error(
+      `${ENTRY.dist}/${ENTRY.html} has no script or stylesheet tag`,
+    );
   let js = readFileSync(join(dist, script[1]), "utf8");
   let cssText = readFileSync(join(dist, style[1]), "utf8");
   // React's error text links to its decoder page. Keep the words, drop the scheme.
@@ -125,7 +153,7 @@ function licenses() {
     if (m) packages.add(m[1]);
   }
   const parts = [
-    "Third-party software in the twinflow offline report (report.template.html).",
+    `Third-party software in the twinflow offline report (${ENTRY.template}).`,
     "Each section is the licence file shipped with the package or font.",
     "",
   ];
@@ -176,11 +204,11 @@ function main() {
       readFileSync(LICENSES, "utf8") === notices;
     if (!same) {
       console.error(
-        "The committed report template is stale. Run: npm run build:report",
+        `The committed ${ENTRY.template} is stale. Run: ${ENTRY.build}`,
       );
       process.exit(1);
     }
-    console.log(`report template is fresh (${(size / 1024).toFixed(0)} KB)`);
+    console.log(`${ENTRY.template} is fresh (${(size / 1024).toFixed(0)} KB)`);
     return;
   }
   writeFileSync(TEMPLATE, html);
