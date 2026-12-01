@@ -40,6 +40,7 @@ from twinflow.primitives.calendar import AlwaysWorkingCalendar, WorkingCalendar
 from twinflow.primitives.cell import Machine
 from twinflow.primitives.labor import LaborPool
 from twinflow.primitives.location import (
+    Detect,
     ForkPolicy,
     Location,
     MaterialRequirementLike,
@@ -106,6 +107,9 @@ class _RoutingSink(list[Bundle]):
     `LocationSpecLike.destinations` contract unchanged while additionally
     routing the bundle onward, no primitives/model change needed.
     """
+
+    routes_onward = True
+    """Not a terminal sink: a job sent here goes on (the escape check reads this)."""
 
     def __init__(self, downstream: Location) -> None:
         super().__init__()
@@ -692,7 +696,11 @@ class RunDriver:
         for location_id, spec in fresh_specs.items():
             machine_id = spec.machine.machine_id
             machine_pool = machine_pools[machine_id]
-            labor_pool = labor_pools[self._pool_name_by_skill[spec.labor_skill]]
+            labor_pool = (
+                labor_pools[self._pool_name_by_skill[spec.labor_skill]]
+                if spec.labor_skill is not None
+                else None
+            )
             locations[location_id] = Location(
                 spec,
                 env,
@@ -749,7 +757,16 @@ class RunDriver:
             for branch in gate.branches:
                 sink = self._resolve_branch_sink(branch.to, locations, stocks)
                 branches.append((branch.prob, sink))
-            spec.routers[gate.thing] = RoutingPolicy(branches)
+            detect = (
+                Detect(
+                    gate.detect.tags,
+                    gate.detect.catch_rate,
+                    self._resolve_branch_sink(gate.detect.route, locations, stocks),
+                )
+                if gate.detect is not None
+                else None
+            )
+            spec.routers[gate.thing] = RoutingPolicy(branches, detect)
 
     def _wire_next(
         self,

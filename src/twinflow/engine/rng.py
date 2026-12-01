@@ -37,6 +37,12 @@ SOURCE_KEYS: tuple[str, ...] = (
 # code, not data (D-033).
 _SOURCE_INDEX: dict[str, int] = {source: index for index, source in enumerate(SOURCE_KEYS)}
 
+# Stream sources added after SOURCE_KEYS was frozen. Their indexes follow on, so the
+# streams above keep their exact values (D-033). `defect` feeds the DES defect tag and
+# detection draws (D-166) in the default stream mode.
+SOURCE_DEFECT = "defect"
+_SOURCE_INDEX[SOURCE_DEFECT] = len(SOURCE_KEYS)
+
 # Keyed sources for `keyed_uniform` (D-095), disjoint from SOURCE_KEYS. The string values
 # feed the hash: renaming one changes every stored replication.
 SOURCE_RUN_FACTOR = "run_factor"

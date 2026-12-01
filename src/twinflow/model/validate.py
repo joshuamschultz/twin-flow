@@ -80,6 +80,8 @@ class ModelValidator:
         errors.extend(_release_checks(data))
         errors.extend(_calendar_checks(data))
         errors.extend(_draws_checks(data))
+        errors.extend(_carry_attrs_checks(data))
+        errors.extend(_defect_checks(data, locations_by_name))
 
         for idx, loc in valid_locations:
             try:
@@ -229,7 +231,11 @@ def _location_reference_checks(
                     message=f"machine {loc['machine']!r} is not declared in top-level machines",
                 )
             )
-        if "labor_skill" in loc and loc["labor_skill"] not in declared_skills:
+        if (
+            "labor_skill" in loc
+            and loc["labor_skill"] is not None  # null = a labor-free step (G4)
+            and loc["labor_skill"] not in declared_skills
+        ):
             errors.append(
                 ValidationError(
                     path=f"locations[{idx}].labor_skill",
@@ -365,6 +371,128 @@ def _draws_checks(data: dict[str, Any]) -> list[ValidationError]:
     ]
 
 
+def _carry_attrs_checks(data: dict[str, Any]) -> list[ValidationError]:
+    """`carry_attrs` (G6) is a list of attribute names that travel through steps."""
+    if "carry_attrs" not in data:
+        return []
+    names = data["carry_attrs"]
+    if isinstance(names, list) and all(isinstance(n, str) and n for n in names):
+        return []
+    return [
+        ValidationError(
+            path="carry_attrs",
+            message="carry_attrs must be a list of attribute names, for example [won].",
+        )
+    ]
+
+
+def _is_chance(value: object) -> bool:
+    return _is_number(value, positive=False) and float(cast(float, value)) <= 1.0
+
+
+def _defect_checks(
+    data: dict[str, Any], locations_by_name: dict[str, RawLocation]
+) -> list[ValidationError]:
+    """E2 checks (D-166): `defect` rules, a gate's `detect`, and `finds_escapes`."""
+    errors: list[ValidationError] = []
+    stock_names = {s["name"] for s in cast(list[dict[str, Any]], data.get("stocks", []))}
+    for idx, loc in enumerate(cast(list[RawLocation], data.get("locations", []))):
+        path = f"locations[{idx}]"
+        if "defect" in loc:
+            raw = loc["defect"]
+            rules = raw if isinstance(raw, list) else [raw]
+            for r_idx, rule in enumerate(rules):
+                rule_path = (
+                    f"{path}.defect" if not isinstance(raw, list) else f"{path}.defect[{r_idx}]"
+                )
+                errors.extend(_defect_rule_errors(rule_path, rule))
+        if "finds_escapes" in loc and not isinstance(loc["finds_escapes"], bool):
+            errors.append(
+                ValidationError(
+                    path=f"{path}.finds_escapes",
+                    message=f"finds_escapes is {loc['finds_escapes']!r}; write true or false.",
+                )
+            )
+        gate = loc.get("quality_gate")
+        if isinstance(gate, dict) and "detect" in gate:
+            errors.extend(
+                _detect_errors(
+                    f"{path}.quality_gate.detect", gate["detect"], locations_by_name, stock_names
+                )
+            )
+    return errors
+
+
+def _defect_rule_errors(path: str, rule: object) -> list[ValidationError]:
+    if not isinstance(rule, dict):
+        return [
+            ValidationError(path=path, message="defect must look like {rate: 0.05, tag: dent}.")
+        ]
+    errors: list[ValidationError] = []
+    if not _is_chance(rule.get("rate")):
+        errors.append(
+            ValidationError(
+                path=f"{path}.rate",
+                message=f"rate is {rule.get('rate')!r}; it must be a chance from 0 to 1.",
+            )
+        )
+    tag = rule.get("tag")
+    if not isinstance(tag, str) or not tag or "," in tag:
+        errors.append(
+            ValidationError(
+                path=f"{path}.tag",
+                message="tag must be a short name with no commas, for example wrong_price.",
+            )
+        )
+    return errors
+
+
+def _detect_errors(
+    path: str, detect: object, locations_by_name: dict[str, RawLocation], stock_names: set[str]
+) -> list[ValidationError]:
+    if not isinstance(detect, dict):
+        return [
+            ValidationError(
+                path=path,
+                message="detect must look like {tags: [dent], catch_rate: 0.9, route: fix}.",
+            )
+        ]
+    errors: list[ValidationError] = []
+    tags = detect.get("tags")
+    if not isinstance(tags, list) or not tags or not all(isinstance(t, str) and t for t in tags):
+        errors.append(
+            ValidationError(
+                path=f"{path}.tags", message="tags must list the defect tags to look for."
+            )
+        )
+    if not _is_chance(detect.get("catch_rate")):
+        errors.append(
+            ValidationError(
+                path=f"{path}.catch_rate",
+                message=(
+                    f"catch_rate is {detect.get('catch_rate')!r}; it must be a chance from 0 to 1."
+                ),
+            )
+        )
+    if "route" not in detect:
+        errors.append(
+            ValidationError(
+                path=f"{path}.route",
+                message="route is missing. Fix: name the rework location, a stock, or null.",
+            )
+        )
+    else:
+        route = detect["route"]
+        if route is not None and route not in locations_by_name and route not in stock_names:
+            errors.append(
+                ValidationError(
+                    path=f"{path}.route",
+                    message=f"{route!r} is not a declared location or stock.",
+                )
+            )
+    return errors
+
+
 def _release_checks(data: dict[str, Any]) -> list[ValidationError]:
     """A declared model-level `release` policy (A2) must be valid, and a capped
     policy (`conwip`/`wip_cap`) must declare a positive `wip_cap`."""
@@ -465,6 +593,9 @@ def _orphan_stock_checks(
             for branch in gate.get("branches") or []:
                 if branch.get("to") is not None:
                     referenced.add(str(branch["to"]))
+            detect = gate.get("detect")
+            if isinstance(detect, dict) and detect.get("route") is not None:
+                referenced.add(str(detect["route"]))
         for edge in loc.get("next") or []:
             if isinstance(edge, dict):
                 referenced |= {str(edge[k]) for k in ("to", "else") if edge.get(k) is not None}
@@ -777,7 +908,8 @@ def _capacity_checks(idx: int, loc: RawLocation) -> list[ValidationError]:
 
 
 # (field, must be above 0). Seconds and rates are plain numbers; strings like "slow" fail.
-_NUMERIC_TIME_FIELDS = (("rate", True), ("seconds", True), ("load", False), ("unload", False))
+# `seconds: 0` is a pass-through step (G4, TF-007), so seconds may be 0.
+_NUMERIC_TIME_FIELDS = (("rate", True), ("seconds", False), ("load", False), ("unload", False))
 
 
 def _is_number(value: object, positive: bool) -> bool:

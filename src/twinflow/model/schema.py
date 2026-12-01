@@ -29,6 +29,16 @@ class QualityBranchSpec:
 
 
 @dataclass(frozen=True)
+class DetectSpec:
+    """A gate's `detect: {tags, catch_rate, route}` (E2, D-166). `route` names a
+    location, a stock, or None (the job ends there)."""
+
+    tags: frozenset[str]
+    catch_rate: float
+    route: str | None
+
+
+@dataclass(frozen=True)
 class QualityGateSpec:
     """A compiled probabilistic quality gate (COMP-016). `thing` names the emitted
     output that is gated; `branches` partition it by chance and must sum to 1.0
@@ -37,6 +47,8 @@ class QualityGateSpec:
 
     thing: str
     branches: list[QualityBranchSpec]
+    detect: DetectSpec | None = None
+    """Defect detection (E2, D-166): tagged jobs caught here go to `detect.route`."""
 
 
 @dataclass(frozen=True)
@@ -101,7 +113,8 @@ class LocationSpec:
     time_model: TimeModel
     transform: Transform
     registry: PartTypeRegistry
-    labor_skill: str
+    labor_skill: str | None
+    """The operator skill this step holds, or None for a labor-free step (G4)."""
     material_requirement: MaterialRequirementLike | None
     destinations: dict[str, Stock | list[Bundle]]
     stock_destinations: dict[str, str] = field(default_factory=dict)
@@ -167,3 +180,10 @@ class LocationSpec:
 
     join: JoinSpec | None = None
     """A join matched by job (G3), or None."""
+
+    defect_rules: tuple[tuple[float, str], ...] = ()
+    """Declared `defect` rules (E2, D-166): (rate, tag) pairs; each firing tags the
+    job with `tag` by chance `rate`. Empty = none."""
+
+    finds_escapes: bool = False
+    """`finds_escapes: true` (E2): a tagged job firing here is recorded as an escape."""

@@ -203,6 +203,66 @@ While it waits nothing is held: no machine and no operator. The firing counts as
 unit of the job (its `qty` is one input's qty), and defect tags from all inputs are
 merged. A join cannot also have a `batch_size`.
 
+### Steps with no operator, and zero-time steps
+
+```yaml
+locations:
+  - name: customer_wait
+    labor_skill: null                          # no operator; time passes on the clock
+    time_model: {kind: batch_hold, seconds: 172800}
+  - name: hand_off
+    labor_skill: null
+    time_model: {kind: batch_hold, seconds: 0}  # a pass-through
+```
+
+`labor_skill: null` runs the step with no labor pool: it waits only for its machine
+slot (`capacity`), and time is plain clock time (no shift calendar). `seconds: 0` is
+allowed for a `batch_hold` time model.
+
+### Per-job op records
+
+Every row of `resource_usage.parquet` now also has:
+
+| Column | Meaning |
+|---|---|
+| `lot_id` | the job (the same id as in `events.parquet`) |
+| `visit` | 1 for the job's first firing at this location, 2 for the second, ... |
+| `defects` | defect tags the job carried at this firing, comma separated, or empty |
+| `caught` | tags a `detect` gate caught at this firing, or empty |
+| `escape` | `found` at a `finds_escapes` step, `shipped` at a terminal sink, else empty |
+
+`labor_skill` and `labor_seconds` on the same row give hands-on time per skill per job.
+Price it after the run (rate x hours); money is not in the engine. A labor-free step
+has an empty `labor_pool` and `labor_skill` and `labor_seconds` of 0.
+
+### Attributes that travel, defects, detection and escapes
+
+```yaml
+carry_attrs: [won]          # bundle attributes that travel through every step
+
+locations:
+  - name: enter_order
+    defect: {rate: 0.04, tag: wrong_price}     # or a list of {rate, tag}
+  - name: check_order
+    quality_gate:
+      branches: [{prob: 1.0, to: ship}]
+      detect: {tags: [wrong_price], catch_rate: 0.8, route: fix_order}
+  - name: invoice
+    finds_escapes: true
+```
+
+`due_date`, `priority`, `order_id`, `lot_id` and `schedule_piece_id` always travel.
+`carry_attrs` adds more names. Defect tags travel on their own once any location
+declares `defect`.
+
+- `defect` tags the job with `tag` by chance (`rate` from 0 to 1), once per firing.
+- `detect` on a quality gate looks at a job that carries any of `tags`. By chance
+  (`catch_rate`) it catches it: the caught tags are removed and the job goes to
+  `route` (a location, a stock, or `null`). A job that is not caught, or carries no
+  such tag, follows the gate's `branches` as usual.
+- A tagged job at a `finds_escapes: true` step, or a tagged job sent to a terminal
+  sink, is recorded as an escape (the `escape` column). Price escapes in analysis.
+
 ## The plan
 
 A table (`.xlsx` first sheet, or `.csv`) with these columns:
