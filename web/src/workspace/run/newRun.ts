@@ -117,3 +117,22 @@ export function blockedReason(form: RunForm, project: Project): string | null {
     return "The seed must be a whole number from 0 up.";
   return null;
 }
+
+/** The stack order: swap a ticked change with the ticked one before (-1) or after (+1).
+ *  Unticked rows keep their places; the ends stay put. */
+export function moveTicked(
+  order: string[],
+  ticked: string[],
+  id: string,
+  by: -1 | 1,
+): string[] {
+  const slots = order.filter((w) => ticked.includes(w));
+  const at = slots.indexOf(id);
+  const to = at + by;
+  if (at < 0 || to < 0 || to >= slots.length) return order;
+  const a = order.indexOf(slots[at]);
+  const b = order.indexOf(slots[to]);
+  const next = [...order];
+  [next[a], next[b]] = [next[b], next[a]];
+  return next;
+}

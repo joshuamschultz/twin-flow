@@ -6,6 +6,7 @@ import {
   aboutWords,
   blockedReason,
   initialForm,
+  moveTicked,
   requestBody,
   runCount,
   runEntries,
@@ -168,5 +169,20 @@ describe("blockedReason", () => {
         project,
       ),
     ).toBe("The seed must be a whole number from 0 up.");
+  });
+});
+
+describe("moveTicked (stack order)", () => {
+  it("swaps a ticked change with the next ticked one; unticked rows stay put", () => {
+    const order = ["a", "b", "c", "d"];
+    expect(moveTicked(order, ["a", "c"], "c", -1)).toEqual([
+      "c",
+      "b",
+      "a",
+      "d",
+    ]);
+    expect(moveTicked(order, ["a", "c"], "a", 1)).toEqual(["c", "b", "a", "d"]);
+    expect(moveTicked(order, ["a", "c"], "a", -1)).toEqual(order);
+    expect(moveTicked(order, ["a", "c"], "c", 1)).toEqual(order);
   });
 });

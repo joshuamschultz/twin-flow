@@ -16,6 +16,7 @@ import {
   aboutWords,
   blockedReason,
   initialForm,
+  moveTicked,
   requestBody,
   runEntries,
   settingsLine,
@@ -29,6 +30,7 @@ import { RequestPicker } from "./RequestPicker";
 import { RunProgress } from "./RunProgress";
 import { RunSettings } from "./RunSettings";
 import { RunSummary } from "./RunSummary";
+import { StackSwitch } from "./StackSwitch";
 import { StatePicker } from "./StatePicker";
 import { WhatIfPicker } from "./WhatIfPicker";
 
@@ -86,6 +88,18 @@ function RunPanel(props: {
   const [name, setName] = useState<string | null>(null);
   const [draftTicked, setDraftTicked] = useState(true);
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
+  // The order the changes are shown, and stacked, in.
+  const [order, setOrder] = useState(() => project.whatifs.map((w) => w.id));
+  const shown = [
+    ...order.flatMap((id) => project.whatifs.filter((w) => w.id === id)),
+    ...project.whatifs.filter((w) => !order.includes(w.id)),
+  ];
+  const conflicts = useQuery({
+    queryKey: ["conflicts", project.id, form.ticked],
+    queryFn: () => projectsApi.whatIfConflicts(project.id, form.ticked),
+    enabled: form.stack && form.ticked.length > 1,
+    retry: false,
+  });
   const rows = project.key_numbers.flatMap((g) => g.rows);
   const changes = editsToChanges(rows, edits);
   const label = name ?? draftName(rows, edits);
@@ -100,7 +114,7 @@ function RunPanel(props: {
   const withDraft: RunForm = draft?.ticked
     ? { ...form, ticked: [...form.ticked, DRAFT] }
     : form;
-  const labels = {
+  const labels: Record<string, string> = {
     ...Object.fromEntries(project.whatifs.map((w) => [w.id, w.label])),
     [DRAFT]: draft?.label ?? "",
   };
@@ -128,6 +142,10 @@ function RunPanel(props: {
         whatifs: [...project.whatifs.filter((w) => w.id !== made.id), made],
       });
       void cache.invalidateQueries({ queryKey: ["project", project.id] });
+      setOrder([
+        ...shown.map((w) => w.id).filter((w) => w !== made.id),
+        made.id,
+      ]);
       setForm({ ...form, ticked: [...form.ticked, made.id] });
       setEdits({});
       setName(null);
@@ -157,8 +175,20 @@ function RunPanel(props: {
     const on = new Set(form.ticked);
     if (on.has(id)) on.delete(id);
     else on.add(id);
-    const order = project.whatifs.map((w) => w.id);
-    setForm({ ...form, ticked: order.filter((w) => on.has(w)) });
+    setForm({
+      ...form,
+      ticked: shown.map((w) => w.id).filter((w) => on.has(w)),
+    });
+  };
+  const move = (id: string, by: -1 | 1) => {
+    const next = moveTicked(
+      shown.map((w) => w.id),
+      form.ticked,
+      id,
+      by,
+    );
+    setOrder(next);
+    setForm({ ...form, ticked: next.filter((w) => form.ticked.includes(w)) });
   };
 
   return (
@@ -214,12 +244,49 @@ function RunPanel(props: {
             onChange={(state) => setForm({ ...form, state })}
           />
           <WhatIfPicker
-            whatifs={project.whatifs}
+            whatifs={shown}
             ticked={form.ticked}
             draft={draft}
             onToggle={toggle}
             onToggleDraft={() => setDraftTicked(!draftTicked)}
+            mover={
+              form.stack
+                ? (id) =>
+                    form.ticked.includes(id) && (
+                      <>
+                        <button
+                          type="button"
+                          className="ws-move"
+                          aria-label={`Move ${labels[id]} up`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            move(id, -1);
+                          }}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="ws-move"
+                          aria-label={`Move ${labels[id]} down`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            move(id, 1);
+                          }}
+                        >
+                          ↓
+                        </button>
+                      </>
+                    )
+                : undefined
+            }
           >
+            <StackSwitch
+              on={form.stack}
+              count={withDraft.ticked.length}
+              conflicts={conflicts.data?.conflicts ?? []}
+              onChange={(stack) => setForm({ ...form, stack })}
+            />
             <NumberEditor
               groups={project.key_numbers}
               edits={edits}
@@ -253,7 +320,7 @@ function RunPanel(props: {
               project={project}
               form={form}
               entries={entries}
-              stackedCount={form.stack ? form.ticked.length : 0}
+              stackedCount={withDraft.stack ? withDraft.ticked.length : 0}
               about={aboutWords(form, project)}
               blocked={blocked}
               sending={submit.isPending}
