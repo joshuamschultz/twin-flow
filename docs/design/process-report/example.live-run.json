@@ -1,0 +1,705 @@
+{
+ "request": {
+  "label": "My mix 1",
+  "based_on": "L1",
+  "assign": {
+   "invoice": "overseas_team",
+   "post": "overseas_team"
+  },
+  "volume_x": 1,
+  "include": [
+   "break_even"
+  ]
+ },
+ "response": {
+  "scenario": {
+   "id": "custom-1",
+   "label": "My mix 1",
+   "kind": "custom",
+   "one_line": "Standing price sheet, plus an overseas team for the invoice and the payment.",
+   "does": [],
+   "owner": null,
+   "start_week": null,
+   "status": "ok",
+   "volume_x": 1,
+   "build_cost": 3500,
+   "run_cost_month": 0,
+   "summary": {
+    "cost_per_job": {
+     "mean": 505.0,
+     "low": 490.0,
+     "high": 520.0
+    },
+    "lead_days": {
+     "p50": 55.8,
+     "p90": 69.5,
+     "mean": 57.8
+    },
+    "jobs_per_month": 3.0,
+    "jobs_in_flight": 8.0,
+    "touch_hours_per_job": 6.1,
+    "margin_per_job": 1245,
+    "margin_per_month": 3735,
+    "escaped_per_100": {
+     "mean": 6.4,
+     "low": 5.3,
+     "high": 7.5
+    }
+   },
+   "cost_by_bucket": {
+    "people": 427.63,
+    "vendor": 20.9,
+    "agent": 0.0,
+    "review": 0.0,
+    "rework": 1.76,
+    "escapes": 54.79,
+    "fixed": 0.0
+   },
+   "steps": [
+    {
+     "step": "ask",
+     "present": true,
+     "who": {
+      "resource": "customer",
+      "kind": "outside"
+     },
+     "cost": {
+      "people": 0.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 0.0,
+     "touch_hours": 0.0,
+     "queue_days": 0.0,
+     "wait_days": 0.0,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0
+    },
+    {
+     "step": "details",
+     "present": true,
+     "who": {
+      "resource": "engineer",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 87.5,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 87.5,
+     "touch_hours": 1.17,
+     "queue_days": 0.7,
+     "wait_days": 1.5,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0381
+    },
+    {
+     "step": "makerq",
+     "present": true,
+     "who": {
+      "resource": "engineer",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 20.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 20.0,
+     "touch_hours": 0.27,
+     "queue_days": 0.3,
+     "wait_days": 0.0,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0052
+    },
+    {
+     "step": "makerwait",
+     "present": true,
+     "who": {
+      "resource": "maker",
+      "kind": "outside"
+     },
+     "cost": {
+      "people": 0.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 0.0,
+     "touch_hours": 0.0,
+     "queue_days": 0.0,
+     "wait_days": 0.42,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0072
+    },
+    {
+     "step": "quote",
+     "present": true,
+     "who": {
+      "resource": "engineer",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 87.5,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 87.5,
+     "touch_hours": 1.17,
+     "queue_days": 0.7,
+     "wait_days": 0.83,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0265
+    },
+    {
+     "step": "followup",
+     "present": true,
+     "who": {
+      "resource": "engineer",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 42.5,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 42.5,
+     "touch_hours": 0.57,
+     "queue_days": 0.4,
+     "wait_days": 6.0,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.1108
+    },
+    {
+     "step": "decide",
+     "present": true,
+     "who": {
+      "resource": "customer",
+      "kind": "outside"
+     },
+     "cost": {
+      "people": 0.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 0.0,
+     "touch_hours": 0.0,
+     "queue_days": 0.0,
+     "wait_days": 4.67,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0808
+    },
+    {
+     "step": "tell",
+     "present": true,
+     "who": {
+      "resource": "engineer",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 21.25,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 21.25,
+     "touch_hours": 0.28,
+     "queue_days": 0.5,
+     "wait_days": 0.83,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0231
+    },
+    {
+     "step": "invoice",
+     "present": true,
+     "who": {
+      "resource": "overseas_team",
+      "kind": "overseas"
+     },
+     "cost": {
+      "people": 6.4,
+      "vendor": 12.83,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.16,
+      "escapes": 0.56,
+      "fixed": 0.0
+     },
+     "cost_total": 19.95,
+     "touch_hours": 0.2,
+     "queue_days": 0.2,
+     "wait_days": 1.63,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 1.5,
+     "escaped_per_100": 0.2,
+     "share_of_lead": 0.0317
+    },
+    {
+     "step": "pay",
+     "present": true,
+     "who": {
+      "resource": "customer",
+      "kind": "outside"
+     },
+     "cost": {
+      "people": 0.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 0.0,
+     "touch_hours": 0.0,
+     "queue_days": 0.0,
+     "wait_days": 11.33,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.1962
+    },
+    {
+     "step": "post",
+     "present": true,
+     "who": {
+      "resource": "overseas_team",
+      "kind": "overseas"
+     },
+     "cost": {
+      "people": 6.4,
+      "vendor": 8.07,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.1,
+      "escapes": 0.23,
+      "fixed": 0.0
+     },
+     "cost_total": 14.8,
+     "touch_hours": 0.2,
+     "queue_days": 0.2,
+     "wait_days": 1.63,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 1.5,
+     "escaped_per_100": 0.2,
+     "share_of_lead": 0.0317
+    },
+    {
+     "step": "label",
+     "present": true,
+     "who": {
+      "resource": "cfo",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 76.67,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 76.67,
+     "touch_hours": 0.87,
+     "queue_days": 0.7,
+     "wait_days": 0.5,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0208
+    },
+    {
+     "step": "po",
+     "present": true,
+     "who": {
+      "resource": "cfo",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 55.42,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 55.42,
+     "touch_hours": 0.58,
+     "queue_days": 0.7,
+     "wait_days": 0.5,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0208
+    },
+    {
+     "step": "sew",
+     "present": true,
+     "who": {
+      "resource": "maker",
+      "kind": "outside"
+     },
+     "cost": {
+      "people": 0.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 0.0,
+     "touch_hours": 0.0,
+     "queue_days": 0.0,
+     "wait_days": 15.33,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.2654
+    },
+    {
+     "step": "shipdirect",
+     "present": true,
+     "who": {
+      "resource": "carrier",
+      "kind": "outside"
+     },
+     "cost": {
+      "people": 0.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 54.0,
+      "fixed": 0.0
+     },
+     "cost_total": 54.0,
+     "touch_hours": 0.0,
+     "queue_days": 0.0,
+     "wait_days": 2.67,
+     "on_longest_chain": 0.5,
+     "mistakes_per_100": 6.0,
+     "escaped_per_100": 6.0,
+     "share_of_lead": 0.0462
+    },
+    {
+     "step": "toshield",
+     "present": true,
+     "who": {
+      "resource": "carrier",
+      "kind": "outside"
+     },
+     "cost": {
+      "people": 0.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 0.0,
+     "touch_hours": 0.0,
+     "queue_days": 0.0,
+     "wait_days": 1.67,
+     "on_longest_chain": 0.5,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0289
+    },
+    {
+     "step": "qc",
+     "present": true,
+     "who": {
+      "resource": "coordinator",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 9.33,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 1.49,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 10.82,
+     "touch_hours": 0.29,
+     "queue_days": 0.15,
+     "wait_days": 1.42,
+     "on_longest_chain": 0.5,
+     "mistakes_per_100": 4.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0271
+    },
+    {
+     "step": "shipout",
+     "present": true,
+     "who": {
+      "resource": "coordinator",
+      "kind": "staff"
+     },
+     "cost": {
+      "people": 14.67,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 14.67,
+     "touch_hours": 0.46,
+     "queue_days": 0.2,
+     "wait_days": 2.08,
+     "on_longest_chain": 0.5,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0395
+    },
+    {
+     "step": "received",
+     "present": true,
+     "who": {
+      "resource": "customer",
+      "kind": "outside"
+     },
+     "cost": {
+      "people": 0.0,
+      "vendor": 0.0,
+      "agent": 0.0,
+      "review": 0.0,
+      "rework": 0.0,
+      "escapes": 0.0,
+      "fixed": 0.0
+     },
+     "cost_total": 0.0,
+     "touch_hours": 0.0,
+     "queue_days": 0.0,
+     "wait_days": 0.0,
+     "on_longest_chain": 1.0,
+     "mistakes_per_100": 0.0,
+     "escaped_per_100": 0.0,
+     "share_of_lead": 0.0
+    }
+   ],
+   "resources": [
+    {
+     "id": "engineer",
+     "label": "Engineers",
+     "kind": "staff",
+     "people": 3,
+     "hours_per_month": 11.2,
+     "hours_free_per_month": 58.6,
+     "busy": 0.1911,
+     "cost_per_month": 840,
+     "queue_days": 0.52
+    },
+    {
+     "id": "cfo",
+     "label": "CFO",
+     "kind": "staff",
+     "people": 1,
+     "hours_per_month": 3.5,
+     "hours_free_per_month": 18.0,
+     "busy": 0.1944,
+     "cost_per_month": 332,
+     "queue_days": 0.7
+    },
+    {
+     "id": "coordinator",
+     "label": "Warehouse coordinator",
+     "kind": "staff",
+     "people": 1,
+     "hours_per_month": 3.6,
+     "hours_free_per_month": 26.0,
+     "busy": 0.1381,
+     "cost_per_month": 115,
+     "queue_days": 0.17
+    },
+    {
+     "id": "overseas_team",
+     "label": "Overseas team",
+     "kind": "overseas",
+     "people": null,
+     "hours_per_month": 2.2,
+     "hours_free_per_month": null,
+     "busy": null,
+     "cost_per_month": 63,
+     "queue_days": 0.2
+    }
+   ],
+   "vs_today": {
+    "cost_per_job": {
+     "mean": -145.0,
+     "low": -164.0,
+     "high": -126.0
+    },
+    "lead_days_p50": {
+     "mean": -3.3,
+     "low": -4.2,
+     "high": -2.4
+    },
+    "lead_days_p90": {
+     "mean": -4.1,
+     "low": -5.7,
+     "high": -2.5
+    },
+    "escaped_per_100": {
+     "mean": 0.4,
+     "low": -0.4,
+     "high": 1.2
+    },
+    "margin_per_month": 435,
+    "margin_per_year": 5200,
+    "sure": {
+     "level": "very_likely_better",
+     "words": "Very likely cheaper",
+     "wins": 20,
+     "runs": 20,
+     "gaps": [
+      -169,
+      -126,
+      -111,
+      -119,
+      -135,
+      -141,
+      -140,
+      -128,
+      -150,
+      -137,
+      -128,
+      -145,
+      -122,
+      -128,
+      -84,
+      -135,
+      -158,
+      -156,
+      -145,
+      -117
+     ]
+    }
+   },
+   "payback": {
+    "months": 8.1,
+    "gain_per_month": 435,
+    "words": "Pays back in about 8 months."
+   },
+   "qualifies": {
+    "ok": true,
+    "reasons": []
+   },
+   "tags": [
+    "yours"
+   ],
+   "based_on": "L1",
+   "takeaways": {
+    "money": {
+     "lead": "Most of the saving is one step: Add design and shipping, quote.",
+     "body": "It costs $88 less per order. The whole change saves $145.",
+     "tone": "info"
+    },
+    "steps": {
+     "lead": "Three steps are 57% of the 58 days.",
+     "body": "Maker makes and labels (15 days), Customer pays (11 days), Follow up on the quote (6 days). Most of that is waiting on others. Your people touch one order for 6.1 hours in all.",
+     "tone": "info"
+    },
+    "who": {
+     "lead": "2 steps move to someone new.",
+     "body": "The engineers get back about 4.4 hours a month and the CFO about 2.2. Nobody is near the 90% line.",
+     "tone": "info"
+    },
+    "errors_room": {
+     "lead": "On money, every step has room.",
+     "body": "The tightest is Invoice, full prepay under 10k: it pays while mistakes stay under 49%, and it is at 1.5% now.",
+     "tone": "info"
+    },
+    "errors_through": {
+     "lead": "Mistakes stay close to today.",
+     "body": "0.4 more in 100 is inside the limit of 1.",
+     "tone": "info"
+    }
+   }
+  },
+  "break_even": [
+   {
+    "scenario": "custom-1",
+    "step": "invoice",
+    "resource": "overseas_team",
+    "kind": "overseas",
+    "error_rate_now": 0.015,
+    "break_even": 0.486,
+    "status": "pays_under",
+    "saves_per_job_now": 23,
+    "tested_up_to": 0.6,
+    "words": "Pays while mistakes stay under 49%. Now 1.5%."
+   },
+   {
+    "scenario": "custom-1",
+    "step": "post",
+    "resource": "overseas_team",
+    "kind": "overseas",
+    "error_rate_now": 0.015,
+    "break_even": 0.569,
+    "status": "pays_under",
+    "saves_per_job_now": 12,
+    "tested_up_to": 0.6,
+    "words": "Pays while mistakes stay under 57%. Now 1.5%."
+   }
+  ],
+  "volume_sweep": null,
+  "beats_pick": true,
+  "twin_yaml": "- id: my-mix-1\n  levers: [L1]\n  assign: {invoice: overseas_team, post: overseas_team}\n",
+  "seconds": 5.2
+ }
+}
