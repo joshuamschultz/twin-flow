@@ -22,6 +22,33 @@ export function example(name: string): Record<string, unknown> {
 }
 
 export const results = () => example("example.process-results.json");
+export const forecast = () =>
+  JSON.parse(
+    readFileSync(
+      join(web, "../docs/design/workspace-process/example.forecast.json"),
+      "utf8",
+    ),
+  ) as Record<string, any>;
+
+/** The approved example cut down to today, as an Analysis run (API-NEEDS A.1). */
+export function analysis(): Record<string, any> {
+  const m = results() as Record<string, any>;
+  m.request = "analysis";
+  m.scenarios = m.scenarios.filter((s: any) => s.kind === "today");
+  m.verdict = {
+    ...m.verdict,
+    kind: "only_today",
+    scenario: null,
+    headline: "One order costs $650 and takes 59 working days.",
+    not_picked: [],
+  };
+  m.break_even = [];
+  if (m.volume_sweep)
+    m.volume_sweep.scenarios = m.volume_sweep.scenarios.filter(
+      (s: any) => s.scenario === "today",
+    );
+  return m;
+}
 export const portfolio = () => example("example.portfolio.json");
 
 export function filledHtml(model: unknown): string {

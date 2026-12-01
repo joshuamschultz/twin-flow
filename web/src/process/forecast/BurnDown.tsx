@@ -11,13 +11,23 @@ import type { Forecast, ForecastResults } from "./types";
 
 const H = 250;
 
+/** Whole-unit ticks: a small count splits in three equal steps that end on it (0, 3,
+ *  6, 9), a large one uses round steps. */
+export function countAxis(n: number): { hi: number; ticks: number[] } {
+  if (n <= 15) {
+    const step = Math.max(1, Math.ceil(n / 3));
+    return { hi: step * 3, ticks: [0, step, step * 2, step * 3] };
+  }
+  return niceDomain(0, n, 3);
+}
+
 function BurnChart({ f, width }: { f: Forecast; width: number }) {
   const padL = 34;
   const padR = width < 520 ? 52 : 70;
   const padT = 26;
   const padB = 26;
   const n = f.burn[0]?.open.mean ?? 0;
-  const y0 = niceDomain(0, Math.max(1, n), 3);
+  const y0 = countAxis(n);
   const x = (d: string) =>
     padL + axisPos(d, f.as_of, f.horizon_end) * (width - padL - padR);
   const y = (v: number) => padT + (1 - v / y0.hi) * (H - padT - padB);

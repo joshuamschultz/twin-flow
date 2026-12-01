@@ -11,6 +11,7 @@ import {
   workingDaysLate,
 } from "../../src/process/forecast/dates";
 import { weekTicks } from "../../src/process/forecast/BacklogBars";
+import { countAxis } from "../../src/process/forecast/BurnDown";
 import { ForecastDetails } from "../../src/process/forecast/ForecastDetails";
 import { ForecastHero } from "../../src/process/forecast/ForecastHero";
 import { heroFigures, heroState } from "../../src/process/forecast/hero";
@@ -222,6 +223,12 @@ describe("forecast lower sections", () => {
       { tone: "l", words: "clears 6 days later" },
     ]);
     expect(whatIfPills(f.what_ifs[2])).toEqual([]);
+  });
+
+  it("burn-down count axis ends on today's count when it is small", () => {
+    expect(countAxis(9).ticks).toEqual([0, 3, 6, 9]);
+    expect(countAxis(2).ticks).toEqual([0, 1, 2, 3]);
+    expect(countAxis(40).ticks.at(-1)).toBeGreaterThanOrEqual(40);
   });
 
   it("backlog axis: whole weeks to at least 4", () => {
