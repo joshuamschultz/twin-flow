@@ -55,8 +55,12 @@ def _issue(
     column: str | None = None,
     path: str | None = None,
     fix: str = "",
+    step: str | None = None,
 ) -> dict[str, Any]:
-    return {"file": file, "row": row, "column": column, "path": path, "words": words, "fix": fix}
+    out = {"file": file, "row": row, "column": column, "path": path, "words": words, "fix": fix}
+    if step is not None:
+        out["step"] = step  # the live builder shows the step the issue is on
+    return out
 
 
 def table_issues(exc: TableError, file: str) -> list[dict[str, Any]]:

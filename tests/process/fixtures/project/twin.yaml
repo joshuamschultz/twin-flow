@@ -1,0 +1,30 @@
+# twin.yaml: how twinflow runs the process canvas next to it (TF-007).
+# The canvas file is never changed. Numbers marked `assumed: true` are starting guesses;
+# replace them with real ones. Resource kinds: staff, part_time, outsourced, overseas,
+# agent, system, machine.
+canvas: process.json  # the canvas file, next to this one
+seed: 7  # same seed, same answer
+replications: 3  # runs per scenario
+horizon_days: 60  # working days simulated after warm-up
+warmup_days: 20  # working days dropped at the start
+escape_cost: 250  # $ per escaped error found downstream
+
+# Who does the work. Lane resources come from the canvas lanes (same id).
+resources:
+  engineer: {kind: staff, rate: 75, people: 3, hours_per_week: 45, available: 0.1, assumed: true}
+  cfo: {kind: staff, rate: 95, people: 1, hours_per_week: 45, available: 0.1, assumed: true}
+  coordinator: {kind: staff, rate: 32, people: 1, hours_per_week: 40, available: 0.15, assumed: true}
+  sewing: {kind: staff, rate: 28, people: 1, hours_per_week: 40, available: 0.3, assumed: true}
+  # assumed: hosted LLM agent; review takes 15% of the step's touch time
+  order_agent: {kind: agent, cost_per_run: 0.4, platform_month: 300, run_minutes: [1, 3, 10], concurrency: 5, error_rate: 0.05, exception_rate: 0.1, exception_lane: coordinator, review: human_approves, review_hours: [0.05, 0.1, 0.25], review_lane: coordinator, catch_rate: 0.85, assumed: true}
+
+# Today: every step on its canvas lane. Add `step_id: resource` or
+# `lane:<id>: resource` here to change every scenario.
+assign: {}
+
+# Scenarios to compare against today. Each can use levers, assign, economics.
+scenarios:
+  - {id: today}
+  - {id: L1, name: "Standing price sheet from the maker for common sizes", lever: L1}
+  - {id: L2, name: "Size, rating, and ship date asked on the website form", lever: L2}
+  - {id: agent-quotes, name: "AI agent drafts the quote", assign: {quote: order_agent, makerq: order_agent}}

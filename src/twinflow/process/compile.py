@@ -390,6 +390,7 @@ class _Builder:
         join = self.flow(f"{sid}.join", sid)
         join.join = 1 + len(step.with_hours)
         self.nodes[work].edges = [{"to": join.name}]
+        self.work[sid] = fork.name  # open work restarts here so the join sees every part
         self.go(fork.name, work)
         for lane_id, hours in step.with_hours.items():
             doer = self.in_house(lane_id, "")

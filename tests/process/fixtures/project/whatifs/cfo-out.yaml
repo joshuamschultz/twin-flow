@@ -1,0 +1,4 @@
+label: CFO out two weeks
+does: Tests what happens when the CFO is away.
+changes:
+  out: [{lane: cfo, from: 2026-12-14, to: 2026-12-25}]

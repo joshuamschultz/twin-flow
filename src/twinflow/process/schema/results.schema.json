@@ -156,6 +156,23 @@
         ],
         "additionalProperties": false
       }
+    },
+    "inputs": {
+      "$ref": "#/$defs/RunInputs"
+    },
+    "metrics": {
+      "$ref": "#/$defs/RunMetrics"
+    },
+    "headline": {
+      "type": "string",
+      "description": "One sentence for history rows."
+    },
+    "level": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The pill id for history rows."
     }
   },
   "required": [
@@ -2049,6 +2066,23 @@
             ],
             "additionalProperties": false
           }
+        },
+        "inputs": {
+          "$ref": "#/$defs/RunInputs"
+        },
+        "metrics": {
+          "$ref": "#/$defs/RunMetrics"
+        },
+        "headline": {
+          "type": "string",
+          "description": "One sentence for history rows."
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pill id for history rows."
         }
       },
       "required": [
@@ -2184,6 +2218,23 @@
             ],
             "additionalProperties": false
           }
+        },
+        "inputs": {
+          "$ref": "#/$defs/RunInputs"
+        },
+        "metrics": {
+          "$ref": "#/$defs/RunMetrics"
+        },
+        "headline": {
+          "type": "string",
+          "description": "One sentence for history rows."
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pill id for history rows."
         }
       },
       "required": [
@@ -2204,6 +2255,57 @@
         "problems"
       ],
       "additionalProperties": false
+    },
+    "RunInputs": {
+      "type": "object",
+      "description": "What the run was made from (D-179, API-NEEDS A.1): project, config, state, what-if, settings.",
+      "properties": {
+        "project": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "config": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "state": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "whatif": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "settings": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "project",
+        "config",
+        "state",
+        "whatif",
+        "settings"
+      ]
+    },
+    "RunMetrics": {
+      "type": "object",
+      "description": "The common metrics block for history and compare (API-NEEDS A.3). Absent keys are not in this run.",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string",
+          "null"
+        ]
+      }
     }
   }
 }
