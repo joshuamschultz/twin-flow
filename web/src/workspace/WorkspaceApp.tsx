@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DecisionLab } from "./DecisionLab";
 import { ActionReview } from "./ActionReview";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -18,10 +18,47 @@ import {
 } from "./DecisionPages";
 import { Integrations } from "./Integrations";
 import { domainView } from "./domains";
+import {
+  ROUTE_EVENT,
+  compareRoute,
+  navigate as go,
+  readRoute,
+  type HistoryFilters,
+} from "./routes";
+import { ProjectsPage } from "./projects/ProjectsPage";
+import { NewRunPage } from "./run/NewRunPage";
+import { HistoryPage } from "./history/HistoryPage";
+import { ComparePage } from "./compare/ComparePage";
+import { RunResultPage } from "./RunResultPage";
+import { SetupPage } from "./setup/SetupPage";
+import { ClientPage } from "./client/ClientPage";
+
+/** DESIGN.md (workspace-process) 3: the TWIN group, in the order people work. */
+const twinNavigation = [
+  { id: "projects", icon: "folder", label: "Projects" },
+  { id: "new-run", icon: "play", label: "New run" },
+  { id: "history", icon: "clock", label: "Run history" },
+  { id: "compare", icon: "columns", label: "Compare" },
+];
+/** The TWIN pages reached by links light up the nav item they belong to. */
+const TWIN_HOME: Record<string, string> = {
+  projects: "projects",
+  "new-run": "new-run",
+  history: "history",
+  compare: "compare",
+  "run-result": "history",
+  setup: "projects",
+  client: "projects",
+};
+const TWIN_CRUMB: Record<string, string> = {
+  "run-result": "One run",
+  setup: "Setup editor",
+  client: "Client portfolio",
+};
+const LAST_COMPARE = "tf-last-compare";
 
 const navigation = [
   { id: "library", icon: "layers", label: "Scenario library" },
-  { id: "experiments", icon: "play", label: "Experiments" },
   { id: "build", icon: "spark", label: "Build a twin" },
   { id: "data", icon: "box", label: "Operational data" },
   { id: "schedule", icon: "clock", label: "Scheduling" },
@@ -31,15 +68,33 @@ const navigation = [
 
 export default function WorkspaceApp() {
   const cache = useQueryClient();
-  const [page, setPage] = useState(
-    new URLSearchParams(location.search).get("page") || "library",
-  );
-  const [selectedId, setSelectedId] = useState(
-    new URLSearchParams(location.search).get("scenario") || "",
-  );
-  const [decisionId, setDecisionId] = useState(
-    new URLSearchParams(location.search).get("id") || "",
-  );
+  const [route, setRoute] = useState(() => readRoute(location.search));
+  useEffect(() => {
+    const sync = () => setRoute(readRoute(location.search));
+    window.addEventListener(ROUTE_EVENT, sync);
+    window.addEventListener("popstate", sync);
+    return () => {
+      window.removeEventListener(ROUTE_EVENT, sync);
+      window.removeEventListener("popstate", sync);
+    };
+  }, []);
+  const { page, params } = route;
+  const selectedId = params.scenario ?? "";
+  const decisionId = params.id ?? "";
+  // Run history replaces Experiments. The old URL goes there; a job id still opens it.
+  const oldExperiments = page === "experiments" && !params.id;
+  useEffect(() => {
+    if (oldExperiments) go("history", {}, { replace: true });
+  }, [oldExperiments]);
+  useEffect(() => {
+    if (page !== "compare" || !params.ids) return;
+    try {
+      localStorage.setItem(LAST_COMPARE, location.search);
+    } catch {
+      // a private window: Compare opens empty next time
+    }
+  }, [page, params.ids]);
+  const twinHome = TWIN_HOME[page];
   const [dialog, setDialog] = useState<"import" | "branch" | null>(null);
   const [search, setSearch] = useState("");
   const scenarios = useQuery({
@@ -59,25 +114,21 @@ export default function WorkspaceApp() {
     (scenario) => scenario.id === selectedId,
   );
   function navigate(next: string, id = "") {
-    window.scrollTo({ top: 0 });
-    setPage(next);
-    setSelectedId(id);
-    setDecisionId("");
-    history.replaceState(
-      null,
-      "",
-      `?page=${next}${id ? `&scenario=${id}` : ""}`,
-    );
+    go(next, id ? { scenario: id } : {});
   }
   function openDecision(kind: string, id: string) {
-    window.scrollTo({ top: 0 });
-    setPage(kind);
-    setDecisionId(id);
-    history.replaceState(
-      null,
-      "",
-      `?page=${kind}&id=${encodeURIComponent(id)}`,
-    );
+    go(kind, { id });
+  }
+  function openTwin(id: string) {
+    if (id !== "compare") return go(id);
+    let last = "";
+    try {
+      last = localStorage.getItem(LAST_COMPARE) ?? "";
+    } catch {
+      last = "";
+    }
+    const { ids, base } = compareRoute(readRoute(last).params);
+    go("compare", { ids, base: base ?? undefined });
   }
   const decision = findDecision(page);
   function imported(scenario: Scenario) {
@@ -91,9 +142,9 @@ export default function WorkspaceApp() {
   });
   const run = useMutation({
     mutationFn: (reps: number) => workspaceApi.evaluate(selectedId, reps),
-    onSuccess: () => {
+    onSuccess: (job) => {
       void cache.invalidateQueries({ queryKey: ["experiments"] });
-      navigate("experiments");
+      go("experiments", { id: job.id });
     },
   });
   const cancel = useMutation({
@@ -113,7 +164,7 @@ export default function WorkspaceApp() {
     scenario.name.toLowerCase().includes(search.toLowerCase()),
   );
   return (
-    <div className="ws-shell">
+    <div className={twinHome ? "ws-shell ws-twin" : "ws-shell"}>
       <aside className="ws-sidebar">
         <a className="ws-brand" href="?page=library">
           <span className="ws-logo">
@@ -128,19 +179,34 @@ export default function WorkspaceApp() {
             <small>Local · private by default</small>
           </div>
         </div>
+        <div className="ws-nav-label">TWIN</div>
+        <nav aria-label="Twin">
+          {twinNavigation.map((item) => (
+            <button
+              key={item.id}
+              className={twinHome === item.id ? "active" : ""}
+              aria-current={twinHome === item.id ? "page" : undefined}
+              onClick={() => openTwin(item.id)}
+            >
+              <Icon name={item.icon} size={19} />
+              {item.label}
+              {item.id === "history" && !!jobs.data?.length && (
+                <span className="ws-count">{jobs.data.length}</span>
+              )}
+            </button>
+          ))}
+        </nav>
         <div className="ws-nav-label">WORKSPACE</div>
         <nav aria-label="Main navigation">
           {navigation.map((item) => (
             <button
               key={item.id}
               className={page === item.id ? "active" : ""}
+              aria-current={page === item.id ? "page" : undefined}
               onClick={() => navigate(item.id)}
             >
               <Icon name={item.icon} size={19} />
               {item.label}
-              {item.id === "experiments" && !!jobs.data?.length && (
-                <span className="ws-count">{jobs.data.length}</span>
-              )}
             </button>
           ))}
         </nav>
@@ -150,6 +216,7 @@ export default function WorkspaceApp() {
             <button
               key={item.plural}
               className={decision?.spec === item ? "active" : ""}
+              aria-current={decision?.spec === item ? "page" : undefined}
               onClick={() => navigate(item.plural)}
             >
               <Icon name={item.icon} size={19} />
@@ -185,8 +252,11 @@ export default function WorkspaceApp() {
             <span className="ws-status-dot connected" />
             Operational intelligence<span className="ws-topbar-divider">/</span>
             <span>
-              {navigation.find((item) => item.id === page)?.label ??
-                decision?.spec.label}
+              {[...twinNavigation, ...navigation].find(
+                (item) => item.id === page,
+              )?.label ??
+                TWIN_CRUMB[page] ??
+                (page === "experiments" ? "Experiment" : decision?.spec.label)}
             </span>
           </div>
           <div className="ws-topbar-actions">
@@ -403,13 +473,34 @@ export default function WorkspaceApp() {
               </div>
             </>
           )}
-          {page === "experiments" && (
+          {page === "experiments" && !oldExperiments && (
             <ExperimentView
-              jobs={jobs.data ?? []}
+              jobs={[...(jobs.data ?? [])].sort(
+                (a, b) =>
+                  Number(b.id === params.id) - Number(a.id === params.id),
+              )}
               scenarios={scenarios.data ?? []}
               onCancel={(id) => cancel.mutate(id)}
             />
           )}
+          {page === "projects" && (
+            <ProjectsPage projectId={params.id ?? null} />
+          )}
+          {page === "new-run" && (
+            <NewRunPage projectId={params.project ?? null} />
+          )}
+          {page === "history" && (
+            <HistoryPage filters={params as HistoryFilters} />
+          )}
+          {page === "compare" && <ComparePage {...compareRoute(params)} />}
+          {page === "run-result" && <RunResultPage runId={params.id ?? ""} />}
+          {page === "setup" && (
+            <SetupPage
+              projectId={params.project ?? ""}
+              view={params.view === "file" ? "file" : "form"}
+            />
+          )}
+          {page === "client" && <ClientPage clientId={params.id ?? ""} />}
           {decision?.isList && (
             <DecisionList
               spec={decision.spec}

@@ -15,6 +15,8 @@ const paths: Record<string, string> = {
   clock: "M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0",
   box: "m3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5M12 12v10",
   flow: "M3 3h6v6H3zM15 15h6v6h-6zM6 9v9h9M9 6h9v9",
+  folder: "M3 6h6l2 2h10v11H3V6Z",
+  columns: "M5 4v16M12 4v16M19 4v16",
 };
 export function Icon({
   name,

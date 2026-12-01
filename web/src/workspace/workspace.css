@@ -1478,3 +1478,84 @@
 .ws-table-scroll {
   overflow: auto;
 }
+
+/* ---------- TWIN pages (DESIGN.md workspace-process 3) ---------- */
+/* The sidebar is the 72 px icon rail under 1100 on the TWIN pages. */
+@media (max-width: 1099px) {
+  .ws-twin .ws-sidebar {
+    width: 72px;
+    padding: 25px 10px;
+  }
+  .ws-twin .ws-brand {
+    font-size: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  .ws-twin .ws-brand-dot,
+  .ws-twin .ws-space-switch,
+  .ws-twin .ws-agent-callout,
+  .ws-twin .ws-legacy-link,
+  .ws-twin .ws-user,
+  .ws-twin .ws-count {
+    display: none !important;
+  }
+  .ws-twin .ws-nav-label {
+    font-size: 0;
+    margin: 12px 0 6px;
+    border-top: 1px solid var(--ba-sidebar-stroke);
+  }
+  .ws-twin .ws-sidebar nav button {
+    font-size: 0;
+    justify-content: center;
+    padding: 12px;
+  }
+  .ws-twin .ws-sidebar nav button > svg {
+    flex-shrink: 0;
+  }
+  .ws-twin .ws-main {
+    padding: 25px 20px 45px;
+  }
+  .ws-twin .ws-topbar {
+    padding: 0 20px;
+  }
+}
+.ws-sidebar nav button[aria-current="page"] {
+  box-shadow: inset 2px 0 0 var(--ba-sidebar-accent);
+}
+
+/* A kind tag: a coloured square and its word. */
+.ws-kind {
+  font: 500 10px var(--ba-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 6px 2px 5px;
+  border-radius: 2px;
+  border: 1px solid var(--ba-rule);
+  color: var(--ba-body-2);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ws-kind::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: var(--k, var(--tf-f-table));
+}
+.ws-kind.config,
+.ws-kind.analysis {
+  --k: var(--tf-f-config);
+}
+.ws-kind.canvas,
+.ws-kind.improve {
+  --k: var(--tf-f-canvas);
+}
+.ws-kind.state,
+.ws-kind.forecast {
+  --k: var(--tf-f-state);
+}
+.ws-kind.whatif {
+  --k: var(--tf-f-whatif);
+}

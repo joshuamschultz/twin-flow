@@ -148,7 +148,7 @@ test("every decision view has a list in the nav", async ({ page }) => {
     "Sweeps",
     "States",
     "Improve",
-    "Projects",
+    "Project checks",
   ])
     await expect(
       page.getByRole("button", { name: label, exact: true }),
