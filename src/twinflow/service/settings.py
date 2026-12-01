@@ -43,6 +43,8 @@ class ServiceSettings:
     max_project_bytes: int = 52_428_800
     max_project_file_bytes: int = 20_971_520
     max_project_files: int = 500
+    # The process compiler seam (TF-007 T-310): "module:attr"; None is `twinflow.process`.
+    process_port: str | None = None
 
     def __post_init__(self) -> None:
         if not self.local_only and self.tokens_file is None:
@@ -88,6 +90,7 @@ class ServiceSettings:
             allowed_hosts=allowed,
             mcp_allowed_origins=_csv_env("TWINFLOW_MCP_ALLOWED_ORIGINS"),
             signing_key_file=_path_env("TWINFLOW_SIGNING_KEY_FILE"),
+            process_port=os.environ.get("TWINFLOW_PROCESS_PORT", "").strip() or None,
         )
         settings.validate_bind(host)
         return settings
