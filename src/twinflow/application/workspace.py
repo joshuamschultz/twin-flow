@@ -9,6 +9,7 @@ import json
 import logging
 import threading
 import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -512,6 +513,71 @@ class Workspace:
                 self._active.discard(job_id)
                 self._canceled.discard(job_id)
 
+    def submit_work(
+        self,
+        key: str,
+        fingerprint: str,
+        proposed: dict[str, Any],
+        work: Callable[[str, Callable[[], bool]], dict[str, Any]],
+        operation: str,
+    ) -> dict[str, Any]:
+        """Claim a job record and run `work(job_id, cancelled)` on the pool (TF-007 T-310).
+
+        The same claim, queue bound, cancel and recovery path as `submit`; `work` returns
+        the result. A replayed key returns the first job without running anything.
+        """
+        if not key or len(key) > 200:
+            raise ValueError("Invalid request key")
+        with self._lock:
+            job_id, created = self.repository.claim_job(
+                key, fingerprint, proposed, self.max_active_jobs
+            )
+            if created:
+                self._active.add(job_id)
+                self._pool.submit(self._execute_work, job_id, work)
+                self.repository.append_audit(_now(), operation, "job", job_id, "queued")
+        return self.repository.get("jobs", job_id)
+
+    def _execute_work(
+        self, job_id: str, work: Callable[[str, Callable[[], bool]], dict[str, Any]]
+    ) -> None:
+        try:
+            started = self.repository.transition_job(job_id, ("queued",), {"status": "running"})
+            if self._is_canceled(job_id) or started is None:
+                raise InterruptedError("Run canceled")
+            result = work(job_id, lambda: self._is_canceled(job_id))
+            if self._is_canceled(job_id):
+                raise InterruptedError("Run canceled")
+            changes = {"status": "completed", "result": result, "finished_at": _now()}
+            if self.repository.transition_job(job_id, ("running",), changes) is None:
+                self._finish_cancellation(job_id)
+        except InterruptedError:
+            self.repository.transition_job(
+                job_id,
+                ("queued", "running", "cancel_requested"),
+                {"status": "canceled", "error": None, "finished_at": _now()},
+            )
+        except Exception as exc:
+            self._fail_work(job_id, exc)
+        finally:
+            with self._lock:
+                self._active.discard(job_id)
+                self._canceled.discard(job_id)
+
+    def _fail_work(self, job_id: str, exc: Exception) -> None:
+        """Record a failed run in plain words; an unexpected error is logged, not shown."""
+        if isinstance(exc, ValueError | TimeoutError | RuntimeError) and str(exc):
+            error = str(exc)
+        else:
+            log.exception("Workspace run failed: %s", job_id)
+            error = "The run failed; inspect the server log with this job ID"
+        changes: dict[str, Any] = {"status": "failed", "error": error, "finished_at": _now()}
+        problem = getattr(exc, "problem", None)
+        if isinstance(problem, dict):
+            changes["problem"] = problem
+        if self.repository.transition_job(job_id, ("running",), changes) is None:
+            self._finish_cancellation(job_id)
+
     def _finish_cancellation(self, job_id: str) -> None:
         self.repository.transition_job(
             job_id,
@@ -530,10 +596,13 @@ class Workspace:
         since: str | None = None,
         cursor: str | None = None,
         limit: int = 100,
+        as_of: str | None = None,
+        whatif: str | None = None,
     ) -> tuple[list[dict[str, Any]], str | None]:
         """Runs newest first, filtered, with the cursor of the next page (T-307).
 
         A job written before T-307 has no `domain` label; its result's domain counts.
+        `as_of` and `whatif` take `none` for "a normal month" and "no change" (T-310).
         """
         if cursor is not None and not cursor.isdigit():
             raise ValueError("Invalid cursor; use the X-Next-Cursor value of the last page")
@@ -544,6 +613,8 @@ class Workspace:
             (domain, ("$.domain", "$.result.domain"), "manufacturing"),
             (request, ("$.request", "$.result.request"), None),
             (status, ("$.status",), None),
+            (as_of, ("$.state_as_of",), "none"),
+            (whatif, ("$.whatif_id",), "none"),
         ):
             if value is not None:
                 filters.append((paths, default, value))
