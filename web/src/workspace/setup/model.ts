@@ -17,13 +17,16 @@ export function fieldState(field: Field): FieldState {
   return "plain";
 }
 
-/** The card's left edge: orange with a problem, azure with a change. */
+/** The card's left edge: orange with a problem, azure with a change (locked fields too:
+ *  a replaced table changes them). */
 export function cardState(fields: Field[]): "" | "touched" | "broken" {
-  const states = fields.map(fieldState);
-  if (states.includes("problem")) return "broken";
-  if (states.includes("changed")) return "touched";
+  if (fields.some((f) => fieldState(f) === "problem")) return "broken";
+  if (fields.some(hasWas)) return "touched";
   return "";
 }
+
+export const hasWas = (field: Field) =>
+  field.was !== undefined && field.was !== null;
 
 /** "3 steps" → "Does 3 steps"; the service may send either. */
 export const usedBy = (words: string) =>

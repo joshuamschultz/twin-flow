@@ -40,6 +40,8 @@ describe("fieldState: how a field looks", () => {
       "broken",
     );
     expect(cardState([field()])).toBe("");
+    // a table replace changes a locked field: the card still shows the change
+    expect(cardState([field({ locked: true, was: 1 })])).toBe("touched");
   });
 });
 

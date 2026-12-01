@@ -2,7 +2,7 @@
 // (DESIGN.md workspace-process 4.6). Percent and money boxes take "85%"/"0.85", "$34"/"34".
 import { useEffect, useRef, useState } from "react";
 import type { Field } from "../api";
-import { fieldState } from "./model";
+import { fieldState, hasWas } from "./model";
 import { parseValue, showValue, unitSuffix } from "./parse";
 
 export type OnEdit = (path: string, value: unknown) => void;
@@ -81,7 +81,7 @@ export function FieldNotes(props: { field: Field; id: string; slip: string }) {
   const state = fieldState(props.field);
   return (
     <span id={`${props.id}-notes`} className="notes">
-      {state === "changed" && (
+      {hasWas(props.field) && state !== "problem" && (
         <span className="was">{wasWords(props.field)}</span>
       )}
       {state === "problem" && (
