@@ -64,6 +64,16 @@ _POSITIVE = (lambda v: v > 0, "above 0")
 _COUNT = (lambda v: isinstance(v, int) and v >= 1, "a whole number of 1 or more")
 _FIELDS: dict[str, tuple[tuple[str, ...], tuple[Any, str]]] = {
     "confidence": (("confidence",), _SHARE),
+    "warmup_count_by": (
+        ("warmup", "count_by"),
+        (lambda v: v in ("arrival", "finish"), "arrival or finish"),
+    ),
+    "count_open_jobs": (
+        ("warmup", "count_open_jobs"),
+        (lambda v: isinstance(v, bool), "true or false"),
+    ),
+    "break_even_replications": (("break_even", "replications"), _COUNT),
+    "sweep_replications": (("sweep", "replications"), _COUNT),
     "slower_limit": (("verdict", "slower_limit"), (lambda v: v >= 0, "0 or more")),
     "escape_limit": (("verdict", "escape_limit"), (lambda v: v >= 0, "0 or more")),
     "search_top": (("break_even", "search_top"), (lambda v: 0 < v <= 1, "above 0, at most 1")),
@@ -88,6 +98,10 @@ class AnalysisSettings:
     """The `analysis:` block of process-defaults.yaml. Field docs live in that file."""
 
     confidence: float
+    warmup_count_by: str
+    count_open_jobs: bool
+    break_even_replications: int
+    sweep_replications: int
     slower_limit: float
     escape_limit: float
     search_top: float

@@ -129,6 +129,8 @@ def break_evens(
 ) -> list[BreakEvenRow]:
     """One break-even row per helper step of a scenario (REQ-250)."""
     sid = now.run.scenario.id
+    if replications is None:
+        replications = now.run.settings.break_even_replications
     small_today = analyze(run_fn(_overrides("today", replications)))
     out = []
     for step, resource, kind in helper_steps(now.run):
@@ -194,10 +196,13 @@ def volume_sweep(
     xs: Sequence[float] | None = None,
     replications: int | None = None,
     busy_limit: float | None = None,
+    settings: AnalysisSettings | None = None,
 ) -> ScenarioSweep:
     """Cost per job, lead time and busy at each volume multiple; the volume where each
     limited resource is full (REQ-251). `xs`, `busy_limit` and the busy cap come from the
-    run's settings unless given."""
+    run's settings unless given. Replications default to `analysis.sweep.replications`."""
+    if replications is None:
+        replications = (settings or AnalysisSettings.default()).sweep_replications
     first = analyze(run_fn(_overrides(scenario, replications, volume_x=1)))
     settings = first.run.settings
     xs = settings.volume_xs if xs is None else xs

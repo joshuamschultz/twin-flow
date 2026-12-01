@@ -144,11 +144,23 @@ class ScenarioRun:
         return self.facts.horizon_days / self.canvas.economics.workdays_per_month
 
 
-def counted_jobs(jobs: Iterable[JobRecord], facts: RunFacts) -> list[JobRecord]:
-    """Jobs that arrived after warm-up, inside the horizon, and finished (won or lost)."""
-    start = facts.warmup_days * facts.hours_per_day
-    stop = (facts.warmup_days + facts.horizon_days) * facts.hours_per_day
-    return [j for j in jobs if start <= j.arrived_h < stop and j.finished_h is not None]
+def counted_jobs(
+    jobs: Iterable[JobRecord], facts: RunFacts, settings: AnalysisSettings | None = None
+) -> list[JobRecord]:
+    """Finished jobs (won or lost) inside the counted window: by arrival or by finish after
+    warm-up (`analysis.warmup.count_by`). Jobs open at the start count only when
+    `analysis.warmup.count_open_jobs` says so."""
+    s = settings or AnalysisSettings.default()
+    start = facts.start_h + facts.warmup_days * facts.hours_per_day
+    stop = start + facts.horizon_days * facts.hours_per_day
+
+    def counts(j: JobRecord) -> bool:
+        if j.finished_h is None or (j.open_at_start and not s.count_open_jobs):
+            return False
+        at = j.finished_h if s.warmup_count_by == "finish" or j.open_at_start else j.arrived_h
+        return start <= at < stop
+
+    return [j for j in jobs if counts(j)]
 
 
 @dataclass(frozen=True)

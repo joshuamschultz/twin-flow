@@ -201,7 +201,7 @@ class _Counted:
 
 
 def _counted(run: ScenarioRun) -> _Counted:
-    jobs = counted_jobs(run.jobs, run.facts)
+    jobs = counted_jobs(run.jobs, run.facts, run.settings)
     keys = {_job_key(j) for j in jobs}
     present = set(run.canvas.step_ids)
     ops = tuple(o for o in run.ops if _job_key(o) in keys and o.step_id in present)

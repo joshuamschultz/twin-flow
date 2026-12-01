@@ -84,3 +84,40 @@ def test_sweeps_read_xs_and_search_range_from_settings() -> None:
         lambda o: replace(rework_runner()(o), settings=s), "agents", "enter", "order_agent", "agent"
     )
     assert row.tested_up_to == 0.3
+
+
+def test_replications_and_warm_up_rules_are_settings() -> None:
+    s = AnalysisSettings.default()
+    assert (s.break_even_replications, s.sweep_replications) == (10, 10)
+    assert (s.warmup_count_by, s.count_open_jobs) == ("arrival", False)
+
+
+def test_warm_up_count_by_finish_and_open_jobs() -> None:
+    from twinflow.process.records import JobRecord, RunFacts, counted_jobs
+
+    facts = RunFacts(seed=1, replications=1, horizon_days=10, warmup_days=1, hours_per_day=8)
+    jobs = (
+        JobRecord(1, "t", "early", arrived_h=0, finished_h=20, won=True),
+        JobRecord(1, "t", "ok", arrived_h=16, finished_h=40, won=True),
+        JobRecord(1, "t", "open", arrived_h=-5, finished_h=30, won=True, open_at_start=True),
+    )
+    by_arrival = AnalysisSettings.default()
+    assert [j.job_id for j in counted_jobs(jobs, facts, by_arrival)] == ["ok"]
+    by_finish = replace(by_arrival, warmup_count_by="finish")
+    assert [j.job_id for j in counted_jobs(jobs, facts, by_finish)] == ["early", "ok"]
+    with_open = replace(by_finish, count_open_jobs=True)
+    assert [j.job_id for j in counted_jobs(jobs, facts, with_open)] == ["early", "ok", "open"]
+
+
+def test_break_evens_use_settings_replications_when_none_given() -> None:
+    from process_records_fixture import run
+    from test_process_sweeps import rework_runner
+
+    from twinflow.process.analysis import analyze
+    from twinflow.process.sweeps import break_evens
+
+    calls: list[dict[str, object]] = []
+    s = replace(AnalysisSettings.default(), break_even_replications=3)
+    now = analyze(replace(run("agents"), settings=s))
+    break_evens(rework_runner(calls=calls), now, analyze(run()))
+    assert calls and all(c["replications"] == 3 for c in calls)

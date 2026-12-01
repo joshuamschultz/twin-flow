@@ -3,16 +3,21 @@
 
 analysis:
   confidence: 0.95            # range on every mean and every paired delta (95%)
+  warmup:
+    count_by: arrival         # arrival: count jobs that arrive after warm-up; finish: that finish after it
+    count_open_jobs: false    # jobs loaded from a state file count toward cost and lead time
   verdict:                    # D-169 pick rule
     slower_limit: 0.10        # lead P90 at most 10% worse than today
     escape_limit: 1.0         # at most 1 more escaped error in 100 jobs
   break_even:                 # REQ-250
     search_top: 0.6           # top of the error-rate search
     runs: 8                   # model runs per row, the two ends included
+    replications: 10          # test runs per model run (fewer than the main run)
   sweep:                      # REQ-251
     volume_xs: [0.5, 0.75, 1, 1.5, 2, 3]
     busy_limit: 0.9           # at or above this a role is full
     busy_cap: 1.5             # busy is capped here in the file
+    replications: 10          # test runs per volume point
   forecast:                   # REQ-264
     late_chance: 0.5          # an open job goes on the late list at this chance or more
     late_list_max: 20
