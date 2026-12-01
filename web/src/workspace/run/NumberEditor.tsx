@@ -49,9 +49,9 @@ export function NumberEditor(props: {
       )}
       <div className="ws-kn head" aria-hidden="true">
         <span className="ws-kn-group">Number</span>
-        <span className="ws-kn-group was">In your setup</span>
+        <span className="ws-kn-group ws-right">In your setup</span>
         <span />
-        <span className="ws-kn-group was">Try</span>
+        <span className="ws-kn-group ws-right">Try</span>
       </div>
       {groups.map((g) => (
         <div key={g.group} role="group" aria-label={g.group}>

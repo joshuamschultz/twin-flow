@@ -26,6 +26,7 @@ import {
 import { NumberEditor } from "./NumberEditor";
 import { draftName, editsToChanges, issuesByPath } from "./numbers";
 import { RequestPicker } from "./RequestPicker";
+import { RunProgress } from "./RunProgress";
 import { RunSettings } from "./RunSettings";
 import { RunSummary } from "./RunSummary";
 import { StatePicker } from "./StatePicker";
@@ -245,16 +246,20 @@ function RunPanel(props: {
           />
         </div>
         <aside className="ws-rp-side" aria-label="Your run">
-          <RunSummary
-            project={project}
-            form={form}
-            entries={entries}
-            stackedCount={form.stack ? form.ticked.length : 0}
-            about={aboutWords(form, project)}
-            blocked={blocked}
-            sending={submit.isPending}
-            onRun={() => submit.mutate()}
-          />
+          {started ? (
+            <RunProgress started={started} />
+          ) : (
+            <RunSummary
+              project={project}
+              form={form}
+              entries={entries}
+              stackedCount={form.stack ? form.ticked.length : 0}
+              about={aboutWords(form, project)}
+              blocked={blocked}
+              sending={submit.isPending}
+              onRun={() => submit.mutate()}
+            />
+          )}
           {submit.error &&
             !(
               submit.error instanceof ApiError && submit.error.issues.length
@@ -263,11 +268,6 @@ function RunPanel(props: {
                 {submit.error.message}
               </div>
             )}
-          {started && (
-            <p className="ws-hint" role="status">
-              {started.length} runs started.
-            </p>
-          )}
         </aside>
       </div>
     </>

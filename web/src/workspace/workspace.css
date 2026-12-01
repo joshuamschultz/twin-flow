@@ -2524,6 +2524,9 @@
 .ws-kn.head .ws-kn-group {
   padding: 0;
 }
+.ws-kn .ws-right {
+  text-align: right;
+}
 .ws-kn .nm {
   min-width: 0;
 }
