@@ -20,12 +20,12 @@ monthly costs (helper platform fees, lever `run_cost_month`) are spread over job
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from twinflow.process.canvas import Canvas
 from twinflow.process.overlay import Overlay, Scenario
 from twinflow.process.resources import Resource
-from twinflow.process.settings import AnalysisSettings
+from twinflow.process.settings import AnalysisSettings, config_digest
 
 PARTS = ("main", "handoff", "review", "exception", "rework", "latency", "outside", "escape_fix")
 BUCKETS = ("people", "vendor", "agent", "review", "rework", "escapes", "fixed")
@@ -113,6 +113,12 @@ class RunFacts:
     workdays: tuple[int, ...] = (0, 1, 2, 3, 4)  # weekday numbers that are working days
     holidays: tuple[str, ...] = ()  # ISO dates that are not working days
     whatif_id: str | None = None  # the what-if this run answers (D-179)
+    config_digest: str | None = None  # stable name of canvas + twin.yaml + defaults (D-179)
+
+    @property
+    def state_as_of(self) -> str | None:
+        """The state date the run started from (D-179); None when it started empty."""
+        return self.as_of
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -250,3 +256,12 @@ class Pricing:
     def fixed_month(self) -> dict[str, float]:
         """Monthly fixed costs: helper platform fees by resource id, lever run costs."""
         return dict(self.fixed)
+
+
+def with_identity(run: ScenarioRun) -> RunFacts:
+    """The run's facts with `config_digest` filled from its resolved config. A new object:
+    state and what-ifs never change config or the facts they came with (D-179)."""
+    if run.facts.config_digest:
+        return run.facts
+    digest = config_digest(run.base, run.overlay, run.settings)
+    return replace(run.facts, config_digest=digest)

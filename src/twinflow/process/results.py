@@ -43,9 +43,9 @@ from twinflow.process.analysis import (
 )
 from twinflow.process.canvas import Canvas, Range
 from twinflow.process.overlay import AGENTS_SCENARIO, TODAY, Overlay
-from twinflow.process.records import BUCKETS, ScenarioRun
+from twinflow.process.records import BUCKETS, ScenarioRun, with_identity
 from twinflow.process.resources import Resource
-from twinflow.process.settings import AnalysisSettings, config_digest
+from twinflow.process.settings import AnalysisSettings
 from twinflow.process.sweeps import BreakEvenRow, ScenarioSweep
 
 SCHEMA_VERSION = 1
@@ -1207,6 +1207,7 @@ def build_results(
         t_sc.pop("qualifies", None)
     econ = ctx.canvas.economics
     today_run = runs[0]
+    identity = with_identity(today_run)
     doc: dict[str, Any] = {
         "view": "process",
         "schema_version": SCHEMA_VERSION,
@@ -1232,9 +1233,9 @@ def build_results(
             "jobs_counted": sum(r.won for r in today.per_rep.values()) if today else 0,
             "twinflow_version": twinflow_version,
             "method": _method(ctx, today_run),
-            "config_digest": config_digest(today_run.base, today_run.overlay, today_run.settings),
-            "state_as_of": today_run.facts.as_of,
-            "whatif_id": today_run.facts.whatif_id,
+            "config_digest": identity.config_digest,
+            "state_as_of": identity.state_as_of,
+            "whatif_id": identity.whatif_id,
         },
         "economics": {
             "jobs_per_month": econ.jobs_per_month,

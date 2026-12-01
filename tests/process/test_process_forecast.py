@@ -112,3 +112,15 @@ def test_state_and_whatif_never_change_the_config() -> None:
     build_results([r, state_run("agents", whatif="rush-week")], made_at="2026-12-04")
     assert config_digest(r.base, r.overlay, r.settings) == before
     assert json.dumps(r.overlay.scenarios[0].assign, sort_keys=True) == snapshot
+
+
+def test_run_facts_carry_run_identity() -> None:
+    from twinflow.process.records import with_identity
+
+    r = state_run(whatif="rush-week")
+    facts = with_identity(r)
+    assert facts.config_digest == config_digest(r.base, r.overlay, r.settings)
+    assert (facts.state_as_of, facts.whatif_id) == ("2026-12-04", "rush-week")
+    assert r.facts.config_digest is None  # the original facts are not changed
+    doc = build_results([replace(r, facts=replace(facts, config_digest="fromcompiler00"))])
+    assert doc["about"]["config_digest"] == "fromcompiler00"
