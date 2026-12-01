@@ -459,3 +459,163 @@ def analyze(run: ScenarioRun) -> ScenarioStats:
         resources=_resource_rows(run, counted, pricing),
         per_rep=reps,
     )
+
+
+# --- against today (T-283) -----------------------------------------------------------------------
+
+SLOWER_LIMIT = 0.10  # D-169: lead P90 at most 10% worse than today
+ESCAPE_LIMIT = 1.0  # D-169: at most 1 more escaped error in 100 jobs
+SURE_LEVELS = ("very_likely_better", "maybe_better", "maybe_worse", "very_likely_worse")
+
+
+@dataclass(frozen=True)
+class Delta:
+    """Option minus today, paired by replication (same random draws, REQ-245)."""
+
+    cost_per_job: Stat
+    lead_p50: Stat
+    lead_p90: Stat
+    escaped_per_100: Stat
+    margin_per_month: float
+    gaps: tuple[float, ...]  # cost per job, option minus today, one per replication
+    wins: int  # replications where the option was cheaper
+    runs: int
+
+    @property
+    def level(self) -> str:
+        return sure_level(self.cost_per_job)
+
+
+def sure_level(cost_delta: Stat) -> str:
+    """How sure we are on cost per job: the 95% range clear of zero, or not."""
+    if cost_delta.high < 0:
+        return "very_likely_better"
+    if cost_delta.low > 0:
+        return "very_likely_worse"
+    return "maybe_better" if cost_delta.mean < 0 else "maybe_worse"
+
+
+def paired_delta(option: ScenarioStats, today: ScenarioStats) -> Delta:
+    reps = sorted(set(option.per_rep) & set(today.per_rep))
+    if not reps:
+        raise ValueError("The option and today share no test runs, so they cannot be paired.")
+
+    def diff(get: str) -> list[float]:
+        return [getattr(option.per_rep[r], get) - getattr(today.per_rep[r], get) for r in reps]
+
+    gaps = diff("cost_per_job")
+    return Delta(
+        cost_per_job=t_stat(gaps),
+        lead_p50=t_stat(diff("lead_p50")),
+        lead_p90=t_stat(diff("lead_p90")),
+        escaped_per_100=t_stat(diff("escaped_per_100")),
+        margin_per_month=option.summary.margin_per_month - today.summary.margin_per_month,
+        gaps=tuple(gaps),
+        wins=sum(1 for g in gaps if g < 0),
+        runs=len(reps),
+    )
+
+
+@dataclass(frozen=True)
+class Check:
+    ok: bool
+    reasons: tuple[str, ...]
+
+
+def qualifies(delta: Delta, today: ScenarioStats, *, unit: str) -> Check:
+    """The D-169 checks in plain sentences, worst first."""
+    reasons: list[str] = []
+    if delta.lead_p90.mean > SLOWER_LIMIT * today.summary.lead_p90:
+        reasons.append(f"It is more than 10% slower than today on a slow {unit}.")
+    if delta.escaped_per_100.mean > ESCAPE_LIMIT:
+        more = max(1, round(delta.escaped_per_100.mean))
+        reasons.append(f"About {more} more wrong {unit}s in 100 get through.")
+    if delta.margin_per_month <= 0:
+        if delta.cost_per_job.mean > 0:
+            reasons.append(
+                f"It costs ${round(delta.cost_per_job.mean):,} more per {unit} than today."
+            )
+        else:
+            reasons.append("It does not add money each month.")
+    return Check(not reasons, tuple(reasons))
+
+
+@dataclass(frozen=True)
+class Payback:
+    months: float | None  # None: it never pays back
+    gain_per_month: float
+
+
+def payback(build_cost: float, gain_per_month: float) -> Payback:
+    """Months to earn back the set-up cost (REQ-252). 0 when there is nothing to set up."""
+    if build_cost <= 0:
+        return Payback(0.0, gain_per_month)
+    if gain_per_month <= 0:
+        return Payback(None, gain_per_month)
+    return Payback(build_cost / gain_per_month, gain_per_month)
+
+
+def build_cost(run: ScenarioRun) -> float:
+    """Lever build costs plus any scenario set-up cost."""
+    levers = {lv.id: lv for lv in run.base.levers}
+    total = sum(levers[i].build_cost for i in run.scenario.levers if i in levers)
+    extra = run.scenario.extra.get("build_cost", 0)
+    return float(total) + float(extra if isinstance(extra, int | float) else 0)
+
+
+def run_cost_month(run: ScenarioRun) -> float:
+    """Lever run costs and helper monthly fees, a month."""
+    return sum(Pricing.of(run).fixed_month().values())
+
+
+@dataclass(frozen=True)
+class Option:
+    """One scenario that is not today, ready to judge."""
+
+    id: str
+    label: str
+    stats: ScenarioStats
+    delta: Delta
+    eligible: bool = True  # live mixes are never the pick (D-174)
+
+
+@dataclass(frozen=True)
+class NotPicked:
+    scenario: str
+    label: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class Pick:
+    kind: str  # switch | switch_maybe | keep_today | only_today | incomplete
+    scenario: str | None
+    checks: Mapping[str, Check]
+    not_picked: tuple[NotPicked, ...]
+
+
+def choose(today: ScenarioStats | None, options: Sequence[Option], *, unit: str) -> Pick:
+    """D-169: the option with the most money a month whose slow jobs are at most 10% slower
+    than today and that lets at most 1 more mistake in 100 through."""
+    if today is None:
+        return Pick("incomplete", None, {}, ())
+    checks = {o.id: qualifies(o.delta, today, unit=unit) for o in options}
+    if not options:
+        return Pick("only_today", None, checks, ())
+    good = [o for o in options if o.eligible and checks[o.id].ok]
+    best = max(good, key=lambda o: o.delta.margin_per_month) if good else None
+    not_picked = []
+    for o in options:
+        if best is not None and o.id == best.id:
+            continue
+        if checks[o.id].reasons:
+            reason = checks[o.id].reasons[0]
+        elif not o.eligible:
+            reason = "It is a mix you built here. Copy it into twin.yaml to make it a choice."
+        else:
+            reason = f"It adds less money: ${round(o.delta.margin_per_month):,} a month."
+        not_picked.append(NotPicked(o.id, o.label, reason))
+    if best is None:
+        return Pick("keep_today", None, checks, tuple(not_picked))
+    kind = "switch" if best.delta.level == "very_likely_better" else "switch_maybe"
+    return Pick(kind, best.id, checks, tuple(not_picked))
