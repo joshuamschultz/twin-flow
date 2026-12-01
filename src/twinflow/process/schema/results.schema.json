@@ -11,6 +11,13 @@
     "schema_version": {
       "const": 1
     },
+    "request": {
+      "type": "string",
+      "enum": [
+        "improve"
+      ],
+      "description": "What the run was asked for (D-181). This full shape is `improve`; `forecast` and `analysis` use ForecastResults and AnalysisResults."
+    },
     "about": {
       "$ref": "#/$defs/About"
     },
@@ -1799,6 +1806,404 @@
       ],
       "additionalProperties": false,
       "description": "Forecast from today's state (REQ-264). Days are working days from as_of; dates use the run calendar. Optional; null when the run started empty."
+    },
+    "SlimScenarioFailed": {
+      "type": "object",
+      "title": "SlimScenarioFailed",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "today",
+            "lever",
+            "agents",
+            "mix",
+            "custom"
+          ]
+        },
+        "status": {
+          "const": "failed"
+        },
+        "problem": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "status",
+        "problem"
+      ],
+      "additionalProperties": false
+    },
+    "ForecastScenarioSummary": {
+      "type": "object",
+      "title": "ForecastScenarioSummary",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "today",
+            "lever",
+            "agents",
+            "mix",
+            "custom"
+          ]
+        },
+        "status": {
+          "const": "ok"
+        },
+        "summary": {
+          "$ref": "#/$defs/Summary"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "status",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "AnalysisTakeaways": {
+      "type": "object",
+      "title": "AnalysisTakeaways",
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "steps": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "who": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "volume": {
+          "$ref": "#/$defs/Takeaway"
+        }
+      },
+      "required": [
+        "money",
+        "steps",
+        "who"
+      ],
+      "additionalProperties": false
+    },
+    "AnalysisScenario": {
+      "type": "object",
+      "title": "AnalysisScenario",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "today",
+            "lever",
+            "agents",
+            "mix",
+            "custom"
+          ]
+        },
+        "status": {
+          "const": "ok"
+        },
+        "summary": {
+          "$ref": "#/$defs/Summary"
+        },
+        "cost_by_bucket": {
+          "$ref": "#/$defs/CostByBucket"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepRow"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceLoad"
+          }
+        },
+        "takeaways": {
+          "$ref": "#/$defs/AnalysisTakeaways"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "status",
+        "summary",
+        "cost_by_bucket",
+        "steps",
+        "resources",
+        "takeaways"
+      ],
+      "additionalProperties": false
+    },
+    "ForecastResults": {
+      "type": "object",
+      "title": "ForecastResults",
+      "description": "process-results.json for request `forecast`: finish dates, on-time, late list, queue clear, plus each scenario's summary.",
+      "properties": {
+        "view": {
+          "const": "process"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "request": {
+          "const": "forecast"
+        },
+        "about": {
+          "$ref": "#/$defs/About"
+        },
+        "economics": {
+          "$ref": "#/$defs/Economics"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepMeta"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceMeta"
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ForecastScenarioSummary"
+              },
+              {
+                "$ref": "#/$defs/SlimScenarioFailed"
+              }
+            ]
+          }
+        },
+        "forecast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Forecast"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent_summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "ScenarioProblem",
+            "properties": {
+              "scenario": {
+                "type": "string"
+              },
+              "words": {
+                "type": "string"
+              },
+              "fix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "words"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "view",
+        "schema_version",
+        "request",
+        "about",
+        "economics",
+        "steps",
+        "resources",
+        "scenarios",
+        "forecast",
+        "agent_summary",
+        "warnings",
+        "problems"
+      ],
+      "additionalProperties": false
+    },
+    "AnalysisResults": {
+      "type": "object",
+      "title": "AnalysisResults",
+      "description": "process-results.json for request `analysis`: cost and time per step, resource load, errors, volume.",
+      "properties": {
+        "view": {
+          "const": "process"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "request": {
+          "const": "analysis"
+        },
+        "about": {
+          "$ref": "#/$defs/About"
+        },
+        "economics": {
+          "$ref": "#/$defs/Economics"
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "Phase",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepMeta"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceMeta"
+          }
+        },
+        "buckets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BucketMeta"
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AnalysisScenario"
+              },
+              {
+                "$ref": "#/$defs/SlimScenarioFailed"
+              }
+            ]
+          }
+        },
+        "volume_sweep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VolumeSweep"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assumptions": {
+          "$ref": "#/$defs/Assumptions"
+        },
+        "agent_summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "ScenarioProblem",
+            "properties": {
+              "scenario": {
+                "type": "string"
+              },
+              "words": {
+                "type": "string"
+              },
+              "fix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "words"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "view",
+        "schema_version",
+        "request",
+        "about",
+        "economics",
+        "phases",
+        "steps",
+        "resources",
+        "buckets",
+        "scenarios",
+        "volume_sweep",
+        "assumptions",
+        "agent_summary",
+        "warnings",
+        "problems"
+      ],
+      "additionalProperties": false
     }
   }
 }

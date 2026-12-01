@@ -58,6 +58,7 @@ negative mistakes are good. The page turns the sign into words.
 type ProcessResults = {
   view: "process";
   schema_version: 1;
+  request?: "improve";                            // what the run was asked for (1.11)
   about: About;
   economics: Economics;
   phases: { id: string; name: string }[];        // canvas phases, in order
@@ -347,6 +348,21 @@ type Forecast = {
 
 Days are working days from `as_of`. Dates step over the run calendar's non-working days and
 holidays. Thresholds come from `process-defaults.yaml` (`analysis.forecast`), not code.
+
+### 1.11 Request types (D-181)
+
+A run is asked for one of three things. The file holds only the sections that request needs.
+`request` is optional: a file without it is `improve`. The process page reads `improve`.
+
+| `request` | Top-level sections | Each scenario holds | Schema root |
+|---|---|---|---|
+| `forecast` | `about`, `economics`, `steps`, `resources`, `scenarios`, `forecast` | `id, label, kind, status, summary` | `$defs/ForecastResults` |
+| `analysis` | `about`, `economics`, `phases`, `steps`, `resources`, `buckets`, `scenarios`, `volume_sweep`, `assumptions` | `id, label, kind, status, summary, cost_by_bucket, steps, resources, takeaways` (money, steps, who, volume) | `$defs/AnalysisResults` |
+| `improve` | everything in section 1 | everything in 1.6 | the schema root |
+
+Every request also has `view`, `schema_version`, `request`, `agent_summary`, `warnings` and
+`problems`. A failed scenario is `{id, label, kind, status: "failed", problem}` in every
+request. Python validates a file against the root its `request` names.
 
 ## 2. Live API
 

@@ -37,6 +37,10 @@ export type ProcessRow = ProcessRowOk | ProcessRowFailed;
 export interface ProcessResults {
   view: "process";
   schema_version: 1;
+  /**
+   * What the run was asked for (D-181). This full shape is `improve`; `forecast` and `analysis` use ForecastResults and AnalysisResults.
+   */
+  request?: "improve";
   about: About;
   economics: Economics;
   phases: Phase[];
@@ -500,6 +504,110 @@ export interface AssumptionRow {
   note: string;
 }
 export interface ScenarioProblem {
+  scenario?: string;
+  words: string;
+  fix?: string;
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "SlimScenarioFailed".
+ */
+export interface SlimScenarioFailed {
+  id: string;
+  label: string;
+  kind: "today" | "lever" | "agents" | "mix" | "custom";
+  status: "failed";
+  problem: string;
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "ForecastScenarioSummary".
+ */
+export interface ForecastScenarioSummary {
+  id: string;
+  label: string;
+  kind: "today" | "lever" | "agents" | "mix" | "custom";
+  status: "ok";
+  summary: Summary;
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "AnalysisTakeaways".
+ */
+export interface AnalysisTakeaways {
+  money: Takeaway;
+  steps: Takeaway;
+  who: Takeaway;
+  volume?: Takeaway;
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "AnalysisScenario".
+ */
+export interface AnalysisScenario {
+  id: string;
+  label: string;
+  kind: "today" | "lever" | "agents" | "mix" | "custom";
+  status: "ok";
+  summary: Summary;
+  cost_by_bucket: CostByBucket;
+  steps: StepRow[];
+  resources: ResourceLoad[];
+  takeaways: AnalysisTakeaways;
+}
+/**
+ * process-results.json for request `forecast`: finish dates, on-time, late list, queue clear, plus each scenario's summary.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "ForecastResults".
+ */
+export interface ForecastResults {
+  view: "process";
+  schema_version: 1;
+  request: "forecast";
+  about: About;
+  economics: Economics;
+  steps: StepMeta[];
+  resources: ResourceMeta[];
+  scenarios: (ForecastScenarioSummary | SlimScenarioFailed)[];
+  forecast: Forecast | null;
+  agent_summary: string[];
+  warnings: string[];
+  problems: ScenarioProblem1[];
+}
+export interface ScenarioProblem1 {
+  scenario?: string;
+  words: string;
+  fix?: string;
+}
+/**
+ * process-results.json for request `analysis`: cost and time per step, resource load, errors, volume.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "AnalysisResults".
+ */
+export interface AnalysisResults {
+  view: "process";
+  schema_version: 1;
+  request: "analysis";
+  about: About;
+  economics: Economics;
+  phases: Phase1[];
+  steps: StepMeta[];
+  resources: ResourceMeta[];
+  buckets: BucketMeta[];
+  scenarios: (AnalysisScenario | SlimScenarioFailed)[];
+  volume_sweep: VolumeSweep | null;
+  assumptions: Assumptions;
+  agent_summary: string[];
+  warnings: string[];
+  problems: ScenarioProblem2[];
+}
+export interface Phase1 {
+  id: string;
+  name: string;
+}
+export interface ScenarioProblem2 {
   scenario?: string;
   words: string;
   fix?: string;

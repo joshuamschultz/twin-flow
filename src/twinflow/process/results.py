@@ -1090,8 +1090,13 @@ def build_results(
     sweeps: Sequence[ScenarioSweep] = (),
     made_at: str | None = None,
     twinflow_version: str = __version__,
+    request: str = "improve",
 ) -> dict[str, Any]:
-    """The `process-results.json` model. `runs[0]` must be today."""
+    """The `process-results.json` model. `runs[0]` must be today. `request` (D-181) picks
+    the sections: `forecast` (forecast and summaries), `analysis` (summary, steps,
+    resources, volume) or `improve` (everything: scenarios, verdict, break-even)."""
+    if request not in REQUESTS:
+        raise ValueError(f"request must be one of {', '.join(REQUESTS)}, not {request!r}")
     if not runs or runs[0].scenario.id != TODAY:
         raise ValueError("The first scenario run must be today.")
     ctx = Context.of(runs[0])
@@ -1260,12 +1265,88 @@ def build_results(
     doc["cautions"] = _cautions(doc, pick, ctx, failed)
     doc["takeaways"] = _page_takeaways(doc, pick)
     doc["agent_summary"] = _summary_lines(doc, ctx)
-    return {k: doc[k] for k in _ORDER}
+    doc["request"] = request
+    return _for_request(doc, request, ctx)
+
+
+REQUESTS = ("forecast", "analysis", "improve")
+_SECTIONS = {
+    "forecast": ("about", "economics", "steps", "resources", "scenarios", "forecast"),
+    "analysis": (
+        "about",
+        "economics",
+        "phases",
+        "steps",
+        "resources",
+        "buckets",
+        "scenarios",
+        "volume_sweep",
+        "assumptions",
+    ),
+}
+_SCENARIO_KEYS = {
+    "forecast": ("id", "label", "kind", "status", "summary"),
+    "analysis": (
+        "id",
+        "label",
+        "kind",
+        "status",
+        "summary",
+        "cost_by_bucket",
+        "steps",
+        "resources",
+        "takeaways",
+    ),
+}
+_ANALYSIS_TAKEAWAYS = ("money", "steps", "who", "volume")
+_HEAD = ("view", "schema_version", "request")
+_TAIL = ("agent_summary", "warnings", "problems")
+
+
+def _slim_scenario(sc: Mapping[str, Any], request: str) -> dict[str, Any]:
+    if sc["status"] != "ok":
+        return {k: sc[k] for k in ("id", "label", "kind", "status", "problem")}
+    out = {k: sc[k] for k in _SCENARIO_KEYS[request]}
+    if "takeaways" in out:
+        out["takeaways"] = {k: v for k, v in out["takeaways"].items() if k in _ANALYSIS_TAKEAWAYS}
+    return out
+
+
+def _slim_summary(doc: Mapping[str, Any], request: str, ctx: Context) -> list[str]:
+    lines: list[str] = []
+    if request == "forecast":
+        block = doc["forecast"]
+        lines += (
+            [s["sentence"] for s in block["scenarios"]]
+            if block
+            else [f"No open {ctx.units} were loaded, so there is nothing to forecast."]
+        )
+    today = doc["scenarios"][0]
+    if today["status"] == "ok":
+        lines.append(
+            f"Today one {ctx.unit} costs {money(today['summary']['cost_per_job']['mean'])} "
+            f"and takes {num(today['summary']['lead_days']['p50'])} working days."
+        )
+        if request == "analysis":
+            lines += [f"{t['lead']} {t['body']}" for t in today.get("takeaways", {}).values()]
+    lines += doc["about"]["method"]
+    return lines[: ctx.settings.summary_max]
+
+
+def _for_request(doc: Mapping[str, Any], request: str, ctx: Context) -> dict[str, Any]:
+    if request == "improve":
+        return {k: doc[k] for k in _ORDER}
+    out: dict[str, Any] = {k: doc[k] for k in _HEAD + _SECTIONS[request]}
+    out["scenarios"] = [_slim_scenario(sc, request) for sc in doc["scenarios"]]
+    out["agent_summary"] = _slim_summary(doc, request, ctx)
+    out["warnings"], out["problems"] = doc["warnings"], doc["problems"]
+    return out
 
 
 _ORDER = (
     "view",
     "schema_version",
+    "request",
     "about",
     "economics",
     "phases",
@@ -1297,9 +1378,14 @@ def schema_errors(doc: Any, name: str) -> list[str]:
     except ImportError:
         return []
     schema = json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text())
+    root = _REQUEST_ROOTS.get(str(doc.get("request"))) if isinstance(doc, Mapping) else None
+    if name == "results" and root:
+        schema = {"$schema": schema["$schema"], "$defs": schema["$defs"], "$ref": f"#/$defs/{root}"}
     validator = jsonschema.Draft202012Validator(schema)
     return [f"{list(e.absolute_path)}: {e.message}" for e in validator.iter_errors(doc)]
 
+
+_REQUEST_ROOTS = {"forecast": "ForecastResults", "analysis": "AnalysisResults"}
 
 _SENTENCE_KEYS = frozenset(
     {"headline", "sentence", "why", "rule", "reason", "one_line", "lead", "body", "title", "words"}
@@ -1328,7 +1414,7 @@ def contract_errors(doc: Mapping[str, Any]) -> list[str]:
     errors: list[str] = []
     scenarios = doc["scenarios"]
     for sc in scenarios:
-        if sc["status"] != "ok":
+        if sc["status"] != "ok" or "cost_by_bucket" not in sc:
             continue
         mean = sc["summary"]["cost_per_job"]["mean"]
         if abs(sum(sc["cost_by_bucket"].values()) - mean) > 1:
@@ -1340,28 +1426,18 @@ def contract_errors(doc: Mapping[str, Any]) -> list[str]:
                 errors.append(f"{sc['id']}.{r['step']}: step cost kinds do not add up")
     if not scenarios or scenarios[0]["kind"] != "today":
         errors.append("the first scenario is not today")
-    if sum("today" in s["tags"] for s in scenarios) != 1:
-        errors.append("exactly one scenario must have the today tag")
-    picks = [s["id"] for s in scenarios if "pick" in s["tags"]]
-    if len(picks) > 1 or (picks and picks[0] != doc["verdict"]["scenario"]):
-        errors.append("the pick tag does not match the verdict")
-    expected = {
-        s["id"]
-        for s in scenarios
-        if s["status"] == "ok" and s["kind"] != "today" and s["id"] != doc["verdict"]["scenario"]
-    }
-    if {n["scenario"] for n in doc["verdict"]["not_picked"]} != expected:
-        errors.append("verdict.not_picked must hold every other ok scenario")
+    if "verdict" in doc:
+        errors += _verdict_errors(doc)
     step_ids = {s["id"] for s in doc["steps"]}
     res_ids = {r["id"] for r in doc["resources"]}
     for sc in scenarios:
         for r in sc.get("steps", []):
             if r["step"] not in step_ids or r["who"]["resource"] not in res_ids:
                 errors.append(f"{sc['id']}.{r['step']}: unknown step or resource")
-    for b in doc["break_even"]:
+    for b in doc.get("break_even", []):
         if b["step"] not in step_ids or b["resource"] not in res_ids:
             errors.append(f"break_even {b['step']}: unknown step or resource")
-    sweep = doc["volume_sweep"]
+    sweep = doc.get("volume_sweep")
     if sweep:
         for sw in sweep["scenarios"]:
             if [p["x"] for p in sw["points"]] != sweep["xs"]:
@@ -1376,9 +1452,27 @@ def contract_errors(doc: Mapping[str, Any]) -> list[str]:
         hit = [i for i in ids if re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text)]
         if hit:
             errors.append(f"id {hit[0]} in: {text}")
-    a = doc["assumptions"]
-    if a["assumed"] != sum(1 for r in a["rows"] if r["assumed"]):
+    a = doc.get("assumptions")
+    if a and a["assumed"] != sum(1 for r in a["rows"] if r["assumed"]):
         errors.append("assumptions.assumed does not match the rows")
+    return errors
+
+
+def _verdict_errors(doc: Mapping[str, Any]) -> list[str]:
+    errors = []
+    scenarios = doc["scenarios"]
+    if sum("today" in s["tags"] for s in scenarios) != 1:
+        errors.append("exactly one scenario must have the today tag")
+    picks = [s["id"] for s in scenarios if "pick" in s["tags"]]
+    if len(picks) > 1 or (picks and picks[0] != doc["verdict"]["scenario"]):
+        errors.append("the pick tag does not match the verdict")
+    expected = {
+        s["id"]
+        for s in scenarios
+        if s["status"] == "ok" and s["kind"] != "today" and s["id"] != doc["verdict"]["scenario"]
+    }
+    if {n["scenario"] for n in doc["verdict"]["not_picked"]} != expected:
+        errors.append("verdict.not_picked must hold every other ok scenario")
     return errors
 
 
