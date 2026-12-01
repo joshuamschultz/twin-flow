@@ -14,6 +14,9 @@ words. This file only says what is new. When it is silent, those two files apply
 | New run (the run panel) | `?page=new-run&project=<project>` | `mockups/run-panel.html` | `project.states`, `.whatifs`, `.key_numbers` |
 | Run history | `?page=history` | `mockups/history.html` | `runs` |
 | Compare | `?page=compare&ids=a,b,c&base=a` | `mockups/compare.html` | `compare` |
+| Setup editor, form | `?page=setup&project=<project>` | `mockups/setup-editor.html` | `example.workspace.json` `setup` |
+| Setup editor, file | `?page=setup&project=<project>&view=file` | `mockups/setup-file.html` | `setup.yaml`, `setup.diff` |
+| Client portfolio | `?page=client&id=<client>` | `mockups/portfolio.html` | `process-report/example.portfolio.json` + `client` |
 | One run: Forecast view | `?page=run-result&id=<run>` | `mockups/forecast.html` | `example.forecast.json` |
 | One run: Analysis view, Improve view | same URL | approved `process-report/mockups/process-report.html` | `process-report/example.process-results.json` |
 
@@ -31,6 +34,8 @@ cash, production, scheduling):
 Projects            New run                    Run history         One run            Compare
 drop the folder --> ask a question         --> every run, with --> the answer for --> runs side by side,
 check, import       pick start, pick changes   its one sentence    that question      against one of them
+   |
+   +-- Edit the setup (a new setup number each save)      +-- All of a client together (portfolio)
 ```
 
 A run is always three things, and the reader sees all three by name on every screen:
@@ -121,12 +126,14 @@ does that under 800). At 820 that leaves 748 px for content instead of 612.
 Layout (mock: `projects.html`):
 
 1. Page head: eyebrow `Projects`, h1 "Your data, in one folder.", one line, `New project`.
-2. Left: `ProjectList`. One card per project: name, status pill (`Ready` azure, `2 to fix`
+2. Left: `ProjectList`, grouped by client (the canvas `client` field). Each group has a head
+   ("Acme · 7 processes") and a link `See all of Acme together`, which opens the client
+   portfolio (4.7). A client with one project has no link. One card per project: name, status pill (`Ready` azure, `2 to fix`
    orange outline), process type tag (Floor, Front office, Back office), "Numbers as of Dec 1 · 8
    runs". Under 760 the list is a row of cards on top.
 3. Right, for the open project:
    - `ProjectHead`: name, "In use now: Setup 3, imported Dec 1 at 9:14 AM. 5 files changed since
-     then.", status pill.
+     then.", status pill, and `Edit the setup` (opens 4.6; off until the first import).
    - `ThreeInputs`: three boxes that teach the model once: Setup "stays the same from run to
      run", Where things stand "new each time you load", What-if "never edits your setup".
      Collapses to one line with a "What are these?" link after the first import (stored per
@@ -200,6 +207,14 @@ the right (under the form below 1100).
      edge. Guesses carry the dashed `Guess` tag. `Show all 41 numbers` opens the full list with
      a search box. Under it: "Name this change" and `Save as a what-if`. An unsaved edit shows
      in the list above as a ticked row tagged `New, not saved` and still runs.
+   - `StackSwitch` under the list: **"Run the ticked changes together as one run"**. Off by
+     default. On: the ticked changes are applied one after the other, in the order shown (drag
+     a row to reorder), and run once next to "No change". The summary then reads "2 runs will
+     start: No change; 2 changes together" and lists them in order. If two changes set the
+     same number, a note under the switch names it in plain words: "Two changes set how many
+     engineers there are. 'Two engineers, not three' says 2. 'Hire one engineer' says 4. The
+     lower one in the list wins: 4." The run's name is the labels joined with " + ", and the
+     reader can rename it.
    - The editor never writes setup files. It writes a what-if in process words
      (`lanes[engineer].people: 2`). The line under the title says so.
    - Bad input is caught as you type, next to the field: "Right the first time must be between
@@ -434,6 +449,129 @@ normal run in Run history, tagged `Yours`.
 When an Improve or Analysis run starts from real numbers (not "A normal month"), the header
 chip says so and the method note adds one sentence. The sections do not change.
 
+### 4.6 Setup editor
+
+**Purpose.** Change how the work runs, from the browser, without touching past runs.
+**Reader's question.** "What do I change, what will be different, and is it safe to save?"
+
+The rule the whole screen teaches: **a setup never changes once saved.** The editor works on a
+draft copy of the setup in use. Saving makes the next number (Setup 4). Runs already made keep
+the setup they used and say so in their header. New runs use the newest setup unless the reader
+picks an older one.
+
+Layout (mock: `setup-editor.html`, on the floor project so machines show):
+
+1. Head: back link to the project, eyebrow `Setup · {project}`, h1 "Change how the work runs.",
+   one line: "You are editing a copy of Setup 3. Saving makes **Setup 4**. Runs you already made
+   keep the setup they used."
+2. Sticky bar: section links (Your people, Machines, Helpers, Steps, Tables) and the view switch
+   `Segmented` [Form | Edit the file]. In the file view the links are the file names.
+3. Main column, form view. One group per kind of thing, one card per thing:
+
+   | Group | Card per | Fields (label the reader sees → path) |
+   |---|---|---|
+   | Your people | role (staff, part-time) | People → `people`; Hours a week, each → `hours_per_week`; Share of the week on this work → `available`; Cost per hour → `rate`; part-time adds Days a week → `days_per_week` |
+   | Machines | machine or machine group | Machines → `count`; Cost per running hour → `cost_per_hour`; Minutes to change over (low, likely, high) → `setup_minutes`; Breaks down about every {n} running hours → `mtbf_hours`; Hours to fix a breakdown (low, likely, high) → `repair_hours`; Planned stops, hours a week → `planned_stop_hours_week` |
+   | Helpers: AI agent | agent | Cost per run → `cost_per_run`; Monthly fee → `platform_month`; Minutes per run (l, l, h) → `run_minutes`; Wrong answers → `error_rate`; Sent to a person instead → `exception_rate`; Checking (Nobody checks, A person approves each one, A person checks a sample) → `review`; Who checks → `review_lane`; Minutes to check one (l, l, h) → `review_hours`; Mistakes the check catches → `catch_rate` |
+   | Helpers: outside firm | outsourced | Price per hour or Price per {unit} → `price_per_hour` / `price_per_job`; Days to get it back (l, l, h) → `turnaround`; Mistakes → `error_rate`; Hours to hand off and check → `handoff_hours`; Who hands it off → `handoff_lane`; optional Most {units} at once → `capacity` |
+   | Helpers: overseas team | overseas | Cost per hour → `rate`; Hours ahead of you → `tz_offset_hours`; Steps that need a question back → `question_rate`; Mistakes, times your own → `error_factor`; Hours to hand off and check → `handoff_hours`; Who hands it off → `handoff_lane` |
+   | Helpers: software | system | Cost per run → `cost_per_run`; Monthly fee → `platform_month`; Seconds per run → `run_seconds`; Mistakes → `error_rate` |
+   | Steps | row per step | Who does it (a select of the roles, machines and helpers allowed on that step) → `assign`; Hands-on minutes (l, l, h) → `touch`; Days waiting → `wait`; Right first time → `fpy`; floor steps add Batch → `batch` on the row's second line |
+   | Tables | row per table | Replace, Add a table (open work, people list, helper list, days off), with a blank template to download |
+   | Run settings (in the file view and under "More" in the form) | | Test runs, seed, how far to look ahead, cost of a mistake that gets through → `replications`, `seed`, `horizon_days`, `escape_cost` |
+
+   - Card head: name, kind tag (same colours as the report's who-does-what), "Does 3 steps".
+     `Add a role`, `Add a machine`, `Add a helper` (a menu of the four helper kinds) sit on the
+     group line. A new helper starts from the default numbers, each tagged `Guess`.
+   - A field: label, input, unit. Three small inputs under "low · likely · high" for a range.
+     Percent fields take "85%" or "0.85". Money fields take "$34" or "34".
+   - A changed field gets the azure edge and "was 2" under it. Its card gets an azure left edge.
+     A field with a problem gets the orange edge and the plain message under it; its card gets
+     an orange left edge.
+   - `Guess` tag on a label means the number is an assumption. Editing the field clears the tag
+     (the reader has now set it).
+   - A role whose numbers come from a table is read-only with a note: "These numbers come from
+     data/labor.csv. Replace the table to change them."
+   - The "Who does it" select lists only what the step can take (D-162). A choice that is
+     allowed with care shows its warning under the row. Steps are not added, removed or
+     reordered here: "To add, remove or reorder steps, edit the process map."
+   - Steps: the first five by cost show, then `Show all 9 steps` and a search box.
+   - A table that is part of the setup (people list, helper list) makes a new setup when
+     replaced. Open work and days off are "where things stand": they make a new numbers date,
+     not a new setup. The tag on each table row says which.
+4. Side column (sticky; under the form below 1100, where a sticky bottom bar repeats "4 changes
+   · 1 to fix · Save as Setup 4"):
+   - `ChangeList` "What changes in Setup 4": the plain diff against the setup in use. One row
+     per change: the thing ("Coiler setters"), then "People: 2 → 3", and `Undo`. A change with
+     a problem is in orange text. No changes: "Nothing changed yet."
+   - `CheckResults` (reused): things to fix and things to know, each naming the thing, the file
+     and the line. Click jumps to the field (form) or the line (file).
+   - `SaveSetup`: "What changed, and why (optional)", primary `Save as Setup 4` (off while there
+     are things to fix: "Fix 1 thing to save. Setup 3 and its 5 runs stay as they are."),
+     `Throw away the draft`.
+   - `SetupVersions` "Earlier setups": number, date, the note, how many runs used it, `See what
+     changed` (opens the same `ChangeList` between that setup and the one before it, read-only)
+     and `Start from this one` (loads it as the draft; saving still makes a new number).
+
+**File view** (mock: `setup-file.html`). The same draft as text, for `twin.yaml` and
+`process-defaults.yaml`. A plain code box with line numbers, no editor library.
+
+- `Segmented` [With changes marked | Plain]. Marked: a new line has `+` and an azure tint, a
+  line that was in Setup 3 and is now gone has `−`, grey text and a strike, a line that needs a
+  fix has `!` and an orange edge. Three signs, so colour is never alone. Plain: the text to
+  edit.
+- The check runs as you stop typing. The message under the box names the line and says the fix
+  in plain words: "Line 7: the share of the week must be between 0% and 100%. `available: 1.2`
+  means 120%. Did you mean `1.0`?"
+- Form and file are two views of one draft. If the text cannot be read as YAML, the Form button
+  is off: "Fix line 12 first. The form cannot read the file."
+- Comments and key order in the file are kept when the form writes a value.
+
+After a save: a bar on top, "Saved as Setup 4. Your 5 earlier runs still use Setup 3." with
+`Run the last forecast again on Setup 4` and `Back to the project`. The draft is kept on the
+server per project, so leaving the page loses nothing; the project head then shows "A draft
+with 4 changes is waiting."
+
+Office and floor use the same editor. An office project has no Machines group until one is
+added. A floor project shows machines first when they do more steps than people.
+
+States: no draft (fields show the setup in use, side says "Nothing changed yet"); someone else
+saved a newer setup while the draft was open ("Setup 4 was saved by another person. See what
+changed, then keep or drop your changes."); save failed (the first problem, draft kept).
+
+### 4.7 Client portfolio
+
+**Purpose.** One client, every process, on one page. **Decision supported.** Which changes to
+make first across the business.
+
+This is the approved portfolio page (`process-report/DESIGN.md` section 6), whole, inside the
+workspace chrome: same hero, cautions, `ChangeRank`, `ProcessCostBars`, `RoleHours`, Details.
+Mock: `portfolio.html`. What the workspace adds:
+
+- **Where it comes from.** The page is built from the newest finished Improve run of each
+  project of the client. Nothing new runs when the page opens.
+- `ClientHeader`: back link to Projects, chips `Client`, name, "7 processes", "6 counted", "1
+  could not run", "2 out of date" (orange outline), and actions `Run the 2 out of date again`
+  (primary, only when some are) and `Export HTML`.
+- **Out of date.** A process is out of date when its setup changed after its newest Improve
+  run. Its row in "Each process" says so in orange text with the reason ("The setup changed on
+  Nov 30. This run used Setup 2.") and a `Run again` button. Its row in "Top changes" gets an
+  "Out of date" note. The first caution card says how many. Totals still use the old run until
+  the new one is done.
+- **Never run.** A project with no Improve run is a row with "Not run yet" and `Run it`. A
+  project that could not run keeps the approved orange row, with `Fix it` (opens the project's
+  check results).
+- **Links into each process.** A process name opens its project. `Open the run` on a change
+  opens that Improve run. A role name opens Run history filtered to the client.
+- While runs are in progress the header shows "Running 1 of 2" with a bar, and the page
+  refreshes itself when they finish.
+- At the content widths of the workspace the hero's "The three changes" card sits under the
+  figures as three columns.
+
+States: client with one project (no link from Projects; the URL still works and the hero reads
+"Start with one change."); no Improve runs at all (`EmptyState`: "No process has been run yet."
+with `Run all 7`).
+
 ## 5. New components
 
 All under `web/src/workspace/` (screens) and `web/src/process/` (views). Each uses `Page`,
@@ -454,6 +592,12 @@ All under `web/src/workspace/` (screens) and `web/src/process/` (views). Each us
 | `RunSummary`, `RunProgress` | New run | `RunProgress` is `aria-live="polite"` |
 | `RunFilters`, `RunTable`, `PickBar` | History | |
 | `BaselinePicker`, `MismatchCards`, `CompareTable`, `MetricBars`, `JobGrid` | Compare | |
+| `StackSwitch` | New run | `role="switch"`; conflict note is `aria-live` |
+| `SetupPage`, `ResourceCard`, `NumberField`, `RangeField` | Setup editor | `RangeField` is the low, likely, high triple |
+| `StepRows` | Setup editor | |
+| `ChangeList`, `SaveSetup`, `SetupVersions` | Setup editor | `ChangeList` also shows the diff between two saved setups |
+| `SetupFile` | Setup editor | Plain textarea with a line gutter and a marked read layer. No editor library |
+| `ClientPage`, `ClientHeader` | Portfolio | Wraps `process/portfolio/*` |
 | `RunHeader` | One run | |
 | `ForecastHero`, `FirstActionCard` | Forecast | `DecisionHero` + `HeroFigures` with new copy |
 | `FinishTimeline`, `FinishTable` | Forecast | Timeline extends `decision/run/OrderRiskList` to dates |
@@ -482,8 +626,8 @@ As `docs/design/DESIGN.md` 8.4, plus:
 
 ## 7. Mockups
 
-Five files in `mockups/`, each self-contained (no network), each shot at 1280 and 820 in light
-and dark (20 PNGs). All 20 were looked at; none overflows sideways and none logs an error.
+Eight files in `mockups/`, each self-contained (no network), each shot at 1280 and 820 in light
+and dark (32 PNGs). None overflows sideways and none logs an error.
 The `Light / dark` button in the top bar switches the theme. `?theme=dark` opens dark.
 
 The mocks are static: buttons do not act. They show one state each. Other states are in the
@@ -491,11 +635,9 @@ text above.
 
 ## 8. What is not in this design
 
-- Editing setup files in the browser. Setup changes by replacing a file. Numbers change through
-  a what-if.
-- A file editor for tables. Replace the file.
+- A cell editor for tables. Replace the file.
+- Editing the process map (adding, removing, reordering steps). That stays with the canvas tools.
 - Scheduling runs ("every morning"). Not asked for.
-- Portfolio in the workspace. The approved portfolio page stays an offline file for now.
 
 ## 9. Decisions made here (for the SDD)
 
@@ -512,7 +654,35 @@ text above.
   the extension-check list moves to `?page=checks`.
 - D-188 Forecast role load is shown as weeks of work waiting, with hours as the small number.
 
+Follow-ons, accepted by the team lead on 2026-12-01:
+
+- D-183a The run panel also has a switch, "Run the ticked changes together as one run". The
+  changes stack in list order. A number set by two changes is named in plain words, and the
+  lower one in the list wins.
+- D-184a Accepted. The service keeps every load of open work by its as-of date.
+- D-187a Accepted. Run history replaces Experiments; `?page=projects` is the new page; the
+  extension checks move to `?page=checks`.
+- D-189 A saved setup never changes. The setup editor works on a server-side draft, and saving
+  makes the next setup number. Runs keep the setup they used.
+- D-190 The form and the file are two views of one draft. The diff is shown in plain words
+  (`ChangeList`) before every save, and line by line in the file view.
+- D-191 People-list and helper-list tables are part of the setup. Open work and days off are
+  "where things stand". Replacing the first kind makes a new setup; the second does not.
+- D-192 A client groups projects by the canvas `client` field. The portfolio is built from the
+  newest Improve run of each project and flags the ones that are out of date. It starts no run
+  on its own.
+
 ## 10. The calls I am least sure of
+
+Calls 1 to 3 below were settled (see the follow-ons above). Two new ones:
+
+- **D-191, which tables are setup.** The people list sets rates and hours, so it is setup. But
+  a person's last day (`end_date`) feels like "where things stand". The design treats the whole
+  table as setup.
+- **D-192, the portfolio never runs on open.** Totals can be out of date until the reader
+  presses `Run again`. The other choice, running on open, makes a slow page.
+
+The first three, as first written:
 
 1. **D-183, one run per ticked what-if.** It keeps "run = setup + numbers + one what-if" true
    and makes compare fair. But a reader may expect ticking two boxes to apply both at once. To

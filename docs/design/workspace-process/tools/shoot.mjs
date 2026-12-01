@@ -1,4 +1,4 @@
-// Screenshot the five workspace mockups at 1280 and 820, light and dark (TF-007 T-309, T-303).
+// Screenshot the eight workspace mockups at 1280 and 820, light and dark (TF-007 T-309, T-303).
 // Run from the repo root:  node docs/design/workspace-process/tools/shoot.mjs
 // Needs Playwright: set PW to a node_modules folder that has it (default web/node_modules).
 import { createRequire } from "node:module";
@@ -12,7 +12,7 @@ const { chromium } = createRequire(path.join(pw, "x.js"))("playwright");
 
 const only = process.argv[2];
 const browser = await chromium.launch();
-for (const name of ["projects", "run-panel", "history", "compare", "forecast"]) {
+for (const name of ["projects", "run-panel", "history", "compare", "forecast", "setup-editor", "setup-file", "portfolio"]) {
   if (only && only !== name) continue;
   for (const width of [1280, 820]) {
     for (const theme of ["light", "dark"]) {

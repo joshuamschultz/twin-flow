@@ -31,6 +31,14 @@ tsc clean. No new libraries.
 | `compare/ComparePage.tsx` | | 4.4 |
 | `compare/BaselinePicker.tsx`, `MismatchCards.tsx`, `CompareTable.tsx`, `MetricBars.tsx`, `JobGrid.tsx` | | |
 | `compare/deltas.ts` | Pure: value, baseline, unit, better → pill words and tone | |
+| `run/StackSwitch.tsx` | Switch, order, conflict note | 4.2, D-183a |
+| `setup/SetupPage.tsx` | Draft loading and saving (debounced PUT), view switch, save | 4.6 |
+| `setup/ResourceCard.tsx`, `NumberField.tsx`, `RangeField.tsx` | Fields are drawn from `SetupModel`; no field list in the web app | |
+| `setup/StepRows.tsx` | | |
+| `setup/ChangeList.tsx`, `SaveSetup.tsx`, `SetupVersions.tsx` | | |
+| `setup/SetupFile.tsx` | Textarea + gutter + marked layer | |
+| `setup/parse.ts` | Pure: "85%", "$34", "0.85" → number by unit; number → display | |
+| `client/ClientPage.tsx`, `ClientHeader.tsx` | Wraps `process/portfolio` with freshness and refresh | 4.7 |
 | `RunResultPage.tsx` | `RunHeader` + view from the registry by `result.request` | 4.5 |
 | `RunHeader.tsx` | | |
 | `KindTag.tsx` | File kinds and question tags | |
@@ -54,6 +62,7 @@ tsc clean. No new libraries.
 | `ProcessView.tsx` (edit) | Improve view: accept `order` (Time and cost second in the workspace) and `todayOnly` | 4.5.3 |
 | `select.ts`, `ctx.ts` (edit) | `todayOnly` flag hides `ScenarioPicker` and toggles | |
 | `process.css` (edit) | Forecast rules | |
+| `portfolio/*` (edit) | Optional `client`, `stale`, `not_run`, `run_id`; link targets passed in as props so the offline file keeps its hrefs | 4.7 |
 
 Types: add `request`, `inputs`, `forecast` to `src/twinflow/process/schema/results.schema.json`
 and regenerate with `web/scripts/gen-types.mjs`. Tokens: add the five `--tf-f-*` to
@@ -79,9 +88,16 @@ Each is one commit. `U` = unit test (vitest), `B` = browser test (Playwright).
 | W12 | Forecast view: burn-down, backlog bars, what-if cards, details | B: no console errors, axe clean, show-as-table works |
 | W13 | Analysis view and Improve order in the workspace | B: analysis has no picker; improve matches the approved report |
 | W14 | Offline export of the forecast and analysis views (same registry entry) | B: exported file has no network URLs |
+| W17 | Stack switch: body with `stack`, conflict note | U: `newRun.ts` with stack on; conflict words shown |
+| W18 | Setup editor form: cards and fields from `SetupModel`, changed and problem states, step rows | U: `parse.ts` table; field state table; B: edit 3 numbers, see the change list, undo one |
+| W19 | Setup editor: save, versions, see what changed, start from an older one, newer-setup conflict | B: save makes Setup 4; an old run still says Setup 3 |
+| W20 | Setup editor file view: marks, line messages, form locked on a parse error | U: marks → rows; B: edit text, form shows it |
+| W21 | Setup editor tables: replace, add, template download | B: replace the people list → draft shows the change |
+| W22 | Client grouping in Projects; client page with freshness, run again, links | U: stale and not-run rows; B: open client, run the out-of-date again, totals refresh |
 | W15 | End to end (T-310 acceptance): upload folder → import → run forecast, analysis, improve → history → compare 3 runs → change a number → rerun | B |
 | W16 | How-to: `docs/how-to/run-a-process-in-the-workspace.md`; coverage test lists it | docs test |
 
+W17 needs `stack` on the runs endpoint. W18 to W21 need API-NEEDS B.6. W22 needs B.7.
 Depends on Python: W3 needs T-305; W5 to W7 need T-306; W8, W9 need T-307; W10 needs T-308;
 W11, W12 need T-301 output in the contract shape (API-NEEDS A.2). Until then build against the
 example JSON through the mocked client from W2.

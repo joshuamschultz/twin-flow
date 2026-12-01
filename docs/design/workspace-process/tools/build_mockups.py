@@ -1,4 +1,4 @@
-"""Inline CSS, JS and example data into five self-contained mockup files (TF-007 T-309, T-303).
+"""Inline CSS, JS and example data into eight self-contained mockup files (TF-007 T-309, T-303).
 
 Run:  python3 docs/design/workspace-process/tools/build_mockups.py
 Edit mockups/src/ws.css, ws.js or tools/make_example.py, then run this again. Never edit the
@@ -21,6 +21,9 @@ SCREENS = {
     "history": "Run history",
     "compare": "Compare runs",
     "forecast": "Forecast",
+    "setup-editor": "Setup editor",
+    "setup-file": "Setup editor, file view",
+    "portfolio": "Client portfolio",
 }
 
 
@@ -28,7 +31,7 @@ def blob(x: object) -> str:
     return json.dumps(x, separators=(",", ":")).replace("</", "<\\/")
 
 
-def page(screen: str, title: str, forecast: dict, workspace: dict) -> str:
+def page(screen: str, title: str, forecast: dict, workspace: dict, portfolio: dict) -> str:
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}: twinflow workspace</title>
@@ -42,6 +45,7 @@ def page(screen: str, title: str, forecast: dict, workspace: dict) -> str:
 const SCREEN = {json.dumps(screen)};
 const FORECAST = {blob(forecast)};
 const WS = {blob(workspace)};
+const PF = {blob(portfolio)};
 {(SRC / "ws.js").read_text()}</script>
 </body></html>
 """
@@ -50,10 +54,11 @@ const WS = {blob(workspace)};
 def main() -> None:
     forecast = json.loads((HERE / "example.forecast.json").read_text())
     workspace = json.loads((HERE / "example.workspace.json").read_text())
+    portfolio = json.loads((HERE.parent / "process-report" / "example.portfolio.json").read_text())
     out = HERE / "mockups"
     for screen, title in SCREENS.items():
         target = out / f"{screen}.html"
-        target.write_text(page(screen, title, forecast, workspace))
+        target.write_text(page(screen, title, forecast, workspace, portfolio))
         print(target.name, target.stat().st_size // 1024, "KB")
 
 

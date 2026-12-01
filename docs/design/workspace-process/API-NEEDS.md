@@ -219,6 +219,8 @@ boolean}` → the `whatifs[]` entry (422 with `{issues: [{path, words}]}` on a b
 { request: "forecast" | "analysis" | "improve";
   state: string | null;                 // states[].id, null = a normal month
   whatifs: (string | null)[];           // null = no change. One run per entry
+  stack?: boolean;                      // true: null + ONE run with every named what-if applied in list order (D-183a)
+  config_version?: string;              // default: the newest setup
   settings: { runs: number; seed: number; horizon_days?: number };
   request_key: string }
 → { group: string; jobs: RunRow[] }
@@ -226,6 +228,11 @@ boolean}` → the `whatifs[]` entry (422 with `{issues: [{path, words}]}` on a b
 
 It fans out to the existing `Workspace.submit` job path (one job per entry, same seed). 422 when
 `request` is `forecast` and `state` is `null`.
+
+`POST /projects/{id}/whatifs/conflicts` body `{whatifs: string[]}` → `{conflicts: {path:
+string; label: string; words: string; winner: string}[]}`. Called when the stack switch is on.
+`words` is the plain sentence ("Two changes set how many engineers there are. ..."). A stacked
+run's `whatif` in `RunRow` and `Inputs` is `{id, label, parts: {id, label}[]}`.
 
 `GET /jobs/{id}` (exists) must also give `progress: {done: number; of: number; eta_seconds:
 number | null}`. `POST /jobs/{id}/cancel` exists.
@@ -300,6 +307,87 @@ Paired ranges need the same seed and run count; when they differ the server leav
 runs. The page picks the view from `result.request` through the view registry (T-308).
 `GET /jobs/{id}/export` → the offline HTML of the same view.
 
+### B.6 Setup editor (D-189, D-190, D-191)
+
+```ts
+GET    /projects/{id}/setup                 -> SetupModel      // the draft if one exists, else the setup in use
+PUT    /projects/{id}/setup/draft           body { changes?: { path: string; value: unknown }[];   // form edits, process words
+                                                   files?: Record<string, string>;                // file view: whole text
+                                                   add?: { kind: Kind; id: string; label: string }[];
+                                                   remove?: string[]; undo?: string[] }           // undo: paths
+                                             -> SetupModel      // always 200; problems are in `issues`
+DELETE /projects/{id}/setup/draft           -> SetupModel
+POST   /projects/{id}/setup/save            body { note?: string; based_on: string } -> Project   // 409 on issues, or when based_on is not the newest
+GET    /projects/{id}/setup/versions        -> SetupVersion[]
+GET    /projects/{id}/setup/versions/{v}/diff?against={v0} -> Change[]
+POST   /projects/{id}/setup/draft/from/{v}  -> SetupModel       // "Start from this one"
+
+type SetupModel = {
+  project: { id: string; label: string; unit: string };
+  based_on: SetupVersion; next_label: string; has_draft: boolean; parse_ok: boolean;
+  groups: { id: "roles" | "machines" | "helpers"; label: string; can_add: Kind[];
+            items: { id: string; label: string; kind: Kind; used_by: string;   // "Does 3 steps"
+                     source?: string;                                           // table that sets it; fields are then locked
+                     fields: Field[] }[] }[];
+  steps: { id: string; label: string; who: string; who_kind: Kind; who_was?: string;
+           can_use: { id: string; label: string; kind: Kind; warn?: string }[]; locked?: string;
+           with?: string; batch?: number;
+           touch: [number, number, number]; wait_days: number; fpy: number;
+           problems?: Record<string, string> }[];
+  settings: Field[];                       // test runs, seed, look-ahead, cost of a mistake
+  tables: { path: string; table: string; feeds: "setup" | "state"; facts: string }[];
+  diff: Change[]; issues: Issue[];
+  files: { path: string; text: string;
+           marks: { line: number; sign: "+" | "-" | "!"; text?: string }[] }[];   // "-" rows carry the old text
+};
+type Field = { path: string; label: string;
+               value: number | string | [number, number, number];
+               unit: "people" | "count" | "hours" | "minutes" | "seconds" | "days" | "dollars" | "share" | "choice" | string;
+               was?: unknown; guess?: boolean; locked?: boolean; problem?: string;
+               min?: number; max?: number; choices?: { id: string; label: string }[] };
+type Change = { path: string; group: string; words: string;       // "People: 2 → 3"
+                file: string; line: number; problem?: boolean };
+type Issue  = { level: "problem" | "warning"; group: string; file: string; line: number;
+                path: string; words: string; fix: string };
+type SetupVersion = { version: string; label: string; saved_at: string; note: string;
+                      runs: number; current?: boolean };
+```
+
+Needs from Python: field labels and units per resource kind in one table (the same source as
+`process-defaults.yaml` docs, so no label lives in the web app); `Change.words` built in Python;
+a YAML writer that keeps comments and key order (ruamel or a line patcher); line numbers for
+every path; machine fields `count`, `cost_per_hour`, `setup_minutes`, `mtbf_hours`,
+`repair_hours`, `planned_stop_hours_week` on the `machine` kind (T-298). Every job and result
+must carry `config_version`, and the store must keep each saved version so old runs can still
+be opened and re-exported.
+
+### B.7 Clients and the portfolio (D-192)
+
+`ProjectRow` gains `client: {id: string; label: string}` (from the canvas `client`).
+
+```ts
+GET  /clients                    -> { id: string; label: string; projects: number }[]
+GET  /clients/{id}/portfolio     -> Portfolio        // DATA-CONTRACT.md section 3, plus the fields below
+POST /clients/{id}/refresh       body { only?: "stale" | "missing" | "all" } -> { group: string; jobs: RunRow[] }
+GET  /clients/{id}/portfolio/export -> offline HTML
+```
+
+Added to `portfolio.json` when it is served by the workspace (all optional, so the CLI file is
+unchanged):
+
+| Field | Type | Meaning |
+|---|---|---|
+| `client` | `{id, label, projects, ran, failed, stale, missing, made_from: string}` | Header chips and the first method line |
+| `processes[].project` | string | Project id, for the link |
+| `processes[].run_id`, `.run_at`, `.setup_label` | string \| null | The Improve run the row came from |
+| `processes[].stale` | string \| null | Plain reason when the setup changed after that run |
+| `processes[].status` | adds `"not_run"` | No Improve run yet |
+| `changes[].run_id`, `.stale` | string, boolean | For `Open the run` and the note |
+| `refresh` | `null \| {done: number; of: number}` | While a refresh group is running |
+
+`cautions[]` gains an `out_of_date` caution, first in the order when `client.stale > 0`.
+Roles are matched across projects by name, as in the CLI portfolio.
+
 ## C. Open questions for Python
 
 1. Can the store keep each state load by `as_of` (D-184)? If not, say so and the Start-from
@@ -309,3 +397,6 @@ runs. The page picks the view from `result.request` through the view registry (T
 3. `key_numbers`: which ten are "key" per process? The design assumes people and rate per
    in-house role, right-first-time for steps with rework, error rate per helper, and the touch
    and wait of the three most costly steps.
+4. Can the YAML writer keep comments and key order when the form changes one value? If not,
+   the file view shows a rewritten file and the line-by-line marks get noisy.
+5. Is the canvas `client` field always set? Projects without it go in a group named "No client".

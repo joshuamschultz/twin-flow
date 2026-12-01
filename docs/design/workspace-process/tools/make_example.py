@@ -300,10 +300,123 @@ WORKSPACE = {
     },
 }
 
+SETUP = {
+    "project": {"id": "acme-spring-routing", "label": "Acme · Spring production", "unit": "work order"},
+    "based_on": {"version": "c3", "label": "Setup 3", "saved_at": "2026-11-30T15:40:00", "note": "Second coiler added"},
+    "next_label": "Setup 4",
+    "groups": [
+        {"id": "roles", "label": "Your people", "items": [
+            {"id": "setter", "label": "Coiler setters", "kind": "staff", "used_by": "3 steps", "fields": [
+                {"path": "lanes[setter].people", "label": "People", "value": 3, "was": 2, "unit": "people"},
+                {"path": "lanes[setter].hours_per_week", "label": "Hours a week, each", "value": 40, "unit": "hours"},
+                {"path": "lanes[setter].available", "label": "Share of the week on this work", "value": "100%", "unit": "share"},
+                {"path": "lanes[setter].rate", "label": "Cost per hour", "value": "$34", "unit": "dollars", "guess": True}]},
+            {"id": "furnace_operator", "label": "Furnace operator", "kind": "staff", "used_by": "2 steps", "fields": [
+                {"path": "lanes[furnace_operator].people", "label": "People", "value": 1, "unit": "people"},
+                {"path": "lanes[furnace_operator].hours_per_week", "label": "Hours a week, each", "value": 40, "unit": "hours"},
+                {"path": "lanes[furnace_operator].available", "label": "Share of the week on this work", "value": "120%", "was": "60%", "unit": "share",
+                 "problem": "The share of the week must be between 0% and 100%."},
+                {"path": "lanes[furnace_operator].rate", "label": "Cost per hour", "value": "$29", "unit": "dollars"}]},
+            {"id": "order_desk", "label": "Order desk", "kind": "staff", "used_by": "2 steps", "source": "data/labor.csv",
+             "fields": [
+                {"path": "lanes[order_desk].people", "label": "People", "value": 1, "unit": "people", "locked": True},
+                {"path": "lanes[order_desk].hours_per_week", "label": "Hours a week, each", "value": 40, "unit": "hours", "locked": True},
+                {"path": "lanes[order_desk].available", "label": "Share of the week on this work", "value": "30%", "unit": "share", "locked": True},
+                {"path": "lanes[order_desk].rate", "label": "Cost per hour", "value": "$27", "unit": "dollars", "locked": True}]},
+        ]},
+        {"id": "machines", "label": "Machines", "items": [
+            {"id": "coiler", "label": "Coilers", "kind": "machine", "used_by": "2 steps", "fields": [
+                {"path": "resources[coiler].count", "label": "Machines", "value": 2, "unit": "count"},
+                {"path": "resources[coiler].cost_per_hour", "label": "Cost per running hour", "value": "$18", "unit": "dollars", "guess": True},
+                {"path": "resources[coiler].setup_minutes", "label": "Minutes to change over", "value": [25, 40, 75], "unit": "minutes"},
+                {"path": "resources[coiler].mtbf_hours", "label": "Breaks down about every", "value": 90, "was": 120, "unit": "running hours"},
+                {"path": "resources[coiler].repair_hours", "label": "Hours to fix a breakdown", "value": [1, 2, 6], "unit": "hours"},
+                {"path": "resources[coiler].planned_stop_hours_week", "label": "Planned stops", "value": 2, "unit": "hours a week"}]},
+        ]},
+        {"id": "helpers", "label": "Helpers", "items": [
+            {"id": "order_agent", "label": "Order agent", "kind": "agent", "used_by": "1 step", "fields": [
+                {"path": "resources[order_agent].cost_per_run", "label": "Cost per run", "value": "$0.25", "unit": "dollars", "guess": True},
+                {"path": "resources[order_agent].platform_month", "label": "Monthly fee", "value": "$200", "unit": "dollars"},
+                {"path": "resources[order_agent].run_minutes", "label": "Minutes per run", "value": [0.5, 2, 6], "unit": "minutes"},
+                {"path": "resources[order_agent].error_rate", "label": "Wrong answers", "value": "6%", "unit": "share", "guess": True},
+                {"path": "resources[order_agent].exception_rate", "label": "Sent to a person instead", "value": "12%", "unit": "share", "guess": True},
+                {"path": "resources[order_agent].review", "label": "Checking", "value": "A person approves each one", "unit": "choice",
+                 "choices": ["Nobody checks", "A person approves each one", "A person checks a sample"]},
+                {"path": "resources[order_agent].review_lane", "label": "Who checks", "value": "Order desk", "unit": "choice"},
+                {"path": "resources[order_agent].review_hours", "label": "Minutes to check one", "value": [2, 4, 8], "unit": "minutes"},
+                {"path": "resources[order_agent].catch_rate", "label": "Mistakes the check catches", "value": "85%", "unit": "share", "guess": True}]},
+            {"id": "heat_treat_shop", "label": "Heat treat shop", "kind": "outsourced", "used_by": "0 steps", "fields": [
+                {"path": "resources[heat_treat_shop].price_per_job", "label": "Price per work order", "value": "$42", "unit": "dollars"},
+                {"path": "resources[heat_treat_shop].turnaround", "label": "Days to get it back", "value": [1, 2, 5], "unit": "days"},
+                {"path": "resources[heat_treat_shop].error_rate", "label": "Mistakes", "value": "3%", "unit": "share", "guess": True},
+                {"path": "resources[heat_treat_shop].handoff_hours", "label": "Hours to hand off and check", "value": 0.25, "unit": "hours"},
+                {"path": "resources[heat_treat_shop].handoff_lane", "label": "Who hands it off", "value": "Furnace operator", "unit": "choice"}]},
+        ]},
+    ],
+    "steps": [
+        {"id": "enter", "label": "Enter the work order", "who": "Order agent", "who_kind": "agent", "who_was": "Order desk",
+         "touch": [8, 12, 20], "wait_days": 0.2, "fpy": "96%"},
+        {"id": "schedule", "label": "Schedule the coiler", "who": "Order desk", "who_kind": "staff", "touch": [5, 10, 20], "wait_days": 0.5, "fpy": "98%"},
+        {"id": "setup", "label": "Set up the coiler", "who": "Coiler setters", "who_kind": "staff", "with": "Coilers", "touch": [25, 40, 75], "wait_days": 0, "fpy": "95%"},
+        {"id": "coil", "label": "Coil the springs", "who": "Coilers", "who_kind": "machine", "with": "Coiler setters", "touch": [30, 45, 70], "wait_days": 0, "fpy": "97%", "batch": 500},
+        {"id": "heat", "label": "Heat treat", "who": "Furnace operator", "who_kind": "staff", "touch": [20, 30, 45], "wait_days": 0.5, "fpy": "99%"},
+    ],
+    "steps_total": 9,
+    "tables": [
+        {"path": "data/labor.csv", "table": "labor", "feeds": "setup", "facts": "6 rows. Sets the numbers for Order desk and Inspector."},
+        {"path": "data/open-jobs.xlsx", "table": "open_jobs", "feeds": "state", "facts": "40 rows. Numbers from Nov 30."},
+        {"path": "data/calendar-exceptions.csv", "table": "calendar_exceptions", "feeds": "state", "facts": "2 rows."},
+    ],
+    "diff": [
+        {"path": "lanes[setter].people", "group": "Coiler setters", "words": "People: 2 → 3", "file": "twin.yaml", "line": 6},
+        {"path": "resources[coiler].mtbf_hours", "group": "Coilers", "words": "Breaks down about every: 120 → 90 running hours", "file": "twin.yaml", "line": 12},
+        {"path": "assign.enter", "group": "Enter the work order", "words": "Done by: Order desk → Order agent (AI agent)", "file": "twin.yaml", "line": 17},
+        {"path": "lanes[furnace_operator].available", "group": "Furnace operator", "words": "Share of the week on this work: 60% → 120%", "file": "twin.yaml", "line": 7, "problem": True},
+    ],
+    "issues": [
+        {"level": "problem", "file": "twin.yaml", "line": 7, "path": "resources.furnace_operator.available", "group": "Furnace operator",
+         "words": "The share of the week must be between 0% and 100%.", "fix": "You typed 120%. Did you mean 100%?"},
+        {"level": "warning", "file": "twin.yaml", "line": 17, "path": "assign.enter", "group": "Enter the work order",
+         "words": "The Order agent's numbers are guesses.", "fix": "You can save. Check its wrong answers and cost when you have real runs."},
+    ],
+    "versions": [
+        {"version": "c3", "label": "Setup 3", "saved_at": "2026-11-30T15:40:00", "note": "Second coiler added", "runs": 5, "current": True},
+        {"version": "c2", "label": "Setup 2", "saved_at": "2026-11-18T10:05:00", "note": "Real pay rates from payroll", "runs": 3},
+        {"version": "c1", "label": "Setup 1", "saved_at": "2026-11-12T09:30:00", "note": "First import", "runs": 2},
+    ],
+    "yaml": {"file": "twin.yaml", "lines": [
+        [" ", "canvas: process.json"], [" ", "seed: 7"], [" ", "replications: 30"], [" ", ""], [" ", "resources:"],
+        ["-", "  setter:           {kind: staff, rate: 34, people: 2, hours_per_week: 40, available: 1.0, assumed: true}"],
+        ["+", "  setter:           {kind: staff, rate: 34, people: 3, hours_per_week: 40, available: 1.0, assumed: true}"],
+        ["-", "  furnace_operator: {kind: staff, rate: 29, people: 1, hours_per_week: 40, available: 0.6}"],
+        ["!", "  furnace_operator: {kind: staff, rate: 29, people: 1, hours_per_week: 40, available: 1.2}"],
+        [" ", "  coiler:"], [" ", "    kind: machine"], [" ", "    count: 2"], [" ", "    cost_per_hour: 18"],
+        ["-", "    mtbf_hours: 120"], ["+", "    mtbf_hours: 90"], [" ", "    repair_hours: [1, 2, 6]"], [" ", "    setup_minutes: [25, 40, 75]"],
+        [" ", "  order_agent:      {kind: agent, cost_per_run: 0.25, platform_month: 200, error_rate: 0.06, ...}"],
+        [" ", ""], ["-", "assign: {}"], ["+", "assign: {enter: order_agent}"]]},
+}
+
+CLIENT = {
+    "id": "acme", "label": "Acme", "projects": 7, "ran": 6, "failed": 1, "stale": 2,
+    "made_from": "The newest Improve run of each process.",
+    "processes": {
+        "order-entry": {"project": "acme-order-entry", "run_id": "r-0098", "run_at": "2026-11-28", "setup": "Setup 2", "stale": None},
+        "spring-production": {"project": "acme-spring-routing", "run_id": "r-0101", "run_at": "2026-11-29", "setup": "Setup 2",
+                              "stale": "The setup changed on Nov 30. This run used Setup 2."},
+        "invoicing": {"project": "acme-invoicing", "run_id": "r-0090", "run_at": "2026-11-25", "setup": "Setup 1", "stale": "The setup changed on Nov 29. This run used Setup 1."},
+        "quote-to-cash": {"project": "acme-quote-to-cash", "run_id": "r-0095", "run_at": "2026-11-26", "setup": "Setup 1", "stale": None},
+        "payroll": {"project": "acme-payroll", "run_id": "r-0088", "run_at": "2026-11-24", "setup": "Setup 1", "stale": None},
+        "blanket-orders": {"project": "acme-blanket-orders", "run_id": "r-0116", "run_at": "2026-12-01", "setup": "Setup 3", "stale": None},
+        "changeover": {"project": "acme-changeover", "run_id": None, "run_at": None, "setup": "Setup 1", "stale": None},
+    },
+}
+
 
 def main() -> None:
     (HERE / "example.forecast.json").write_text(json.dumps(FORECAST, indent=2) + "\n")
-    (HERE / "example.workspace.json").write_text(json.dumps(WORKSPACE, indent=2) + "\n")
+    WORKSPACE["setup"] = SETUP
+    WORKSPACE["client"] = CLIENT
+    (HERE / "example.workspace.json").write_text(json.dumps(WORKSPACE, indent=2, ensure_ascii=False) + "\n")
     print("wrote example.forecast.json, example.workspace.json")
 
 
