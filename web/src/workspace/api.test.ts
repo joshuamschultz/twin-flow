@@ -235,7 +235,10 @@ describe("the service's words, normalized to API-NEEDS B", () => {
     serve(job({ status: "canceled" }));
     expect((await runsApi.get("j1")).status).toBe("cancelled");
     expect((await runsApi.cancel("j1")).status).toBe("cancelled");
-    serve({ ...ws.compare, runs: [{ ...ws.compare.runs[0], status: "completed" }] });
+    serve({
+      ...ws.compare,
+      runs: [{ ...ws.compare.runs[0], status: "completed" }],
+    });
     expect((await compare({ ids: ["a", "b"] })).runs[0].status).toBe("done");
   });
 
