@@ -1,6 +1,7 @@
 // W1: the TWIN nav group and its routes (DESIGN.md workspace-process section 3).
 import { expect, test } from "@playwright/test";
-import { mockWorkspace } from "./mockApi";
+import { exampleProject, mockWorkspace, servedPortfolio } from "./mockApi";
+import { mockSetup, SPRING, springProject } from "./mockSetup";
 
 const WEB = process.env.TWINFLOW_WEB ?? "http://127.0.0.1:5173";
 
@@ -11,12 +12,22 @@ const ROUTES: [string, string, string][] = [
   ["?page=history", "Run history", "Run history"],
   ["?page=compare&ids=r-0112,r-0113&base=r-0112", "Compare", "Compare"],
   ["?page=run-result&id=r-0116", "One run", "Run history"],
-  ["?page=setup&project=acme-blanket-orders", "Setup editor", "Projects"],
+  [`?page=setup&project=${SPRING}`, "Setup editor", "Projects"],
   ["?page=client&id=acme", "Client portfolio", "Projects"],
 ];
 
 test.beforeEach(async ({ page }) => {
-  await mockWorkspace(page);
+  const setup = mockSetup();
+  await mockWorkspace(page, {
+    projects: [exampleProject(), springProject()],
+    extra: async (route, method, path) => {
+      if (method === "GET" && path === "/clients/acme/portfolio") {
+        await route.fulfill({ json: servedPortfolio() });
+        return true;
+      }
+      return setup.handle(route, method, path);
+    },
+  });
 });
 
 for (const [url, region, nav] of ROUTES)

@@ -2,42 +2,12 @@
 // date again, the totals refresh when the runs are done. Opening never starts a run.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Route } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { mockWorkspace, readExample } from "./mockApi";
+import { mockWorkspace, servedPortfolio as served } from "./mockApi";
 
 const WEB = process.env.TWINFLOW_WEB ?? "http://127.0.0.1:5173";
 const SHOTS = "test-results/workspace-process";
 // The fixtures are loose JSON on purpose.
 type Json = { [key: string]: any };
-
-const REPORT = fileURLToPath(
-  new URL("../../../../docs/design/process-report/", import.meta.url),
-);
-
-/** The served portfolio: the CLI file plus the client block on each row (API-NEEDS B.7). */
-function served(): Json {
-  const m: Json = JSON.parse(
-    readFileSync(`${REPORT}example.portfolio.json`, "utf8"),
-  );
-  const { processes: rows, ...client } = readExample("workspace").client;
-  m.client = { ...client, missing: 0 };
-  m.refresh = null;
-  m.processes = m.processes.map((p: Json) => ({
-    ...p,
-    project: rows[p.id].project,
-    run_id: rows[p.id].run_id,
-    run_at: rows[p.id].run_at,
-    setup_label: rows[p.id].setup,
-    stale: rows[p.id].stale,
-  }));
-  m.changes = m.changes.map((c: Json) => ({
-    ...c,
-    run_id: rows[c.process].run_id,
-    stale: Boolean(rows[c.process].stale),
-  }));
-  return m;
-}
 
 /** The same client after the two out-of-date processes ran again. */
 function refreshed(): Json {
