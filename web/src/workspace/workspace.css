@@ -2238,11 +2238,63 @@
 .ws-content .tf-scroll {
   position: relative;
 }
-/* The shell drops link underlines; links in the views' text keep them (axe). */
-.ws-shell .ws-run .tf-root a:not([class]):not(nav a),
-.ws-shell .ws-client .tf-root a:not([class]):not(nav a) {
+/* The shell drops link underlines; links inside the views' text keep them (axe). */
+.ws-shell
+  :is(.ws-run, .ws-client)
+  .tf-root
+  :is(p, li, small, span, .tfp-why, .tfp-where)
+  > a:not([class]) {
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+/* Client page hero: "The three changes" sits under the figures as three columns
+   at the workspace's content widths (DESIGN.md workspace-process 4.7). */
+@container content (max-width: 1100px) {
+  .ws-client .tf-root .tfp-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .ws-client .tfp-side {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ws-client .tfp-side h3 {
+    grid-column: 1 / -1;
+  }
+  .ws-client .tfp-side-row + .tfp-side-row {
+    border-left: 1px solid var(--tf-hero-line);
+  }
+}
+@container content (max-width: 760px) {
+  .ws-client .tfp-side {
+    display: block;
+  }
+  .ws-client .tfp-side-row + .tfp-side-row {
+    border-left: 0;
+  }
+}
+/* Client page: "Run again" and "Fix it" sit under the row's value, as in the mock. */
+.ws-client .tfp-pr-row {
+  grid-template-columns: 200px minmax(0, 1fr) minmax(84px, max-content);
+}
+.ws-client .tfp-val .tf-btn.tfp-pf-act {
+  display: block;
+  margin: 6px 0 0 auto;
+}
+@container content (max-width: 900px) {
+  .ws-client .tfp-pr-row {
+    grid-template-columns: 140px minmax(0, 1fr) minmax(76px, max-content);
+  }
+}
+.ws-client-running {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--ba-body-2);
+}
+.ws-client-running .ws-run-bar {
+  width: 140px;
 }
 /* ---------- END one run + client portfolio ---------- */
 

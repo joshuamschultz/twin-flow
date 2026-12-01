@@ -141,6 +141,7 @@ test("a forecast run draws the run header and the forecast view", async ({
   ).toHaveAttribute("href", "?page=new-run&project=acme-blanket-orders");
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(300); // let colour transitions settle
     await page.screenshot({
       path: `${SHOTS}/run-forecast-1280-${scheme}.png`,
       fullPage: true,
@@ -154,6 +155,7 @@ test("a forecast run draws the run header and the forecast view", async ({
   ).toBe(true);
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
+    await page.waitForTimeout(300); // let colour transitions settle
     await page.screenshot({
       path: `${SHOTS}/run-forecast-820-${scheme}.png`,
       fullPage: true,
