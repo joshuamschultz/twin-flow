@@ -42,7 +42,8 @@ from twinflow.process.canvas import Canvas, Range
 from twinflow.process.overlay import AGENTS_SCENARIO, TODAY, Overlay
 from twinflow.process.records import BUCKETS, ScenarioRun
 from twinflow.process.resources import Resource
-from twinflow.process.sweeps import BUSY_LIMIT, BreakEvenRow, ScenarioSweep
+from twinflow.process.settings import AnalysisSettings
+from twinflow.process.sweeps import BreakEvenRow, ScenarioSweep
 
 SCHEMA_VERSION = 1
 SCHEMA_DIR = Path(__file__).parent / "schema"
@@ -128,12 +129,21 @@ class Context:
     overlay: Overlay
     unit: str
     units: str
+    settings: AnalysisSettings
 
     @classmethod
     def of(cls, run: ScenarioRun) -> Context:
         unit = run.base.process.unit or "job"
         units = str(run.base.process.extra.get("units") or _plural(unit))
-        return cls(run.base, run.overlay, unit, units)
+        return cls(run.base, run.overlay, unit, units, run.settings)
+
+    @property
+    def slower_words(self) -> str:
+        return f"{self.settings.slower_limit * 100:g}%"
+
+    @property
+    def busy_words(self) -> str:
+        return f"{self.settings.busy_limit * 100:g}%"
 
     def step_label(self, step_id: str) -> str:
         step = next((s for s in self.canvas.steps if s.id == step_id), None)
@@ -490,14 +500,14 @@ def _steps_takeaway(sc: dict[str, Any], ctx: Context) -> dict[str, str]:
     )
 
 
-def _who_takeaway(sc: dict[str, Any], t: dict[str, Any]) -> dict[str, str]:
+def _who_takeaway(sc: dict[str, Any], t: dict[str, Any], ctx: Context) -> dict[str, str]:
     limited = [r for r in sc["resources"] if r["busy"] is not None]
     busiest = max(limited, key=lambda r: r["busy"]) if limited else None
-    near = busiest is not None and busiest["busy"] >= 0.7
+    near = busiest is not None and busiest["busy"] >= ctx.settings.near_full
     line = (
-        f"{busiest['label']} is near the 90% line."
+        f"{busiest['label']} is near the {ctx.busy_words} line."
         if near and busiest
-        else "Nobody is near the 90% line."
+        else f"Nobody is near the {ctx.busy_words} line."
     )
     if sc is t:
         if busiest is None:
@@ -605,9 +615,9 @@ def _volume_takeaway(
 
 def _verdict(pick: Pick, by_id: Mapping[str, dict[str, Any]], ctx: Context) -> dict[str, Any]:
     rule = (
-        "We pick the change with the most money a month. It must not be more than 10% slower than "
-        f"today on a slow {ctx.unit}. It must not let more than 1 extra wrong {ctx.unit} in 100 "
-        "get through."
+        "We pick the change with the most money a month. It must not be more than "
+        f"{ctx.slower_words} slower than today on a slow {ctx.unit}. It must not let more than "
+        f"{ctx.settings.escape_limit:g} extra wrong {ctx.unit} in 100 get through."
     )
     not_picked = [
         {"scenario": n.scenario, "label": n.label, "reason": n.reason} for n in pick.not_picked
@@ -632,7 +642,7 @@ def _verdict(pick: Pick, by_id: Mapping[str, dict[str, Any]], ctx: Context) -> d
             "sentence": f"{verb} {_soft(sc['label'])}: {cost_words}, {day_words}, {pay}.",
             "why": (
                 "It is the change that adds the most money each month without making slow "
-                f"{ctx.units} more than 10% slower or letting more mistakes through."
+                f"{ctx.units} more than {ctx.slower_words} slower or letting more mistakes through."
                 + (
                     ""
                     if pick.kind == "switch"
@@ -817,7 +827,7 @@ def _sweep_json(sweeps: Sequence[ScenarioSweep]) -> dict[str, Any] | None:
         return None
     return {
         "xs": [p.x for p in sweeps[0].points],
-        "busy_limit": BUSY_LIMIT,
+        "busy_limit": sweeps[0].busy_limit,
         "scenarios": [
             {
                 "scenario": sw.scenario,
@@ -928,7 +938,7 @@ def _cautions(
                 }
             )
     a = doc["assumptions"]
-    if a["total"] and a["assumed"] / a["total"] > 0.5:
+    if a["total"] and a["assumed"] / a["total"] > ctx.settings.mostly_guesses:
         out.append(
             {
                 "id": "guesses",
@@ -939,7 +949,7 @@ def _cautions(
                 "section": "details",
             }
         )
-    return out[:3]
+    return out[: ctx.settings.cautions_max]
 
 
 def _page_takeaways(doc: Mapping[str, Any], pick: Pick) -> dict[str, dict[str, str]]:
@@ -990,7 +1000,7 @@ def _summary_lines(doc: Mapping[str, Any], ctx: Context) -> list[str]:
     lines += [c["body"] for c in doc["cautions"]]
     lines.append(f"{doc['takeaways']['options']['lead']} {doc['takeaways']['options']['body']}")
     lines += doc["about"]["method"]
-    return lines[:10]
+    return lines[: ctx.settings.summary_max]
 
 
 def build_results(
@@ -1104,7 +1114,7 @@ def build_results(
         tks = {
             "money": _money_takeaway(sc, t_sc, ctx),
             "steps": _steps_takeaway(sc, ctx),
-            "who": _who_takeaway(sc, t_sc),
+            "who": _who_takeaway(sc, t_sc, ctx),
             **_errors_takeaways(sc, be_json, ctx),
         }
         sw = next(
@@ -1409,8 +1419,10 @@ def build_portfolio(
     kinds: Mapping[str, str] | None = None,
     hrefs: Mapping[str, str] | None = None,
     made_at: str | None = None,
+    settings: AnalysisSettings | None = None,
 ) -> dict[str, Any]:
     """The `portfolio.json` model: every process of one client rolled up (REQ-255)."""
+    s = settings or AnalysisSettings.default()
     kinds = kinds or {}
     hrefs = hrefs or {}
     rows = [
@@ -1455,10 +1467,10 @@ def build_portfolio(
             if p["best"] and p["best"]["gain_per_month"] > 0
         ),
         key=lambda c: -c["gain_per_month"],
-    )[:10]
+    )[: s.changes_max]
     for i, c in enumerate(changes):
         c["rank"] = i + 1
-    top = changes[:3]
+    top = changes[: s.top_n]
     cost_month = sum(p["cost_per_month"] for p in good)
     gain_top = sum(c["gain_per_month"] for c in top)
     n_word = NUMBER_WORDS.get(len(top), str(len(top)))
@@ -1483,7 +1495,7 @@ def build_portfolio(
             }
         )
     tight = max(roles, key=lambda r: r["busy"]) if roles else None
-    if tight and tight["busy"] >= 0.8:
+    if tight and tight["busy"] >= s.almost_full:
         cautions.append(
             {
                 "id": "busy",
@@ -1498,7 +1510,7 @@ def build_portfolio(
         d
         for d in results
         if d["assumptions"]["total"]
-        and d["assumptions"]["assumed"] / d["assumptions"]["total"] > 0.5
+        and d["assumptions"]["assumed"] / d["assumptions"]["total"] > s.mostly_guesses
     ]
     if guessy:
         cautions.append(
@@ -1542,7 +1554,7 @@ def build_portfolio(
             )
             if tight and tight["by_process"]
             else "No process gave hours to a role.",
-            "warn" if tight and tight["busy"] >= 0.8 else "info",
+            "warn" if tight and tight["busy"] >= s.almost_full else "info",
         ),
     }
     runs = max((d["about"]["runs"] for d in results), default=0)
@@ -1576,7 +1588,7 @@ def build_portfolio(
         "processes": rows,
         "roles": roles,
         "changes": changes,
-        "cautions": cautions[:3],
+        "cautions": cautions[: s.cautions_max],
         "takeaways": takeaways,
         "agent_summary": [sentence]
         + [

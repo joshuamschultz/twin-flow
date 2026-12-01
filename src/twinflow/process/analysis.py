@@ -33,6 +33,7 @@ from twinflow.process.records import (
     ScenarioRun,
     counted_jobs,
 )
+from twinflow.process.settings import AnalysisSettings
 
 KIND_LABELS = {
     "staff": "Staff",
@@ -52,12 +53,14 @@ class Stat:
     high: float
 
 
-def t_stat(values: Sequence[float]) -> Stat:
-    """Mean and the 95% t-range on the mean."""
+def t_stat(values: Sequence[float], confidence: float | None = None) -> Stat:
+    """Mean and the t-range on the mean (`confidence` from settings, two-sided)."""
+    level = AnalysisSettings.default().confidence if confidence is None else confidence
     m = mean(values)
     if len(values) < 2:
         return Stat(m, m, m)
-    half = float(sps.t.ppf(0.975, len(values) - 1)) * stdev(values) / len(values) ** 0.5
+    quantile = float(sps.t.ppf(1 - (1 - level) / 2, len(values) - 1))
+    half = quantile * stdev(values) / len(values) ** 0.5
     return Stat(m, m - half, m + half)
 
 
@@ -434,7 +437,8 @@ def analyze(run: ScenarioRun) -> ScenarioStats:
     reps = _rep_numbers(run, counted, pricing)
     steps = _step_rows(run, counted, reps)
     leads = [x for r in reps.values() for x in r.leads]
-    cost = t_stat([r.cost_per_job for r in reps.values()])
+    level = run.settings.confidence
+    cost = t_stat([r.cost_per_job for r in reps.values()], level)
     jobs_per_month = mean(r.jobs_per_month for r in reps.values())
     contribution = contribution_per_job(run)
     margin_job = contribution - cost.mean if contribution is not None else None
@@ -449,7 +453,7 @@ def analyze(run: ScenarioRun) -> ScenarioStats:
         touch_hours_per_job=sum(s.touch_hours for s in steps),
         margin_per_job=margin_job,
         margin_per_month=(margin_job if margin_job is not None else -cost.mean) * jobs_per_month,
-        escaped_per_100=t_stat([r.escaped_per_100 for r in reps.values()]),
+        escaped_per_100=t_stat([r.escaped_per_100 for r in reps.values()], level),
     )
     return ScenarioStats(
         run=run,
@@ -463,8 +467,6 @@ def analyze(run: ScenarioRun) -> ScenarioStats:
 
 # --- against today (T-283) -----------------------------------------------------------------------
 
-SLOWER_LIMIT = 0.10  # D-169: lead P90 at most 10% worse than today
-ESCAPE_LIMIT = 1.0  # D-169: at most 1 more escaped error in 100 jobs
 SURE_LEVELS = ("very_likely_better", "maybe_better", "maybe_worse", "very_likely_worse")
 
 
@@ -504,11 +506,12 @@ def paired_delta(option: ScenarioStats, today: ScenarioStats) -> Delta:
         return [getattr(option.per_rep[r], get) - getattr(today.per_rep[r], get) for r in reps]
 
     gaps = diff("cost_per_job")
+    level = today.run.settings.confidence
     return Delta(
-        cost_per_job=t_stat(gaps),
-        lead_p50=t_stat(diff("lead_p50")),
-        lead_p90=t_stat(diff("lead_p90")),
-        escaped_per_100=t_stat(diff("escaped_per_100")),
+        cost_per_job=t_stat(gaps, level),
+        lead_p50=t_stat(diff("lead_p50"), level),
+        lead_p90=t_stat(diff("lead_p90"), level),
+        escaped_per_100=t_stat(diff("escaped_per_100"), level),
         margin_per_month=option.summary.margin_per_month - today.summary.margin_per_month,
         gaps=tuple(gaps),
         wins=sum(1 for g in gaps if g < 0),
@@ -523,11 +526,14 @@ class Check:
 
 
 def qualifies(delta: Delta, today: ScenarioStats, *, unit: str) -> Check:
-    """The D-169 checks in plain sentences, worst first."""
+    """The D-169 checks in plain sentences, worst first. Limits come from today's settings."""
+    s = today.run.settings
     reasons: list[str] = []
-    if delta.lead_p90.mean > SLOWER_LIMIT * today.summary.lead_p90:
-        reasons.append(f"It is more than 10% slower than today on a slow {unit}.")
-    if delta.escaped_per_100.mean > ESCAPE_LIMIT:
+    if delta.lead_p90.mean > s.slower_limit * today.summary.lead_p90:
+        reasons.append(
+            f"It is more than {s.slower_limit * 100:g}% slower than today on a slow {unit}."
+        )
+    if delta.escaped_per_100.mean > s.escape_limit:
         more = max(1, round(delta.escaped_per_100.mean))
         reasons.append(f"About {more} more wrong {unit}s in 100 get through.")
     if delta.margin_per_month <= 0:
@@ -595,8 +601,9 @@ class Pick:
 
 
 def choose(today: ScenarioStats | None, options: Sequence[Option], *, unit: str) -> Pick:
-    """D-169: the option with the most money a month whose slow jobs are at most 10% slower
-    than today and that lets at most 1 more mistake in 100 through."""
+    """D-169: the option with the most money a month whose slow jobs are at most
+    `slower_limit` slower than today and that lets at most `escape_limit` more mistakes in
+    100 through (both from settings)."""
     if today is None:
         return Pick("incomplete", None, {}, ())
     checks = {o.id: qualifies(o.delta, today, unit=unit) for o in options}

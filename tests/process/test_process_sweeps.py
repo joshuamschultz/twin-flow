@@ -14,14 +14,16 @@ from process_records_fixture import op, run
 
 from twinflow.process.analysis import analyze
 from twinflow.process.records import ScenarioRun
+from twinflow.process.settings import AnalysisSettings
 from twinflow.process.sweeps import (
-    VOLUME_XS,
     break_evens,
     error_rate_now,
     find_break_even,
     helper_steps,
     volume_sweep,
 )
+
+VOLUME_XS = AnalysisSettings.default().volume_xs
 
 
 def rework_runner(per_error_hours: float = 2.0, calls: list[Any] | None = None):  # type: ignore[no-untyped-def]

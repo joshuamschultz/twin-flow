@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from twinflow.process.canvas import Canvas
 from twinflow.process.overlay import Overlay, Scenario
 from twinflow.process.resources import Resource
+from twinflow.process.settings import AnalysisSettings
 
 PARTS = ("main", "handoff", "review", "exception", "rework", "latency", "outside", "escape_fix")
 BUCKETS = ("people", "vendor", "agent", "review", "rework", "escapes", "fixed")
@@ -86,6 +87,9 @@ class JobRecord:
     won: bool
     lead_days: float | None = None  # working days; the compiler fills it from the calendar
     critical_path: tuple[str, ...] = ()  # step ids on this job's longest chain
+    due_h: float | None = None  # due time on the run clock, when the job has a due date
+    open_at_start: bool = False  # loaded from a state file, not a new arrival (REQ-264)
+    priority: int | None = None  # from the state file; lower runs first
 
     def lead(self, hours_per_day: float) -> float | None:
         if self.lead_days is not None:
@@ -104,6 +108,11 @@ class RunFacts:
     hours_per_day: float = 24.0  # clock hours in one working day on the run calendar
     incomplete: bool = False
     notes: tuple[str, ...] = ()
+    as_of: str | None = None  # state date (ISO); None when the run starts empty (D-179)
+    start_h: float = 0.0  # run clock hour of `as_of`
+    workdays: tuple[int, ...] = (0, 1, 2, 3, 4)  # weekday numbers that are working days
+    holidays: tuple[str, ...] = ()  # ISO dates that are not working days
+    whatif_id: str | None = None  # the what-if this run answers (D-179)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -120,6 +129,7 @@ class ScenarioRun:
     base_canvas: Canvas | None = None  # today's canvas; the step list comes from it
     volume_x: float = 1.0
     problem: str | None = None  # set when the scenario failed; then there are no records
+    settings: AnalysisSettings = field(default_factory=AnalysisSettings.default)
 
     @property
     def base(self) -> Canvas:

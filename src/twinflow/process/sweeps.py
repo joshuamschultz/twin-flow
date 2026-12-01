@@ -18,14 +18,12 @@ from typing import Any
 
 from twinflow.process.analysis import ScenarioStats, analyze
 from twinflow.process.records import HELPER_KINDS, ScenarioRun
+from twinflow.process.settings import AnalysisSettings
 
 RunFn = Callable[[Mapping[str, Any]], ScenarioRun]
 
-SEARCH_TOP = 0.6  # top of the error-rate search (SDD)
-SEARCH_RUNS = 8  # model runs per break-even row, the two ends included
-VOLUME_XS: tuple[float, ...] = (0.5, 0.75, 1, 1.5, 2, 3)
-BUSY_LIMIT = 0.9
-BUSY_CAP = 1.5
+# The search range, run counts, volume multiples and busy limits come from the runs'
+# `AnalysisSettings` (process-defaults.yaml, REQ-263); an argument overrides them per call.
 
 
 # --- break-even ------------------------------------------------------------------------------
@@ -41,7 +39,7 @@ class BreakEvenRow:
     break_even: float | None  # set only when status is pays_under
     status: str  # pays_under | always_pays | never_pays
     saves_per_job_now: float  # today's step cost minus this step's cost now
-    tested_up_to: float = SEARCH_TOP
+    tested_up_to: float
 
 
 def helper_steps(run: ScenarioRun) -> list[tuple[str, str, str]]:
@@ -75,29 +73,35 @@ def find_break_even(
     *,
     replications: int | None = None,
     today_step_cost: float | None = None,
-    runs: int = SEARCH_RUNS,
-    top: float = SEARCH_TOP,
+    runs: int | None = None,
+    top: float | None = None,
 ) -> BreakEvenRow:
-    """Bisect the helper's error rate on [0, top] until the step costs what it costs today."""
+    """Bisect the helper's error rate on [0, top] until the step costs what it costs today.
+    `top` and `runs` default to the run's settings (`break_even` in process-defaults.yaml)."""
     if today_step_cost is None:
         today = analyze(run_fn(_overrides("today", replications)))
         today_step_cost = _step_cost(today, step)
+    base = today_step_cost
 
-    def gap(rate: float) -> float:
+    def gap(rate: float) -> tuple[float, AnalysisSettings]:
         stats = analyze(run_fn(_overrides(scenario, replications, error_rates={resource: rate})))
-        return _step_cost(stats, step) - today_step_cost
+        return _step_cost(stats, step) - base, stats.run.settings
+
+    at_zero, settings = gap(0.0)
+    top = settings.search_top if top is None else top
+    runs = settings.search_runs if runs is None else runs
 
     def row(status: str, at: float | None) -> BreakEvenRow:
         return BreakEvenRow(scenario, step, resource, kind, 0.0, at, status, 0.0, top)
 
-    if gap(0.0) >= 0:
+    if at_zero >= 0:
         return row("never_pays", None)
-    if gap(top) < 0:
+    if gap(top)[0] < 0:
         return row("always_pays", None)
     low, high = 0.0, top
     for _ in range(max(runs - 2, 1)):
         mid = (low + high) / 2
-        if gap(mid) < 0:
+        if gap(mid)[0] < 0:
             low = mid
         else:
             high = mid
@@ -121,7 +125,7 @@ def break_evens(
     today: ScenarioStats,
     *,
     replications: int | None = None,
-    runs: int = SEARCH_RUNS,
+    runs: int | None = None,
 ) -> list[BreakEvenRow]:
     """One break-even row per helper step of a scenario (REQ-250)."""
     sid = now.run.scenario.id
@@ -164,7 +168,7 @@ class SweepPoint:
     cost_per_job: float
     lead_p50: float
     lead_p90: float
-    busy: Mapping[str, float]  # limited resource id -> busy, capped at 1.5
+    busy: Mapping[str, float]  # limited resource id -> busy, capped at settings.busy_cap
 
 
 @dataclass(frozen=True)
@@ -180,29 +184,35 @@ class ScenarioSweep:
     scenario: str
     points: tuple[SweepPoint, ...]
     breaks: tuple[SweepBreak, ...]
+    busy_limit: float
 
 
 def volume_sweep(
     run_fn: RunFn,
     scenario: str,
     *,
-    xs: Sequence[float] = VOLUME_XS,
+    xs: Sequence[float] | None = None,
     replications: int | None = None,
-    busy_limit: float = BUSY_LIMIT,
+    busy_limit: float | None = None,
 ) -> ScenarioSweep:
     """Cost per job, lead time and busy at each volume multiple; the volume where each
-    limited resource is full (REQ-251)."""
+    limited resource is full (REQ-251). `xs`, `busy_limit` and the busy cap come from the
+    run's settings unless given."""
+    first = analyze(run_fn(_overrides(scenario, replications, volume_x=1)))
+    settings = first.run.settings
+    xs = settings.volume_xs if xs is None else xs
+    limit = settings.busy_limit if busy_limit is None else busy_limit
     points: list[SweepPoint] = []
     labels: dict[str, str] = {}
     for x in xs:
-        stats = analyze(run_fn(_overrides(scenario, replications, volume_x=x)))
-        busy = {r.id: min(r.busy, BUSY_CAP) for r in stats.resources if r.busy is not None}
-        labels.update({r.id: r.label for r in stats.resources if r.busy is not None})
-        today_volume = stats.run.base.economics.jobs_per_month
+        stats = first if x == 1 else analyze(run_fn(_overrides(scenario, replications, volume_x=x)))
+        limited = [r for r in stats.resources if r.busy is not None]
+        busy = {r.id: min(float(r.busy or 0), settings.busy_cap) for r in limited}
+        labels.update({r.id: r.label for r in limited})
         points.append(
             SweepPoint(
                 x=x,
-                jobs_per_month=today_volume * x,
+                jobs_per_month=stats.run.base.economics.jobs_per_month * x,
                 cost_per_job=stats.summary.cost_per_job.mean,
                 lead_p50=stats.summary.lead_p50,
                 lead_p90=stats.summary.lead_p90,
@@ -211,8 +221,8 @@ def volume_sweep(
         )
     breaks = []
     for rid, label in labels.items():
-        hit = next((p for p in points if p.busy.get(rid, 0.0) >= busy_limit), None)
+        hit = next((p for p in points if p.busy.get(rid, 0.0) >= limit), None)
         breaks.append(
             SweepBreak(rid, label, hit.x if hit else None, hit.jobs_per_month if hit else None)
         )
-    return ScenarioSweep(scenario, tuple(points), tuple(breaks))
+    return ScenarioSweep(scenario, tuple(points), tuple(breaks), limit)

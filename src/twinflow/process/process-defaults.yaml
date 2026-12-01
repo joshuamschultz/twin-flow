@@ -1,0 +1,27 @@
+# process-defaults.yaml: every default number the process twin uses (TF-007 REQ-263, D-176).
+# A project file with the same name next to twin.yaml overrides any key. No number lives in code.
+
+analysis:
+  confidence: 0.95            # range on every mean and every paired delta (95%)
+  verdict:                    # D-169 pick rule
+    slower_limit: 0.10        # lead P90 at most 10% worse than today
+    escape_limit: 1.0         # at most 1 more escaped error in 100 jobs
+  break_even:                 # REQ-250
+    search_top: 0.6           # top of the error-rate search
+    runs: 8                   # model runs per row, the two ends included
+  sweep:                      # REQ-251
+    volume_xs: [0.5, 0.75, 1, 1.5, 2, 3]
+    busy_limit: 0.9           # at or above this a role is full
+    busy_cap: 1.5             # busy is capped here in the file
+  forecast:                   # REQ-264
+    late_chance: 0.5          # an open job goes on the late list at this chance or more
+    late_list_max: 20
+  words:                      # when sentences change tone
+    near_full: 0.7            # busy at or above this is "close to full"
+    mostly_guesses: 0.5       # share of guessed numbers that earns a caution
+    cautions_max: 3
+    summary_max: 10
+  portfolio:                  # REQ-255
+    top_n: 3
+    changes_max: 10
+    almost_full: 0.8
