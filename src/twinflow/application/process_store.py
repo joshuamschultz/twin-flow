@@ -17,7 +17,7 @@ import json
 import re
 import shutil
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -217,12 +217,25 @@ def state_facts(path: Path, unit: str = "job", units: str = "jobs") -> dict[str,
         words = data["words"]
     elif out:
         who = out[0]
-        words += (
-            f" {who.get('label') or who.get('who')} is out {who.get('from')} to {who.get('to')}."
-        )
+        span = _span(who.get("from"), who.get("to"))
+        words += f" {who.get('label') or who.get('who')} is out {span}."
     else:
         words += " Nobody out."
     return {"open_jobs": count, "out": out, "down": down, "words": words}
+
+
+def _span(start: Any, end: Any) -> str:
+    """ "2026-12-08", "2026-12-12" → "Dec 8 to 12"; across months "Dec 30 to Jan 2"."""
+    try:
+        first, last = date.fromisoformat(str(start)[:10]), date.fromisoformat(str(end)[:10])
+    except ValueError:
+        return f"{start} to {end}"
+    tail = (
+        str(last.day)
+        if (first.year, first.month) == (last.year, last.month)
+        else (f"{last:%b} {last.day}")
+    )
+    return f"{first:%b} {first.day} to {tail}"
 
 
 def _text_values(entry: dict[Any, Any]) -> dict[str, str]:

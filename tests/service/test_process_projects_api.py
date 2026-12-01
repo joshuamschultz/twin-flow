@@ -79,7 +79,7 @@ def test_every_state_upload_is_kept_by_its_as_of(client: TestClient) -> None:
     assert project["states"][0]["newest"] is True
     assert project["states"][0]["open_jobs"] == 3
     assert (
-        project["states"][0]["words"] == "3 open orders. The CFO is out 2026-12-08 to 2026-12-12."
+        project["states"][0]["words"] == "3 open orders. The CFO is out Dec 8 to 12."
     )
 
     older = client.put(f"{API}/projects/{project['id']}/files/state.yaml", content=OLDER_STATE)
