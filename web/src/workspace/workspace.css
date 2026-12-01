@@ -1559,3 +1559,509 @@
 .ws-kind.whatif {
   --k: var(--tf-f-whatif);
 }
+
+/* ---------- TWIN page parts (ported from mockups/src/ws.css) ---------- */
+.ws-content {
+  container-type: inline-size;
+  container-name: content;
+}
+.ws-tw {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.ws-tw h2,
+.ws-tw h3 {
+  font-family: var(--ba-font-display);
+  color: var(--ba-headline);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
+}
+.ws-tw p {
+  margin: 0;
+}
+.ws-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.ws-ph {
+  padding: 0 0 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.ws-ph h1 {
+  font-size: clamp(28px, 3.2vw, 40px);
+  margin: 8px 0;
+}
+.ws-ph p {
+  color: var(--ba-body-2);
+  max-width: 62ch;
+  font-size: 15px;
+}
+.ws-tw .ws-eyebrow {
+  color: var(--ba-link);
+  font: 500 11px var(--ba-font-mono);
+  letter-spacing: 0.16em;
+  margin: 0;
+}
+.ws-hint {
+  font-size: 12.5px;
+  color: var(--ba-meta);
+}
+.ws-shell .ws-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--ba-border);
+  background: var(--ba-surface);
+  border-radius: 2px;
+  padding: 7px 12px;
+  min-height: 34px;
+  font: 500 13px var(--ba-font-body);
+  cursor: pointer;
+  color: var(--ba-headline) !important;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.ws-btn:hover {
+  background: var(--ba-tint);
+}
+.ws-btn.primary {
+  background: var(--ba-accent);
+  border-color: var(--ba-accent);
+  color: var(--ba-on-accent) !important;
+}
+.ws-shell .ws-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ws-shell .ws-btn.sm {
+  min-height: 28px;
+  padding: 3px 9px;
+  font-size: 12.5px;
+}
+.ws-linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ba-link);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.ws-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: 500 12px var(--ba-font-mono);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.ws-st::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.ws-st.ok {
+  background: var(--ba-tint-strong);
+  color: var(--tf-gain);
+}
+.ws-st.risk {
+  border-color: var(--tf-loss);
+  color: var(--tf-loss-text);
+}
+.ws-st.late {
+  background: var(--tf-loss);
+  color: #3a1f04;
+}
+.ws-st.late::before {
+  background: #3a1f04;
+}
+.ws-st.run {
+  background: var(--ba-surface-2);
+  color: var(--ba-body-2);
+  border-color: var(--ba-rule);
+}
+.ws-st.none {
+  color: var(--ba-meta);
+  border: 1px dashed var(--ba-rule);
+}
+.ws-st.none::before {
+  display: none;
+}
+.ws-tag {
+  font: 500 10px var(--ba-font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 5px;
+  border-radius: 2px;
+  border: 1px solid var(--ba-rule);
+  color: var(--ba-body-2);
+  white-space: nowrap;
+}
+.ws-rowx {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ws-box {
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-border);
+  border-radius: 4px;
+  padding: 20px;
+  min-width: 0;
+}
+.ws-box h3 {
+  font-size: 17px;
+}
+.ws-sub {
+  color: var(--ba-body-2);
+  font-size: 13.5px;
+  margin: 4px 0 14px !important;
+}
+.ws-box-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: start;
+  flex-wrap: wrap;
+}
+.ws-loss {
+  color: var(--tf-loss-text);
+  font-weight: 600;
+}
+
+/* Projects */
+.ws-pj {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+.ws-pj-main {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.ws-pj-list,
+.ws-pj-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.ws-pj-list {
+  gap: 20px;
+}
+.ws-pj-item {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-border);
+  border-left: 2px solid transparent;
+  border-radius: 4px;
+  color: inherit !important;
+  text-decoration: none;
+}
+.ws-pj-item[aria-current="page"] {
+  border-left-color: var(--ba-accent);
+  background: var(--ba-tint);
+}
+.ws-pj-item b {
+  color: var(--ba-headline);
+  font-weight: 500;
+  font-size: 14px;
+}
+.ws-pj-item small {
+  color: var(--ba-meta);
+  font-size: 12.5px;
+}
+.ws-pj-item .ws-rowx {
+  gap: 6px;
+}
+.ws-client-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font: 500 10.5px var(--ba-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ba-meta);
+  padding: 2px 2px 0;
+}
+.ws-client-link {
+  display: block;
+  padding: 10px 14px;
+  border: 1px solid var(--ba-rule);
+  border-radius: 4px;
+  background: var(--ba-surface);
+  color: var(--ba-link) !important;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.ws-pj-head {
+  display: grid;
+  gap: 4px;
+}
+.ws-pj-head h2 {
+  font-size: 22px;
+}
+.ws-pj-head .ws-sub {
+  margin: 4px 0 8px !important;
+}
+.ws-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--ba-border);
+  border-radius: 4px;
+  background: var(--ba-surface);
+}
+.ws-three > div {
+  padding: 14px 16px;
+  min-width: 0;
+}
+.ws-three > div + div {
+  border-left: 1px solid var(--ba-border);
+}
+.ws-three b {
+  display: block;
+  color: var(--ba-headline);
+  font-weight: 500;
+  margin: 6px 0 2px;
+  font-size: 14px;
+}
+.ws-three p {
+  font-size: 12.5px;
+  color: var(--ba-body-2);
+}
+.ws-three-line {
+  font-size: 13px;
+  color: var(--ba-body-2);
+}
+.ws-ftable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13.5px;
+}
+.ws-ftable th,
+.ws-ftable td {
+  padding: 8px 10px 8px 0;
+  border-top: 1px solid var(--ba-border);
+  text-align: left;
+  vertical-align: middle;
+  min-width: 0;
+}
+.ws-ftable thead th {
+  border-top: 0;
+  font: 500 10.5px var(--ba-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ba-meta);
+}
+.ws-ftable thead th:nth-child(2) {
+  width: 168px;
+}
+.ws-ftable thead th:nth-child(3) {
+  width: 100px;
+}
+.ws-ftable thead th:nth-child(4) {
+  width: 78px;
+}
+.ws-ftable tbody tr:not(.ws-dir) {
+  cursor: pointer;
+}
+.ws-ftable tbody tr:not(.ws-dir):hover {
+  background: var(--ba-surface-2);
+}
+.ws-ftable .ws-dir th {
+  color: var(--ba-meta);
+  font: 500 12.5px var(--ba-font-mono);
+  padding: 8px 0 2px;
+}
+.ws-ftable .ws-in td:first-child {
+  padding-left: 18px;
+}
+.ws-shell .ws-fname {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: 500 13px var(--ba-font-mono);
+  color: var(--ba-headline);
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ws-fname:hover {
+  text-decoration: underline;
+}
+.ws-facts {
+  display: block;
+  color: var(--ba-body-2);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+}
+.ws-newtag {
+  font: 500 10px var(--ba-font-mono);
+  color: var(--ba-link);
+  margin-left: 6px;
+  letter-spacing: 0.06em;
+}
+.ws-issues {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ws-issue {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 4px 10px;
+  padding: 14px 0;
+  border-top: 1px solid var(--ba-border);
+}
+.ws-issue-ic {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 12px var(--ba-font-mono);
+  background: var(--tf-loss);
+  color: #3a1f04;
+  margin-top: 1px;
+}
+.ws-issue.warning .ws-issue-ic {
+  background: none;
+  border: 1.5px solid var(--tf-today);
+  color: var(--ba-body-2);
+}
+.ws-issue-where {
+  font: 500 12.5px var(--ba-font-mono);
+  color: var(--ba-body-2);
+}
+.ws-issue-where b {
+  color: var(--ba-headline);
+  font-weight: 600;
+}
+.ws-issue-words {
+  color: var(--ba-headline);
+  font-size: 15px;
+  font-weight: 500;
+}
+.ws-issue-fix {
+  font-size: 13.5px;
+  color: var(--ba-body-2);
+}
+.ws-rowpeek {
+  grid-column: 2;
+  margin-top: 8px;
+  overflow-x: auto;
+  border: 1px solid var(--ba-border);
+  border-radius: 2px;
+}
+.ws-rowpeek table {
+  border-collapse: collapse;
+  font: 12.5px var(--ba-font-mono);
+  width: 100%;
+}
+.ws-rowpeek th,
+.ws-rowpeek td {
+  padding: 5px 9px;
+  text-align: left;
+  white-space: nowrap;
+  border-right: 1px solid var(--ba-border);
+  border-top: 1px solid var(--ba-border);
+}
+.ws-rowpeek th {
+  background: var(--ba-surface-2);
+  color: var(--ba-meta);
+  font-weight: 500;
+  border-top: 0;
+}
+.ws-rowpeek td.bad {
+  outline: 2px solid var(--tf-loss);
+  outline-offset: -2px;
+  background: var(--ba-signal-wash);
+  color: var(--tf-loss-text);
+  font-weight: 600;
+}
+.ws-actionbar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  background: var(--ba-surface);
+  border: 1px solid var(--ba-border);
+  border-radius: 4px;
+}
+.ws-actionbar b {
+  color: var(--ba-headline);
+}
+.ws-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* The content column decides the layout, not the window (DESIGN.md 3). */
+/* Mock: the list goes on top at window 1100 (content about 1030 with the rail). */
+@container content (max-width: 1030px) {
+  .ws-pj {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-pj-group {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ws-pj-group .ws-client-head,
+  .ws-pj-group .ws-client-link {
+    grid-column: 1 / -1;
+  }
+  .ws-three {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-three > div + div {
+    border-left: 0;
+    border-top: 1px solid var(--ba-border);
+  }
+  .ws-ftable thead th:nth-child(2) {
+    width: 160px;
+  }
+  .ws-ftable thead th:nth-child(3) {
+    width: 92px;
+  }
+  .ws-ftable thead th:nth-child(4) {
+    width: 74px;
+  }
+}
+@container content (max-width: 560px) {
+  .ws-pj-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-ftable thead th:nth-child(2) {
+    width: 120px;
+  }
+}
