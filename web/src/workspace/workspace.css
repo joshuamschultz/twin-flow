@@ -2234,6 +2234,16 @@
 .ws-run .ws-error p {
   margin: 6px 0 0;
 }
+/* Screen-reader words (absolute) inside a scrolled table must not widen the page. */
+.ws-content .tf-scroll {
+  position: relative;
+}
+/* The shell drops link underlines; links in the views' text keep them (axe). */
+.ws-shell .ws-run .tf-root a:not([class]):not(nav a),
+.ws-shell .ws-client .tf-root a:not([class]):not(nav a) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 /* ---------- END one run + client portfolio ---------- */
 
 /* ---------- New run (run panel, DESIGN.md workspace-process 4.2) ---------- */
