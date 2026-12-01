@@ -1,9 +1,10 @@
-// Picks the process page or the portfolio page from the inlined model.
+// Picks the page from the inlined model: a process view by its question (forecast,
+// analysis, improve) through the same entry as the workspace, or the portfolio.
 import { EmptyState } from "../decision/primitives";
 import { ShellContext } from "../decision/viewState";
 import { PortfolioView } from "./portfolio/PortfolioView";
-import { ProcessView } from "./ProcessView";
 import type { Portfolio, ProcessResults } from "./types";
+import { ProcessResultView } from "./views";
 
 export type AnyModel = { view?: string; [key: string]: unknown };
 
@@ -36,7 +37,10 @@ export function ProcessApp({ model }: { model: AnyModel | null }) {
   return (
     <ShellContext.Provider value="offline">
       {model.view === "process" ? (
-        <ProcessView model={model as unknown as ProcessResults} />
+        <ProcessResultView
+          result={model as unknown as ProcessResults}
+          mode="offline"
+        />
       ) : model.view === "portfolio" ? (
         <PortfolioView model={model as unknown as Portfolio} />
       ) : (

@@ -116,7 +116,7 @@ function WhoMatrix() {
   );
 }
 
-function LoadBars() {
+export function LoadBars() {
   const { today: t, sel } = usePage();
   const s = sel ?? t;
   return (

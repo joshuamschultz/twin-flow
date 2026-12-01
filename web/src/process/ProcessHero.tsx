@@ -116,7 +116,7 @@ function PickFigures({ p }: { p: ScenarioOk }) {
   );
 }
 
-function TodayFigures({ t }: { t: ScenarioOk }) {
+export function TodayFigures({ t }: { t: ScenarioOk }) {
   const { unit, units } = usePage();
   const s = t.summary;
   return (

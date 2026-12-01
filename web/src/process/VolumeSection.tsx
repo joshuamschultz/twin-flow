@@ -265,10 +265,20 @@ function BusyStrip({ sweep, label }: { sweep: SweepScenario; label: string }) {
 }
 
 export function VolumeSection() {
-  const { model, all, sel, pick, sweeps, live, testVolume, unit, units } =
-    usePage();
+  const {
+    model,
+    all,
+    sel,
+    pick,
+    sweeps,
+    live,
+    testVolume,
+    unit,
+    units,
+    todayOnly,
+  } = usePage();
   const e = model.economics;
-  const hint = `We ran each option from half of today's ${units} to three times as many. You do ${n1(e.jobs_per_month)} a month now${e.target_jobs_per_month ? ` and want ${n1(e.target_jobs_per_month)}` : ""}.`;
+  const hint = `We ran ${todayOnly ? "today's way of working" : "each option"} from half of today's ${units} to three times as many. You do ${n1(e.jobs_per_month)} a month now${e.target_jobs_per_month ? ` and want ${n1(e.target_jobs_per_month)}` : ""}.`;
   const section = (body: React.ReactNode) => (
     <Section
       id="volume"
@@ -286,7 +296,7 @@ export function VolumeSection() {
         fix="twinflow process sweep"
       />,
     );
-  if (!sel)
+  if (!sel && !todayOnly)
     return section(
       <EmptyState
         title="Only today is in this file."
@@ -302,16 +312,16 @@ export function VolumeSection() {
         fix="twinflow process sweep"
       />,
     );
-  const own = sweepFor(model, sweeps, sel.id);
+  const own = sel ? sweepFor(model, sweeps, sel.id) : undefined;
   const fallback = pick ? sweepFor(model, sweeps, pick.id) : undefined;
-  const sw = own ?? fallback ?? null;
+  const sw = sel ? (own ?? fallback ?? null) : null;
   const shown = sw ? byId(all, sw.scenario) : undefined;
   const shownLabel = shown?.label ?? "Today";
   const strip = sw ?? base;
   const stripScenario = byId(all, strip.scenario);
   return section(
     <>
-      {!own && (
+      {sel && !own && (
         <p className="tfp-note-lead">
           {sel.kind === "custom"
             ? "Your mix was a quick run. It has not been tested at other volumes yet."

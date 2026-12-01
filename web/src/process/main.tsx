@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
-// Entry of the offline and served process template. Picks the page by `view`.
+// Entry of the offline and served process template. Picks the page by `view`, and a
+// process view by its question (views.tsx), the same entry the workspace uses.
 import React from "react";
 import ReactDOM from "react-dom/client";
 import "../index.css";
@@ -12,12 +13,14 @@ import { applyThemeFromUrl } from "../decision/Page";
 import { ProcessApp, readModel } from "./ProcessApp";
 
 async function devModel() {
-  // The dev server has no data inlined. ?data=portfolio picks the other example.
+  // The dev server has no data inlined. ?data=portfolio|forecast picks another example.
   const which = new URLSearchParams(window.location.search).get("data");
   const mod =
     which === "portfolio"
       ? await import("../../../docs/design/process-report/example.portfolio.json")
-      : await import("../../../docs/design/process-report/example.process-results.json");
+      : which === "forecast"
+        ? await import("../../../docs/design/workspace-process/example.forecast.json")
+        : await import("../../../docs/design/process-report/example.process-results.json");
   return mod.default as unknown as Record<string, unknown>;
 }
 

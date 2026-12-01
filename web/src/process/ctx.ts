@@ -28,6 +28,8 @@ export type PageCtx = {
   testVolume: (id: string) => void;
   unit: string;
   units: string;
+  /** The analysis view: today only, so no option picker and no Today/option toggles. */
+  todayOnly: boolean;
 };
 
 export const Ctx = createContext<PageCtx | null>(null);

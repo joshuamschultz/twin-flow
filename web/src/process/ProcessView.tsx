@@ -1,12 +1,18 @@
 // The process page (process-report/DESIGN.md): hero, cautions and seven question
 // sections. One selected option, kept in the URL under `with`, drives every section.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { useViewState } from "../decision/viewState";
 import { Cautions } from "./Cautions";
 import { Ctx, type PageCtx } from "./ctx";
 import { DetailsSection } from "./DetailsSection";
 import { ErrorsSection } from "./ErrorsSection";
-import { fetchMeta } from "./live/api";
+import { serveLiveClient, type LiveClient } from "./live/api";
 import {
   addMix,
   addSweep,
@@ -31,7 +37,8 @@ import { VolumeSection } from "./VolumeSection";
 import { WhoSection } from "./WhoSection";
 import { n1 } from "./words";
 
-const SECTIONS: SectionRef[] = [
+/** The offline report's order (process-report/DESIGN.md). */
+const REPORT_ORDER: SectionRef[] = [
   { id: "decision", label: "Decision" },
   { id: "money", label: "Money" },
   { id: "options", label: "Time and cost" },
@@ -42,8 +49,18 @@ const SECTIONS: SectionRef[] = [
   { id: "details", label: "Guesses and method" },
 ];
 
+/** In the workspace the reader came to choose, so "Time and cost" is second (4.5.3). */
+const WORKSPACE_ORDER: SectionRef[] = [
+  REPORT_ORDER[0],
+  REPORT_ORDER[2],
+  REPORT_ORDER[1],
+  ...REPORT_ORDER.slice(3),
+];
+
+export type ImproveOrder = "report" | "workspace";
+
 /** Opens every <details> for print, as the standard asks (DESIGN.md 7). */
-function useOpenDetailsForPrint() {
+export function useOpenDetailsForPrint() {
   useEffect(() => {
     const open = () =>
       document
@@ -56,26 +73,48 @@ function useOpenDetailsForPrint() {
 
 export function ProcessView({
   model,
-  probe = fetchMeta,
+  live = serveLiveClient,
+  order = "report",
+  todayOnly = false,
+  mode = "offline",
+  builderOpen,
+  onBuilderOpenChange,
 }: {
   model: ProcessResults;
-  probe?: () => Promise<LiveMeta | null>;
+  /** The live builder's calls. The host passes them; the default is static from disk. */
+  live?: LiveClient;
+  order?: ImproveOrder;
+  /** Today only: no option picker and no Today/option toggles. */
+  todayOnly?: boolean;
+  /** "app" leaves out the top row: the workspace run header holds those parts. */
+  mode?: "app" | "offline";
+  /** Lets the host open the builder (the workspace "Run again with a change"). */
+  builderOpen?: boolean;
+  onBuilderOpenChange?: (open: boolean) => void;
 }) {
   const [meta, setMeta] = useState<LiveMeta | null>(null);
   const [mixes, setMixes] = useState<MixState>(emptyMixes);
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = builderOpen ?? ownOpen;
+  const setOpen = useCallback(
+    (v: boolean) => {
+      setOwnOpen(v);
+      onBuilderOpenChange?.(v);
+    },
+    [onBuilderOpenChange],
+  );
   const [wanted, setWanted] = useViewState("with", "");
   useOpenDetailsForPrint();
 
   useEffect(() => {
-    let live = true;
-    probe().then((m) => {
-      if (live) setMeta(m);
+    let alive = true;
+    live.meta().then((m) => {
+      if (alive) setMeta(m);
     });
     return () => {
-      live = false;
+      alive = false;
     };
-  }, [probe]);
+  }, [live]);
 
   const all = useMemo(
     () => [...model.scenarios, ...mixes.mixes.map((m) => m.scenario)],
@@ -89,18 +128,18 @@ export function ProcessView({
   const closeBuilder = useCallback(() => {
     setOpen(false);
     document.getElementById("tfp-open-builder")?.focus();
-  }, []);
+  }, [setOpen]);
 
   const run = async (req: LiveRunRequest) => {
     setMixes((s) => ({ ...s, running: true, error: null }));
-    const next = await addMix({ ...mixes, running: true }, req);
+    const next = await addMix({ ...mixes, running: true }, req, live.run);
     setMixes(next);
     const added = next.mixes[next.mixes.length - 1];
     if (!next.error && added) setWanted(added.scenario.id);
   };
   const testVolume = async (id: string) => {
     setMixes((s) => ({ ...s, running: true }));
-    setMixes(await addSweep(mixes, id));
+    setMixes(await addSweep(mixes, id, live.run));
   };
 
   const ctx: PageCtx = {
@@ -120,18 +159,65 @@ export function ProcessView({
     testVolume,
     unit: model.about.process.unit,
     units: model.about.process.units,
+    todayOnly,
   };
   const options = all.filter(isOk).filter((s) => s.kind !== "today");
   const failedCount = model.scenarios.filter(
     (s) => s.status === "failed",
   ).length;
   const e = model.economics;
+  const builderButton = meta && (
+    <>
+      <span className="tfp-live">Live</span>
+      <button
+        id="tfp-open-builder"
+        type="button"
+        className="tf-btn tf-primary"
+        aria-expanded={open}
+        onClick={() => (open ? closeBuilder() : setOpen(true))}
+      >
+        {open ? "Close builder" : "Try your own mix"}
+      </button>
+    </>
+  );
+  const picker = !todayOnly && options.length > 0 && (
+    <label className="tfp-picker">
+      <span className="tfp-lbl">Compare today with</span>
+      <select
+        value={ctx.sel?.id ?? ""}
+        onChange={(ev) => select(ev.target.value)}
+        aria-label="Compare today with"
+      >
+        {options.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.label}
+            {s.tags.includes("pick")
+              ? " (pick)"
+              : s.kind === "custom"
+                ? " (yours)"
+                : ""}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  const app = mode === "app";
+  const sections = order === "workspace" ? WORKSPACE_ORDER : REPORT_ORDER;
+  const body: Record<string, ReactNode> = {
+    money: <MoneySection key="money" />,
+    options: <OptionsSection key="options" />,
+    steps: <StepTableSection key="steps" />,
+    who: <WhoSection key="who" />,
+    errors: <ErrorsSection key="errors" />,
+    volume: <VolumeSection key="volume" />,
+    details: <DetailsSection key="details" />,
+  };
 
   return (
     <Ctx.Provider value={ctx}>
       <ProcessShell
         view="process"
-        sections={SECTIONS}
+        sections={sections}
         builderOpen={open && meta !== null}
         crumb={
           <>
@@ -141,43 +227,14 @@ export function ProcessView({
             </span>
           </>
         }
-        actions={
-          meta && (
-            <>
-              <span className="tfp-live">Live</span>
-              <button
-                id="tfp-open-builder"
-                type="button"
-                className="tf-btn tf-primary"
-                aria-expanded={open}
-                onClick={() => (open ? closeBuilder() : setOpen(true))}
-              >
-                {open ? "Close builder" : "Try your own mix"}
-              </button>
-            </>
-          )
-        }
+        topRow={!app}
+        actions={builderButton}
         barEnd={
-          options.length > 0 && (
-            <label className="tfp-picker">
-              <span className="tfp-lbl">Compare today with</span>
-              <select
-                value={ctx.sel?.id ?? ""}
-                onChange={(ev) => select(ev.target.value)}
-                aria-label="Compare today with"
-              >
-                {options.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                    {s.tags.includes("pick")
-                      ? " (pick)"
-                      : s.kind === "custom"
-                        ? " (yours)"
-                        : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
+          (picker || (app && builderButton)) && (
+            <>
+              {picker}
+              {app && builderButton}
+            </>
           )
         }
         footer={
@@ -212,13 +269,7 @@ export function ProcessView({
         )}
         <Cautions cautions={model.cautions} />
         <div className="tf-wrap">
-          <MoneySection />
-          <OptionsSection />
-          <StepTableSection />
-          <WhoSection />
-          <ErrorsSection />
-          <VolumeSection />
-          <DetailsSection />
+          {sections.slice(1).map((sec) => body[sec.id])}
         </div>
       </ProcessShell>
     </Ctx.Provider>
