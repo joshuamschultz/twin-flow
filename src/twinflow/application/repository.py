@@ -116,6 +116,47 @@ class WorkspaceRepository:
             ).fetchall()
         return [cast(dict[str, Any], json.loads(row[0])) for row in rows]
 
+    def page(
+        self,
+        kind: str,
+        *,
+        filters: Sequence[tuple[Sequence[str], str | None, str]] = (),
+        created_since: str | None = None,
+        before: int | None = None,
+        limit: int = 100,
+    ) -> tuple[builtins.list[dict[str, Any]], int | None]:
+        """Newest first, filtered, and paged by insertion order.
+
+        Each filter is `(json paths, default, value)`: the first path present in the body
+        (else `default`) must equal `value`. `created_since` bounds `$.created_at` from
+        below. `before` is the cursor a previous page returned. Returns the rows and the
+        cursor of the next page, or None on the last page.
+        """
+        clauses = ["kind=?"]
+        parameters: builtins.list[Any] = [kind]
+        if before is not None:
+            clauses.append("created<?")
+            parameters.append(before)
+        if created_since is not None:
+            clauses.append("json_extract(body,'$.created_at')>=?")
+            parameters.append(created_since)
+        for paths, default, value in filters:
+            terms = ",".join(["json_extract(body,?)"] * len(paths) + ["?"])
+            clauses.append(f"coalesce({terms})=?")
+            parameters += [*paths, default, value]
+        bounded = max(1, min(limit, 1000))
+        with self._connection() as db:
+            rows = db.execute(
+                "SELECT created,body FROM records WHERE "  # noqa: S608 - fixed fragments only
+                + " AND ".join(clauses)
+                + " ORDER BY created DESC LIMIT ?",
+                (*parameters, bounded + 1),
+            ).fetchall()
+        more = len(rows) > bounded
+        rows = rows[:bounded]
+        cursor = int(rows[-1][0]) if more else None
+        return [cast(dict[str, Any], json.loads(row[1])) for row in rows], cursor
+
     def count(self, kind: str) -> int:
         """Count records of one fixed application kind."""
         with self._connection() as db:

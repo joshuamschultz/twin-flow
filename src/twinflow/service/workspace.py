@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from twinflow.application import scenarios
 from twinflow.application.linear_draft import LinearDraft
@@ -33,8 +34,23 @@ class EvaluateRequest(StrictModel):
 
 
 class CompareRequest(StrictModel):
-    baseline_id: str
-    candidate_id: str
+    """Pairwise `{baseline_id, candidate_id}` (strict), or N-way `{baseline, candidates}`."""
+
+    baseline_id: str | None = None
+    candidate_id: str | None = None
+    baseline: str | None = None
+    candidates: list[str] | None = Field(default=None, min_length=1, max_length=20)
+
+    @model_validator(mode="after")
+    def one_form(self) -> CompareRequest:
+        pair = self.baseline_id is not None and self.candidate_id is not None
+        many = self.baseline is not None and self.candidates is not None
+        partial = (self.baseline_id is None) != (self.candidate_id is None) or (
+            self.baseline is None
+        ) != (self.candidates is None)
+        if pair == many or partial:
+            raise ValueError("Send {baseline_id, candidate_id} or {baseline, candidates: [...]}")
+        return self
 
 
 class DraftRequest(StrictModel):
@@ -99,6 +115,20 @@ class CompareResponse(BaseModel):
     candidate_id: str
     compared: dict[str, Any] | None = None
     delta: dict[str, float]
+    interpretation: str
+
+
+class CandidateComparison(BaseModel):
+    candidate_id: str
+    comparable: bool
+    mismatches: list[str]
+    compared: dict[str, Any] | None
+    delta: dict[str, float]
+
+
+class CompareManyResponse(BaseModel):
+    baseline_id: str
+    candidates: list[CandidateComparison]
     interpretation: str
 
 
@@ -219,8 +249,31 @@ def workspace_router(workspace: Workspace) -> APIRouter:
             raise HTTPException(409, str(exc)) from exc
 
     @router.get("/jobs", response_model=list[JobResponse], status_code=200)
-    def list_jobs() -> list[dict[str, Any]]:
-        return workspace.repository.list("jobs")
+    def list_jobs(
+        response: Response,
+        project: str | None = Query(default=None, max_length=200),
+        scenario: str | None = Query(default=None, max_length=200),
+        domain: str | None = Query(default=None, max_length=100),
+        request: str | None = Query(default=None, max_length=100),
+        status: str | None = Query(default=None, max_length=40),
+        since: datetime | None = None,
+        cursor: str | None = Query(default=None, pattern=r"^\d{1,19}$"),
+        limit: int = Query(default=100, ge=1, le=500),
+    ) -> list[dict[str, Any]]:
+        """Run history, newest first. `X-Next-Cursor` names the next page when there is one."""
+        rows, next_cursor = workspace.history(
+            project=project,
+            scenario=scenario,
+            domain=domain,
+            request=request,
+            status=status,
+            since=since.isoformat() if since is not None else None,
+            cursor=cursor,
+            limit=limit,
+        )
+        if next_cursor is not None:
+            response.headers["X-Next-Cursor"] = next_cursor
+        return rows
 
     @router.get("/jobs/{job_id}", response_model=JobResponse, status_code=200)
     def job(job_id: str) -> dict[str, Any]:
@@ -259,10 +312,12 @@ def workspace_router(workspace: Workspace) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
-    @router.post("/compare", response_model=CompareResponse, status_code=200)
+    @router.post("/compare", response_model=CompareResponse | CompareManyResponse, status_code=200)
     def compare(request: CompareRequest) -> dict[str, Any]:
         try:
-            return workspace.compare(request.baseline_id, request.candidate_id)
+            if request.baseline is not None and request.candidates is not None:
+                return workspace.compare_many(request.baseline, request.candidates)
+            return workspace.compare(str(request.baseline_id), str(request.candidate_id))
         except KeyError as exc:
             raise HTTPException(404, "Experiment not found") from exc
         except ValueError as exc:

@@ -54,6 +54,19 @@ def _dispatch_mode(result: dict[str, Any]) -> str:
     return "piece_dispatch" if "schedule_baseline" in result else "scenario_dispatch"
 
 
+_COMPARE_INTERPRETATION = (
+    "Candidate minus baseline; descriptive simulated differences, not a significance claim."
+)
+
+
+def _utc(moment: str) -> str:
+    """An ISO time as the UTC text jobs store, so text order is time order."""
+    parsed = datetime.fromisoformat(moment)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC).isoformat()
+
+
 def _job_labels(scenario: dict[str, Any]) -> dict[str, Any]:
     """What run history filters on, fixed when the job is submitted (T-307)."""
     capsule = scenario["capsule"]
@@ -506,42 +519,128 @@ class Workspace:
             {"status": "canceled", "error": None, "finished_at": _now()},
         )
 
+    def history(
+        self,
+        *,
+        project: str | None = None,
+        scenario: str | None = None,
+        domain: str | None = None,
+        request: str | None = None,
+        status: str | None = None,
+        since: str | None = None,
+        cursor: str | None = None,
+        limit: int = 100,
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """Runs newest first, filtered, with the cursor of the next page (T-307).
+
+        A job written before T-307 has no `domain` label; its result's domain counts.
+        """
+        if cursor is not None and not cursor.isdigit():
+            raise ValueError("Invalid cursor; use the X-Next-Cursor value of the last page")
+        filters: list[tuple[tuple[str, ...], str | None, str]] = []
+        for value, paths, default in (
+            (project, ("$.project_id",), None),
+            (scenario, ("$.scenario_id",), None),
+            (domain, ("$.domain", "$.result.domain"), "manufacturing"),
+            (request, ("$.request", "$.result.request"), None),
+            (status, ("$.status",), None),
+        ):
+            if value is not None:
+                filters.append((paths, default, value))
+        rows, next_cursor = self.repository.page(
+            "jobs",
+            filters=filters,
+            created_since=_utc(since) if since is not None else None,
+            before=int(cursor) if cursor is not None else None,
+            limit=limit,
+        )
+        return rows, None if next_cursor is None else str(next_cursor)
+
     def compare(self, baseline_id: str, candidate_id: str) -> dict[str, Any]:
+        """Strict pairwise compare: the first mismatch refuses (ValueError)."""
         a, b = (self.repository.get("jobs", i) for i in (baseline_id, candidate_id))
-        if any(j["status"] != "completed" for j in (a, b)):
-            raise ValueError("Both experiments must be completed")
-        if a["reps"] != b["reps"] or a["seed"] != b["seed"]:
-            raise ValueError("Compare requires matching replication count and seed")
-        sa, sb = (self.repository.get("scenarios", j["scenario_id"]) for j in (a, b))
-        snapshot_a = a["result"].get("snapshot", sa["capsule"]["snapshot"])
-        snapshot_b = b["result"].get("snapshot", sb["capsule"]["snapshot"])
-        if snapshot_a != snapshot_b:
-            raise ValueError("Compare requires the same operational snapshot")
-        if a["result"].get("domain", "manufacturing") != b["result"].get("domain", "manufacturing"):
-            raise ValueError("Compare requires the same domain")
-        if a["result"]["metrics"].keys() != b["result"]["metrics"].keys():
-            raise ValueError("Compare requires compatible metric contracts")
+        mismatches = self._mismatches(a, b)
+        if mismatches:
+            raise ValueError(mismatches[0])
+        compared, delta = self._pair(a, b)
         return {
             "baseline_id": baseline_id,
             "candidate_id": candidate_id,
-            "compared": {
-                "baseline_scenario": {"id": sa["id"], "digest": sa["digest"]},
-                "candidate_scenario": {"id": sb["id"], "digest": sb["digest"]},
-                "snapshot_id": snapshot_a.get("id"),
-                "snapshot_as_of": snapshot_a.get("as_of"),
-                "seed": a["seed"],
-                "replications": a["reps"],
-                "domain": a["result"].get("domain", "manufacturing"),
-                "metrics": sorted(a["result"]["metrics"]),
-                "baseline_mode": _dispatch_mode(a["result"]),
-                "candidate_mode": _dispatch_mode(b["result"]),
-            },
-            "delta": {k: b["result"]["metrics"][k] - v for k, v in a["result"]["metrics"].items()},
-            "interpretation": (
-                "Candidate minus baseline; descriptive simulated differences, "
-                "not a significance claim."
-            ),
+            "compared": compared,
+            "delta": delta,
+            "interpretation": _COMPARE_INTERPRETATION,
         }
+
+    def compare_many(self, baseline_id: str, candidate_ids: list[str]) -> dict[str, Any]:
+        """One baseline against N candidates; each candidate reports its own mismatches.
+
+        KeyError when the baseline is missing; ValueError when it is not completed.
+        """
+        a = self.repository.get("jobs", baseline_id)
+        if a["status"] != "completed":
+            raise ValueError("The baseline experiment must be completed")
+        rows = []
+        for candidate_id in candidate_ids:
+            row: dict[str, Any] = {
+                "candidate_id": candidate_id,
+                "comparable": False,
+                "mismatches": [],
+                "compared": None,
+                "delta": {},
+            }
+            try:
+                b = self.repository.get("jobs", candidate_id)
+                row["mismatches"] = self._mismatches(a, b)
+                if not row["mismatches"]:
+                    row["compared"], row["delta"] = self._pair(a, b)
+                    row["comparable"] = True
+            except KeyError:
+                row["mismatches"] = ["Candidate experiment not found"]
+            rows.append(row)
+        return {
+            "baseline_id": baseline_id,
+            "candidates": rows,
+            "interpretation": _COMPARE_INTERPRETATION,
+        }
+
+    def _mismatches(self, a: dict[str, Any], b: dict[str, Any]) -> list[str]:
+        """Every reason two experiments cannot be compared, in the strict order."""
+        if any(j["status"] != "completed" for j in (a, b)):
+            return ["Both experiments must be completed"]
+        found = []
+        if a["reps"] != b["reps"] or a["seed"] != b["seed"]:
+            found.append("Compare requires matching replication count and seed")
+        sa, sb = (self.repository.get("scenarios", j["scenario_id"]) for j in (a, b))
+        if a["result"].get("snapshot", sa["capsule"]["snapshot"]) != b["result"].get(
+            "snapshot", sb["capsule"]["snapshot"]
+        ):
+            found.append("Compare requires the same operational snapshot")
+        if a["result"].get("domain", "manufacturing") != b["result"].get("domain", "manufacturing"):
+            found.append("Compare requires the same domain")
+        if a["result"]["metrics"].keys() != b["result"]["metrics"].keys():
+            found.append("Compare requires compatible metric contracts")
+        return found
+
+    def _pair(
+        self, a: dict[str, Any], b: dict[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, float]]:
+        """The comparison context and candidate-minus-baseline deltas of a valid pair."""
+        sa, sb = (self.repository.get("scenarios", j["scenario_id"]) for j in (a, b))
+        snapshot = a["result"].get("snapshot", sa["capsule"]["snapshot"])
+        compared = {
+            "baseline_scenario": {"id": sa["id"], "digest": sa["digest"]},
+            "candidate_scenario": {"id": sb["id"], "digest": sb["digest"]},
+            "snapshot_id": snapshot.get("id"),
+            "snapshot_as_of": snapshot.get("as_of"),
+            "seed": a["seed"],
+            "replications": a["reps"],
+            "domain": a["result"].get("domain", "manufacturing"),
+            "metrics": sorted(a["result"]["metrics"]),
+            "baseline_mode": _dispatch_mode(a["result"]),
+            "candidate_mode": _dispatch_mode(b["result"]),
+        }
+        delta = {k: b["result"]["metrics"][k] - v for k, v in a["result"]["metrics"].items()}
+        return compared, delta
 
     def save_draft(
         self, name: str, facts: dict[str, Any], answers: list[dict[str, str]]
