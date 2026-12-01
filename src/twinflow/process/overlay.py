@@ -17,14 +17,15 @@ an `agents-per-canvas` scenario from the steps' `future_actor`.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import yaml
-
 from twinflow.domain.registry import DomainIssue
+from twinflow.model.loader import dump_document, parse_document
 from twinflow.process.canvas import (
     ECONOMICS_FIELDS,
     Canvas,
@@ -422,7 +423,7 @@ def parse_overlay(raw: Mapping[str, Any], canvas: Canvas) -> Overlay:
 def load_overlay(path: str | Path, canvas: Canvas | None = None) -> tuple[Canvas, Overlay]:
     """Read twin.yaml and its canvas (the `canvas` file next to it unless one is given)."""
     target = Path(path)
-    raw = yaml.safe_load(target.read_text(encoding="utf-8")) or {}
+    raw = parse_document(target.read_bytes()) or {}
     if not isinstance(raw, Mapping):
         raise OverlayError([_err("$", "twin.yaml must be a mapping of settings")])
     if canvas is None:
@@ -529,13 +530,34 @@ _RUN_COMMENTS = {
 }
 
 
+_PLAIN = re.compile(r"[A-Za-z_][A-Za-z0-9_./-]*")
+_YAML_WORDS = frozenset({"true", "false", "yes", "no", "on", "off", "null", "y", "n", "~"})
+
+
+def _scalar(value: Any) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int | float):
+        return json.dumps(value)
+    text = str(value)
+    if _PLAIN.fullmatch(text) and text.lower() not in _YAML_WORDS and not text.endswith(":"):
+        return text
+    return json.dumps(text, ensure_ascii=False)  # a JSON string is a YAML double-quoted one
+
+
 def _flow(value: Any) -> str:
-    return str(yaml.safe_dump(value, default_flow_style=True, width=10**6, sort_keys=False)).strip()
+    """One-line YAML flow text (YAML goes through model.loader only; this writes plain text)."""
+    if isinstance(value, Mapping):
+        return "{" + ", ".join(f"{_scalar(k)}: {_flow(v)}" for k, v in value.items()) + "}"
+    if isinstance(value, list | tuple):
+        return "[" + ", ".join(_flow(v) for v in value) + "]"
+    return _scalar(value)
 
 
 def _line(key: str, value: Any) -> str:
-    text = yaml.safe_dump({key: value}, default_flow_style=True, width=10**6, sort_keys=False)
-    return str(text).strip()[1:-1]  # drop the outer braces
+    return f"{_scalar(key)}: {_flow(value)}"
 
 
 def _resource_comment(entry: Mapping[str, Any]) -> str | None:
@@ -572,7 +594,7 @@ def overlay_text(data: Mapping[str, Any]) -> str:
         out.append(f"  - {_flow(dict(entry))}\n")
     extra = {k: v for k, v in data.items() if k not in _TOP_KEYS}
     if extra:
-        out.append("\n" + yaml.safe_dump(extra, sort_keys=False))
+        out.append("\n" + dump_document(extra))
     return "".join(out)
 
 

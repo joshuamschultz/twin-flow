@@ -11,6 +11,7 @@ import pytest
 import yaml
 
 from twinflow.domain.registry import DomainIssue
+from twinflow.model.loader import parse_document
 from twinflow.process.canvas import Canvas, parse_canvas
 from twinflow.process.overlay import (
     Overlay,
@@ -150,6 +151,22 @@ def test_write_overlay_round_trips_with_comments(tmp_path: Path, canvas: Canvas)
     assert "# Who does the work" in text
     assert "assumed" in text
     assert yaml.safe_load(text) == data
+
+
+def test_write_overlay_quotes_tricky_text(tmp_path: Path, canvas: Canvas) -> None:
+    data = init_overlay(canvas)
+    data["assign"] = {"lane:ops": "qb", "1": "yes"}
+    data["scenarios"].append(
+        {
+            "id": "x",
+            "name": 'Quote: "fast", #1 - yes, no',
+            "note": "on",
+            "economics": {"win_rate": 0.5},
+        }
+    )
+    data["extra_key"] = {"kept": [1, "two"]}
+    path = write_overlay(tmp_path / "twin.yaml", data)
+    assert parse_document(path.read_bytes()) == data
 
 
 def test_write_overlay_will_not_overwrite(tmp_path: Path, canvas: Canvas) -> None:
