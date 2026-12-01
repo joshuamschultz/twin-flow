@@ -125,3 +125,38 @@ def test_a_line_with_a_problem_is_marked_bang(client: TestClient) -> None:
     twin = next(f for f in draft["files"] if f["path"] == "twin.yaml")
     line = draft["issues"][0]["line"]
     assert {"line": line, "sign": "!"} in twin["marks"]
+
+
+def test_replacing_the_people_list_is_a_draft_change_then_saves(client: TestClient) -> None:
+    """A table that feeds the setup (D-191) shows in the editor as a draft change."""
+    project = imported(client)
+    base = f"{API}/projects/{project['id']}"
+    before = client.get(f"{base}/setup").json()
+    desk = "lanes[order_desk].people"
+    old = next(
+        f["value"]
+        for g in before["groups"]
+        for i in g["items"]
+        for f in i["fields"]
+        if f["path"] == desk
+    )
+    people = b"person,lane,rate\nAna,order_desk,27\nBo,order_desk,27\nCy,order_desk,27\n"
+    client.put(f"{base}/files/data/labor.csv", content=people)
+
+    draft = client.get(f"{base}/setup").json()
+    assert draft["has_draft"] is True
+    change = next(c for c in draft["diff"] if c["path"] == desk)
+    assert change["words"] == f"People: {old} → 3"
+
+    saved = client.post(f"{base}/setup/save", json={"based_on": "c1"})
+    assert saved.status_code == 200, saved.text
+    after = client.get(f"{base}/setup").json()
+    assert after["has_draft"] is False and after["based_on"]["version"] == "c2"
+    assert after["diff"] == []
+
+
+def test_replacing_a_state_table_makes_no_draft(client: TestClient) -> None:
+    project = imported(client)
+    base = f"{API}/projects/{project['id']}"
+    client.put(f"{base}/files/data/open-jobs.csv", content=b"job_id,step\nBO-1,Post the payment\n")
+    assert client.get(f"{base}/setup").json()["has_draft"] is False

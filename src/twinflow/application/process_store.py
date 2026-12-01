@@ -141,8 +141,25 @@ class ProcessStore:
         self.version(project_id, version)
         return read_config(self.version_folder(project_id, version))
 
-    def add_version(self, project_id: str, files: dict[str, str], note: str) -> dict[str, Any]:
-        """Keep `files` as the next setup version; its record."""
+    def version_tables(self, project_id: str, version: str) -> dict[str, bytes] | None:
+        """The `data/` tables kept with `version`; None for a version kept without them."""
+        folder = self.version_folder(project_id, version) / "tables"
+        if not folder.is_dir():
+            return None
+        return {
+            path.relative_to(folder).as_posix(): path.read_bytes()
+            for path in sorted(folder.rglob("*"))
+            if path.is_file()
+        }
+
+    def add_version(
+        self,
+        project_id: str,
+        files: dict[str, str],
+        note: str,
+        tables: dict[str, bytes] | None = None,
+    ) -> dict[str, Any]:
+        """Keep `files` (and the `data/` tables, D-191) as the next setup version; its record."""
         with self._lock:
             versions = self.versions(project_id)
             number = len(versions) + 1
@@ -150,6 +167,11 @@ class ProcessStore:
             if folder.exists():
                 shutil.rmtree(folder)
             write_config(folder, files)
+            for path, data in (tables or {}).items():
+                target = folder / "tables" / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+            (folder / "tables").mkdir(exist_ok=True)
             record = {
                 "version": version_id(number),
                 "label": f"Setup {number}",
@@ -193,6 +215,18 @@ def read_config(folder: Path) -> dict[str, str]:
         name: (folder / name).read_text(encoding="utf-8")
         for name in CONFIG_FILES
         if (folder / name).is_file() and not (folder / name).is_symlink()
+    }
+
+
+def data_tables(folder: Path) -> dict[str, bytes]:
+    """Every file under `folder/data`, by its path in the project."""
+    data = folder / "data"
+    if not data.is_dir():
+        return {}
+    return {
+        path.relative_to(folder).as_posix(): path.read_bytes()
+        for path in sorted(data.rglob("*"))
+        if path.is_file() and not path.is_symlink()
     }
 
 

@@ -15,7 +15,7 @@ import json
 import logging
 import math
 import zipfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +28,7 @@ from twinflow.application.process_port import (
 from twinflow.application.process_store import (
     ProcessStore,
     config_digest,
+    data_tables,
     now,
     read_config,
     slug,
@@ -149,6 +150,8 @@ class ProcessProjects:
         self.store = store
         self.repository = repository
         self._checks: dict[str, tuple[tuple[Any, ...], dict[str, Any]]] = {}
+        # called with (project_id, path) after a file is put; the setup editor listens
+        self.after_put: list[Callable[[str, str], None]] = []
 
     # Reading ----------------------------------------------------------------------
 
@@ -343,6 +346,8 @@ class ProcessProjects:
     def put_file(self, project_id: str, path: str, data: bytes) -> dict[str, Any]:
         self.projects.put_file(project_id, path, data)
         self._keep_states(project_id, [path])
+        for listener in self.after_put:
+            listener(project_id, path)
         return self.view(project_id)
 
     def delete_file(self, project_id: str, path: str) -> dict[str, Any]:
@@ -419,7 +424,9 @@ class ProcessProjects:
             newest = self.store.newest(project_id)
             if newest is not None and newest["digest"] == config_digest(files):
                 return newest
-            return self.store.add_version(project_id, files, note)
+            return self.store.add_version(
+                project_id, files, note, data_tables(self.folder(project_id))
+            )
 
     # What-ifs ---------------------------------------------------------------------------
 

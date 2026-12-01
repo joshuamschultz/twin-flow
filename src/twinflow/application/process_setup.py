@@ -20,7 +20,7 @@ from typing import Any
 
 from twinflow.application.process_port import CONFIG_FILES, ProcessCaller
 from twinflow.application.process_projects import ProcessProjects, digest
-from twinflow.application.process_store import ProcessStore, now, write_config
+from twinflow.application.process_store import ProcessStore, data_tables, now, write_config
 from twinflow.application.projects import KIND
 from twinflow.application.repository import WorkspaceRepository
 from twinflow.model.loader import parse_document
@@ -137,6 +137,7 @@ class SetupEditor:
         self.store = store
         self.caller = caller
         self.repository = repository
+        projects.after_put.append(self.table_replaced)
 
     # Reading ---------------------------------------------------------------------------
 
@@ -147,10 +148,36 @@ class SetupEditor:
             draft = self.store.draft(project_id)
             based_on = draft["based_on"] if draft else newest["version"]
             base_files = self.store.version_files(project_id, based_on)
+            base_tables = self.store.version_tables(project_id, based_on)
             if draft is None:
-                return self._model(project_id, based_on, base_files, base_files, [], False)
+                return self._model(
+                    project_id, based_on, base_files, base_files, [], False, base_tables
+                )
             files, issues = self._build(project_id, draft)
-            return self._model(project_id, based_on, files, base_files, issues, True)
+            return self._model(project_id, based_on, files, base_files, issues, True, base_tables)
+
+    def table_replaced(self, project_id: str, path: str) -> None:
+        """A new table that feeds the setup (the people list, D-191) opens a draft, so the
+        editor shows what it changes and saving it makes the next setup."""
+        if not path.startswith("data/"):
+            return
+        with self.store.lock():
+            newest = self.store.newest(project_id)
+            if newest is None or self.store.draft(project_id) is not None:
+                return
+            if path not in self._setup_tables(project_id, newest["version"]):
+                return
+            self.store.keep_draft(
+                project_id,
+                {"based_on": newest["version"], "start": newest["version"], "ops": []},
+            )
+
+    def _setup_tables(self, project_id: str, version: str) -> set[str]:
+        files = self.store.version_files(project_id, version)
+        described = self._describe(project_id, "tables", files)
+        return {
+            str(t.get("path")) for t in described.get("tables", []) if t.get("feeds") == "setup"
+        }
 
     def versions(self, project_id: str) -> builtins.list[dict[str, Any]]:
         self.projects.ensure_setup(project_id, note="First setup")
@@ -163,7 +190,13 @@ class SetupEditor:
         number = int(version[1:])
         older = against or (f"c{number - 1}" if number > 1 else version)
         old = self.store.version_files(project_id, older)
-        return self._changes(project_id, old, new)
+        return self._changes(
+            project_id,
+            old,
+            new,
+            old_tables=self.store.version_tables(project_id, older),
+            new_tables=self.store.version_tables(project_id, version),
+        )
 
     def _version(self, project_id: str, record: dict[str, Any], current: bool) -> dict[str, Any]:
         rows, _ = self.repository.page(
@@ -247,7 +280,9 @@ class SetupEditor:
             problems = [i for i in model["issues"] if i["level"] == "problem"]
             if problems:
                 raise SetupConflict("Fix the problems in the draft first, then save.", problems)
-            record = self.store.add_version(project_id, files, note)
+            record = self.store.add_version(
+                project_id, files, note, data_tables(self.projects.folder(project_id))
+            )
             self._write_project(project_id, files, record)
             self.store.drop_draft(project_id)
         self.repository.append_audit(now(), "setup_save", "project", project_id, record["version"])
@@ -275,14 +310,26 @@ class SetupEditor:
 
     # Building -------------------------------------------------------------------------
 
-    def _work(self, project_id: str, name: str, files: dict[str, str]) -> Path:
-        """A copy of the project folder with `files` as its config files."""
+    def _work(
+        self,
+        project_id: str,
+        name: str,
+        files: dict[str, str],
+        tables: dict[str, bytes] | None = None,
+    ) -> Path:
+        """A copy of the project folder with `files` as its config files and, when given,
+        `tables` as its `data/` folder (the tables a setup version was kept with)."""
         folder = self.store.base(project_id) / "work" / name
         shutil.rmtree(folder, ignore_errors=True)
         shutil.copytree(self.projects.folder(project_id), folder, symlinks=True)
         for config in CONFIG_FILES:
             (folder / config).unlink(missing_ok=True)
         write_config(folder, files)
+        if tables is not None:
+            shutil.rmtree(folder / "data", ignore_errors=True)
+            for path, data in tables.items():
+                (folder / path).parent.mkdir(parents=True, exist_ok=True)
+                (folder / path).write_bytes(data)
         return folder
 
     def _build(
@@ -313,11 +360,17 @@ class SetupEditor:
         }
         return built, list(issues.values())
 
-    def _describe(self, project_id: str, name: str, files: dict[str, str]) -> dict[str, Any]:
+    def _describe(
+        self,
+        project_id: str,
+        name: str,
+        files: dict[str, str],
+        tables: dict[str, bytes] | None = None,
+    ) -> dict[str, Any]:
         if parse_problems(files):
             return {"groups": [], "steps": [], "settings": [], "tables": [], "issues": []}
         try:
-            return self.caller.describe_setup(self._work(project_id, name, files))
+            return self.caller.describe_setup(self._work(project_id, name, files, tables))
         except Exception as exc:  # noqa: BLE001 - the editor still opens on the file view
             log.exception("describe setup failed: %s", project_id)
             return {
@@ -336,11 +389,16 @@ class SetupEditor:
         base_files: dict[str, str],
         edit_issues: Sequence[dict[str, Any]],
         has_draft: bool,
+        base_tables: dict[str, bytes] | None = None,
     ) -> dict[str, Any]:
         view = self.projects.view(project_id)
         parsing = parse_problems(files)
         described = self._describe(project_id, "model", files)
-        old = flatten(self._describe(project_id, "base", base_files)) if has_draft else {}
+        old = (
+            flatten(self._describe(project_id, "base", base_files, base_tables))
+            if has_draft
+            else {}
+        )
         issues = [*parsing, *edit_issues, *described.get("issues", [])]
         problems = {i.get("path"): i["words"] for i in issues if i.get("level") == "problem"}
         self._mark_fields(described, old, problems)
@@ -360,7 +418,9 @@ class SetupEditor:
             "steps": described.get("steps", []),
             "settings": described.get("settings", []),
             "tables": described.get("tables", []),
-            "diff": self._changes(project_id, base_files, files, issues) if has_draft else [],
+            "diff": self._changes(project_id, base_files, files, issues, base_tables)
+            if has_draft
+            else [],
             "issues": [_full_issue(i) for i in issues],
             "files": [
                 {
@@ -404,10 +464,13 @@ class SetupEditor:
         old_files: dict[str, str],
         new_files: dict[str, str],
         issues: Sequence[dict[str, Any]] = (),
+        old_tables: dict[str, bytes] | None = None,
+        new_tables: dict[str, bytes] | None = None,
     ) -> builtins.list[dict[str, Any]]:
-        """`Change[]`: each changed value in words, then each file changed by hand."""
-        old = flatten(self._describe(project_id, "old", old_files))
-        new = flatten(self._describe(project_id, "new", new_files))
+        """`Change[]`: each changed value in words, then each file changed by hand.
+        `old_tables` are the `data/` tables the old side was kept with."""
+        old = flatten(self._describe(project_id, "old", old_files, old_tables))
+        new = flatten(self._describe(project_id, "new", new_files, new_tables))
         bad = {i.get("path") for i in issues if i.get("level") == "problem"}
         changes = []
         for path, field in new.items():

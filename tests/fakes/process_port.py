@@ -20,6 +20,7 @@ reads the folder it is given, so uploads, saved what-ifs and setup edits change 
 from __future__ import annotations
 
 import copy
+import csv
 import hashlib
 import json
 import os
@@ -70,6 +71,20 @@ def write_edits(folder: Path, edits: Mapping[str, Any]) -> None:
     lines = [f"  {json.dumps(path)}: {json.dumps(value)}" for path, value in edits.items()]
     block = "\n".join([EDITS, *lines]) if lines else ""
     twin.write_text("\n".join(part for part in (head, block) if part) + "\n", encoding="utf-8")
+
+
+def _people_list(folder: Path) -> dict[str, int]:
+    """`lanes[<lane>].people` from `data/labor.csv`, when it has a `lane` column."""
+    path = folder / "data" / "labor.csv"
+    if not path.is_file():
+        return {}
+    counts: dict[str, int] = {}
+    for row in csv.DictReader(path.read_text(encoding="utf-8").splitlines()):
+        if row.get("lane"):
+            counts[f"lanes[{row['lane']}].people"] = (
+                counts.get(f"lanes[{row['lane']}].people", 0) + 1
+            )
+    return counts
 
 
 def _whatif_files(folder: Path) -> list[Path]:
@@ -241,7 +256,8 @@ class FakeProcessPort:
 
     def describe_setup(self, folder: Path) -> dict[str, Any]:
         setup = copy.deepcopy(WORKSPACE["setup"])
-        edits = read_edits(folder)
+        # the people list (`data/labor.csv`, person and lane) sets how many people a lane has
+        edits = {**_people_list(folder), **read_edits(folder)}
         for group in setup["groups"]:
             for item in group["items"]:
                 for field in item["fields"]:

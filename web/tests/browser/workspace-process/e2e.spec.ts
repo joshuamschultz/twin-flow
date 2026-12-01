@@ -169,6 +169,25 @@ test("upload, import, ask three questions, compare, change the setup, run again"
   await expect(
     page.getByRole("region", { name: /^What changes in Setup/ }),
   ).toContainText(/People/);
+  // replacing the people list (a setup table) shows in the same draft (D-191)
+  const labor = page
+    .getByRole("region", { name: /^Tables/ })
+    .getByRole("listitem")
+    .filter({ hasText: "labor.csv" });
+  const chooser = page.waitForEvent("filechooser");
+  await labor.getByRole("button", { name: "Replace labor.csv" }).click();
+  await (
+    await chooser
+  ).setFiles({
+    name: "labor.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "person,lane,rate\nAna,order_desk,27\nBo,order_desk,27\nCy,order_desk,27\n",
+    ),
+  });
+  await expect(
+    page.getByRole("region", { name: /^What changes in Setup/ }),
+  ).toContainText(/People: \d+ → 3/);
   await axeClean(page, "setup");
   await shoot(page, "setup");
   await page.getByRole("button", { name: "Save as Setup 2" }).click();
