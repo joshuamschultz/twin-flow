@@ -9,6 +9,9 @@ const apiTarget = process.env.TWINFLOW_API_TARGET ?? "http://127.0.0.1:8000";
 
 export default defineConfig({
   plugins: [react()],
+  // Crawl every page at start, so a cold dev server does not find a new dependency
+  // mid-session, re-bundle, and reload the page under a running browser test.
+  optimizeDeps: { entries: ["index.html", "process.html", "report.html"] },
   server: {
     proxy: {
       "/docs": { target: apiTarget, changeOrigin: true },
