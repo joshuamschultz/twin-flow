@@ -12,7 +12,6 @@ person did not give is a guess: it is listed in `economics.assumed` or on the la
 
 from __future__ import annotations
 
-import csv
 import json
 import re
 from collections.abc import Iterable, Mapping, Sequence
@@ -21,6 +20,7 @@ from typing import Any
 
 from twinflow.process.canvas import SCHEMA_VERSION, check_canvas, parse_canvas
 from twinflow.process.overlay import init_overlay, write_overlay
+from twinflow.process.tables import TableError, read_table
 
 REQUIRED_COLUMNS = ("step", "who", "minutes")
 OPTIONAL_COLUMNS = (
@@ -156,11 +156,10 @@ def _non_negative(text: str) -> float | None:
 
 def _read_rows(source: str | Path | Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     if isinstance(source, str | Path):
-        path = Path(source)
-        if not path.is_file():
-            raise StartError([f"I cannot find the steps table at {path}."])
-        with path.open(newline="", encoding="utf-8-sig") as handle:
-            source = list(csv.DictReader(handle))
+        try:
+            source = read_table(source, "steps")
+        except TableError as error:
+            raise StartError(error.problems) from None
     return [{_normal_key(k): v for k, v in row.items() if k is not None} for row in source]
 
 

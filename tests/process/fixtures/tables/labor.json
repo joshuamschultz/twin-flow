@@ -1,0 +1,5 @@
+[
+  {"person": "Ana", "lane": "Sales", "rate": 60, "hours_per_week": 40, "days_per_week": 5, "available": "90%", "start_date": "2026-01-05"},
+  {"person": "Ben", "lane": "Finance", "rate": 70, "hours_per_week": 20, "days_per_week": 3, "available": 0.5, "start_date": "2026-02-01", "end_date": "2026-12-31"},
+  {"person": "Cy", "lane": "Warehouse", "rate": 40, "hours_per_week": 40, "days_per_week": 5, "available": 1}
+]

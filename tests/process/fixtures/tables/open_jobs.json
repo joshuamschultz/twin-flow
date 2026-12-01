@@ -1,0 +1,6 @@
+{"rows": [
+  {"job_id": "J-1", "step": "Enter the order", "left_hours": 2.5, "due_date": "2026-12-05", "priority": 1, "won": true, "qty": 10},
+  {"job_id": "J-2", "step": "Pick the parts", "done_share": "60%", "due_date": "2026-12-08", "priority": 2, "won": false, "qty": 25},
+  {"job_id": "J-3", "step": "Ship it", "left_hours": 1, "due_date": "2026-12-10", "priority": 0, "won": "true", "qty": 5},
+  {"job_id": "J-4", "step": "Check credit", "done_share": 90, "due_date": "2026-12-11", "priority": 3, "won": "no", "qty": 40}
+]}
