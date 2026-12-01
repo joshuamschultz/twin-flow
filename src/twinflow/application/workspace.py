@@ -165,7 +165,12 @@ class Workspace:
                 "max_active_jobs": self.max_active_jobs,
                 "max_wall_seconds": 120,
             },
-            "supported_profiles": ["manufacturing.basic", "office.basic", "supply_chain.basic"],
+            "supported_profiles": [
+                "manufacturing.basic",
+                "office.basic",
+                "process.basic",
+                "supply_chain.basic",
+            ],
             "agent_workflow": [
                 "discover schema",
                 "collect facts",

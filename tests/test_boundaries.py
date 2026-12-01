@@ -786,3 +786,27 @@ def test_extensions_load_files_only_by_spec_from_file_location() -> None:
     assert offenders == [], offenders
     loader = (EXTENSIONS / "loader.py").read_text()
     assert "importlib.util.spec_from_file_location" in loader
+
+
+PROCESS = SRC / "process"
+# The process twin is a library under the surfaces: the CLI, service and MCP call it (D-181).
+_PROCESS_FORBIDDEN = ("application", "service", "mcp", "cli")
+
+
+def test_process_imports_no_surface_package() -> None:
+    prefixes = tuple(f"twinflow.{name}" for name in _PROCESS_FORBIDDEN)
+    offenders = [o for p in sorted(PROCESS.rglob("*.py")) for o in _imports_under(p, prefixes)]
+    assert offenders == [], offenders
+
+
+def test_process_domain_adapter_reaches_process_only_lazily() -> None:
+    """`twinflow.process` imports the registry, so the adapter imports it inside methods."""
+    adapter = SRC / "domain" / "process" / "adapter.py"
+    tree = ast.parse(adapter.read_text(), filename=str(adapter))
+    top = [
+        name
+        for node in tree.body
+        if isinstance(node, ast.Import | ast.ImportFrom)
+        for name in _imported_names(node, ["twinflow", "domain", "process"])
+    ]
+    assert not [n for n in top if n.startswith("twinflow.process")], top
