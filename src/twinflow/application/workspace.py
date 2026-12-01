@@ -16,6 +16,7 @@ from typing import IO, Any
 
 from twinflow.application import scenarios
 from twinflow.application.linear_draft import LinearDraft, compile_draft
+from twinflow.application.projects import ProjectError, ProjectLimits, ProjectStore
 from twinflow.application.repository import WorkspaceRepository
 from twinflow.application.schedule_intake import decode_upload, preview_mapping
 from twinflow.application.schedule_problem import (
@@ -53,6 +54,17 @@ def _dispatch_mode(result: dict[str, Any]) -> str:
     return "piece_dispatch" if "schedule_baseline" in result else "scenario_dispatch"
 
 
+def _job_labels(scenario: dict[str, Any]) -> dict[str, Any]:
+    """What run history filters on, fixed when the job is submitted (T-307)."""
+    capsule = scenario["capsule"]
+    request = capsule.get("experiment", {}).get("request")
+    return {
+        "project_id": scenario.get("project_id"),
+        "domain": str(capsule["model"].get("domain", "manufacturing")),
+        "request": request if isinstance(request, str) else None,
+    }
+
+
 class Workspace:
     """One trusted local workspace with immutable scenarios and bounded experiments."""
 
@@ -67,6 +79,7 @@ class Workspace:
         max_evidence_rows: int = 1_000,
         max_content_bytes: int = 5_242_880,
         deployment_mode: str = "local",
+        project_limits: ProjectLimits | None = None,
     ) -> None:
         workspace_root = Path(root).resolve()
         workspace_root.mkdir(parents=True, exist_ok=True)
@@ -92,6 +105,7 @@ class Workspace:
         self._canceled: set[str] = set()
         self._active: set[str] = set()
         self.repository.recover_jobs(_now())
+        self.projects = ProjectStore(self.repository, project_limits)
 
     def close(self) -> None:
         if self._closed:
@@ -191,6 +205,7 @@ class Workspace:
         name: str,
         parent_id: str | None = None,
         draft_link: dict[str, Any] | None = None,
+        project_id: str | None = None,
     ) -> dict[str, Any]:
         if self.repository.count("scenarios") >= self.max_records_per_kind:
             raise ValueError("Scenario quota reached")
@@ -200,6 +215,7 @@ class Workspace:
             "name": name.strip() or "Untitled scenario",
             "digest": capsule.digest,
             "parent_id": parent_id,
+            "project_id": project_id,
             "created_at": _now(),
             "capsule": capsule.to_dict(),
             "summary": scenarios.describe(capsule),
@@ -211,12 +227,43 @@ class Workspace:
         self.repository.append_audit(_now(), "import", "scenario", record["id"], "created")
         return record
 
+    def import_project(
+        self, project_id: str, file: str | None = None, name: str | None = None
+    ) -> dict[str, Any]:
+        """Import a project's scenario capsule with its tables read from the project folder.
+
+        `file` names the `*.twin.yaml`; without it the project must hold exactly one.
+        KeyError when the project or the named file is missing; ValueError when the
+        capsule is not valid.
+        """
+        if file is None:
+            choices = self.projects.capsules(project_id)
+            if len(choices) != 1:
+                raise ProjectError(
+                    "This project has no .twin.yaml scenario file."
+                    if not choices
+                    else "Name the scenario file to import: " + ", ".join(choices) + "."
+                )
+            file = choices[0]
+        path = self.projects.resolve(project_id, file)
+        capsule = scenarios.load_capsule(path, self.projects.limits.max_file_bytes)
+        project = self.projects.get(project_id)
+        record = self.import_scenario(
+            json.dumps(capsule.to_dict(), allow_nan=False),
+            name or f"{project['name']} · {file.removesuffix('.twin.yaml')}",
+            project_id=project_id,
+        )
+        self.repository.append_audit(_now(), "project_import", "project", project_id, "imported")
+        return record
+
     def branch(self, scenario_id: str, name: str, content: str) -> dict[str, Any]:
         parent = self.repository.get("scenarios", scenario_id)
         # Explicit edited content is validated. Parent relationship is server-owned.
         child = scenarios.validate_content(content).to_dict()
         child["provenance"]["parent_digest"] = parent["digest"]
-        return self.import_scenario(json.dumps(child), name, scenario_id)
+        return self.import_scenario(
+            json.dumps(child), name, scenario_id, project_id=parent.get("project_id")
+        )
 
     def submit(self, scenario_id: str, reps: int, seed: int, key: str) -> dict[str, Any]:
         if (
@@ -233,6 +280,7 @@ class Workspace:
         proposed = {
             "id": uuid.uuid4().hex,
             "scenario_id": scenario_id,
+            **_job_labels(scenario),
             "status": "queued",
             "created_at": _now(),
             "reps": reps,
@@ -281,6 +329,7 @@ class Workspace:
         proposed = {
             "id": uuid.uuid4().hex,
             "scenario_id": scenario["id"],
+            **_job_labels(scenario),
             "schedule_snapshot_id": snapshot_id,
             "status": "queued",
             "created_at": _now(),

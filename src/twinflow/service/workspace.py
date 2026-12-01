@@ -53,6 +53,7 @@ class ScenarioResponse(BaseModel):
     name: str
     digest: str
     parent_id: str | None
+    project_id: str | None = None
     created_at: str
     capsule: dict[str, Any]
     summary: dict[str, Any]
@@ -63,6 +64,9 @@ class ScenarioResponse(BaseModel):
 class JobResponse(BaseModel):
     id: str
     scenario_id: str
+    project_id: str | None = None
+    domain: str | None = None
+    request: str | None = None
     status: Literal[
         "queued", "running", "completed", "failed", "canceled", "cancel_requested", "interrupted"
     ]

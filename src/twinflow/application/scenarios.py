@@ -32,6 +32,11 @@ def validate_content(content: str) -> ScenarioCapsule:
     return validate_capsule(loads(content))
 
 
+def load_capsule(path: Path, max_bytes: int) -> ScenarioCapsule:
+    """A capsule file with the tables it names read from its folder, validated."""
+    return validate_capsule(ScenarioCapsule.load(path, max_bytes=max_bytes))
+
+
 def validate_capsule(capsule: ScenarioCapsule) -> ScenarioCapsule:
     """The capsule when it may run; raises with every issue otherwise."""
     issues = capsule.validate()
