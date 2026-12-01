@@ -60,7 +60,7 @@ _LANE_FIELDS = frozenset(
 _LEVER_FIELDS = frozenset(
     {"id", "name", "tag", "group", "changes", "effort", "build_cost", "run_cost_month", "actor"}
 )
-_ECONOMICS_FIELDS = frozenset(
+ECONOMICS_FIELDS = frozenset(
     {
         "jobs_per_month",
         "target_jobs_per_month",
@@ -297,7 +297,7 @@ def parse_economics(raw: Mapping[str, Any] | None) -> Economics:
         win_rate=_opt_float(data.get("win_rate")),
         hours_per_day=float(data.get("hours_per_day") or 8.0),
         workdays_per_month=float(data.get("workdays_per_month") or 21.7),
-        extra=_extra(data, _ECONOMICS_FIELDS),
+        extra=_extra(data, ECONOMICS_FIELDS),
     )
 
 
