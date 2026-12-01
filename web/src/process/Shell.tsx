@@ -65,6 +65,8 @@ export function ProcessShell(props: {
   footer?: ReactNode;
   builderOpen?: boolean;
   aside?: ReactNode;
+  /** False inside the workspace: its run header holds the crumb and the actions. */
+  topRow?: boolean;
   children: ReactNode;
 }) {
   const shell = useContext(ShellContext);
@@ -83,24 +85,26 @@ export function ProcessShell(props: {
       >
         <div className="tfp-shift">
           <header className="tf-top">
-            <div className="tf-wrap tf-top-row">
-              {shell === "offline" && (
-                <span className="tf-brand">
-                  twinflow<i>.</i>
-                </span>
-              )}
-              <span className="tf-crumb">{props.crumb}</span>
-              <span className="tf-spacer" />
-              <ThemeToggle />
-              <button
-                type="button"
-                className="tf-btn"
-                onClick={() => window.print()}
-              >
-                Print
-              </button>
-              {props.actions}
-            </div>
+            {props.topRow !== false && (
+              <div className="tf-wrap tf-top-row">
+                {shell === "offline" && (
+                  <span className="tf-brand">
+                    twinflow<i>.</i>
+                  </span>
+                )}
+                <span className="tf-crumb">{props.crumb}</span>
+                <span className="tf-spacer" />
+                <ThemeToggle />
+                <button
+                  type="button"
+                  className="tf-btn"
+                  onClick={() => window.print()}
+                >
+                  Print
+                </button>
+                {props.actions}
+              </div>
+            )}
             <div className="tf-wrap tfp-bar-row">
               <nav className="tf-tabs" aria-label="Sections">
                 {props.sections.map((s) => (
