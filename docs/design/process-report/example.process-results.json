@@ -343,7 +343,7 @@
    "tone": "warn",
    "title": "Most of these numbers are guesses.",
    "body": "30 of 33 numbers are marked as guesses. Check hourly rates and the hands-on time for quotes first.",
-   "section": "assumptions"
+   "section": "details"
   },
   {
    "id": "volume",

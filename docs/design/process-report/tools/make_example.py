@@ -518,7 +518,7 @@ def main():
                   f"{round(today['summary']['escaped_per_100']['mean'])}."), "section": "errors"},
         {"id": "guesses", "tone": "warn", "title": "Most of these numbers are guesses.",
          "body": "31 of 36 numbers are marked as guesses. Check hourly rates and the hands-on time for quotes first.",
-         "section": "assumptions"},
+         "section": "details"},
         {"id": "volume", "tone": "info", "title": "The CFO runs out of time near 9 orders a month.",
          "body": "You want 6 a month. Today's process holds at 6. It breaks at about 9.", "section": "volume"},
     ]

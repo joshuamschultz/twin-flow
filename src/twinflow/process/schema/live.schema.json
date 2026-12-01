@@ -1,0 +1,237 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "twinflow/process/live.schema.json",
+  "title": "LiveMeta",
+  "description": "GET /api/process/meta (DATA-CONTRACT.md section 2.1). LiveRunRequest, LiveRunResponse and LiveRunIssues are in $defs.",
+  "type": "object",
+  "properties": {
+    "live": {
+      "const": true
+    },
+    "max_runs": {
+      "type": "integer"
+    },
+    "typical_seconds": {
+      "type": "number"
+    },
+    "volume": {
+      "type": "object",
+      "title": "LiveVolume",
+      "properties": {
+        "min_x": {
+          "type": "number"
+        },
+        "max_x": {
+          "type": "number"
+        },
+        "step_x": {
+          "type": "number"
+        },
+        "jobs_per_month": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "min_x",
+        "max_x",
+        "step_x",
+        "jobs_per_month"
+      ],
+      "additionalProperties": false
+    },
+    "start_from": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "LiveStartFrom",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "LiveStep",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "can_use": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warn": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "locked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "can_use",
+          "warn",
+          "locked"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "live",
+    "max_runs",
+    "typical_seconds",
+    "volume",
+    "start_from",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "LiveRunRequest": {
+      "type": "object",
+      "title": "LiveRunRequest",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "based_on": {
+          "type": "string"
+        },
+        "assign": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "volume_x": {
+          "type": "number"
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "break_even",
+              "volume_sweep"
+            ]
+          }
+        }
+      },
+      "required": [
+        "label",
+        "based_on",
+        "assign",
+        "volume_x",
+        "include"
+      ],
+      "additionalProperties": false
+    },
+    "LiveRunResponse": {
+      "type": "object",
+      "title": "LiveRunResponse",
+      "properties": {
+        "scenario": {
+          "$ref": "twinflow/process/results.schema.json#/$defs/ScenarioOk"
+        },
+        "break_even": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "$ref": "twinflow/process/results.schema.json#/$defs/BreakEven"
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "volume_sweep": {
+          "anyOf": [
+            {
+              "$ref": "twinflow/process/results.schema.json#/$defs/SweepScenario"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "beats_pick": {
+          "type": "boolean"
+        },
+        "twin_yaml": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "scenario",
+        "break_even",
+        "volume_sweep",
+        "beats_pick",
+        "twin_yaml",
+        "seconds"
+      ],
+      "additionalProperties": false
+    },
+    "LiveRunIssues": {
+      "type": "object",
+      "title": "LiveRunIssues",
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "LiveIssue",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "step": {
+                "type": "string"
+              },
+              "words": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "path",
+              "words"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "issues"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
