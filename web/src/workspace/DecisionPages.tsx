@@ -111,7 +111,7 @@ export function findDecision(page: string): {
   return null;
 }
 
-const LEVEL: Record<
+export const LEVEL: Record<
   string,
   { label: string; kind: "ok" | "risk" | "late" } | undefined
 > = {

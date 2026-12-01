@@ -556,9 +556,10 @@ export interface RunRow {
   seed: number;
 }
 
+/** B.2 a run group; each job in the one-job shape (`progress` is `{done, of, eta_seconds}`). */
 export interface RunGroup {
   group: string;
-  jobs: RunRow[];
+  jobs: RunJob[];
 }
 
 /** B.3 filters. `as_of=none` is "a normal month", `whatif=none` is no change. */
@@ -709,6 +710,8 @@ export interface SetupModel {
     fpy: number;
     problems?: Record<string, string>;
   }[];
+  /** All the steps, when `steps` holds only the first ones (the design example). */
+  steps_total?: number;
   settings: Field[];
   tables: {
     path: string;
@@ -918,16 +921,16 @@ export function normalizeJob<R = unknown>(raw: RawJob): RunJob<R> {
 export const runsApi = {
   /** One run per what-if entry, same seed. 422 for a forecast with no state; 409 with a
    *  plain sentence when the group is larger than the job limit. */
-  submit: async (
-    projectId: string,
-    body: RunRequest,
-  ): Promise<{ group: string; jobs: RunJob[] }> => {
+  submit: async (projectId: string, body: RunRequest): Promise<RunGroup> => {
     const reply = await sendJson<{ group: string; jobs: RawJob[] }>(
       "POST",
       `/projects/${enc(projectId)}/runs`,
       body,
     );
-    return { group: reply.group, jobs: reply.jobs.map((j) => normalizeJob(j)) };
+    return {
+      group: reply.group,
+      jobs: (reply.jobs ?? []).map((j) => normalizeJob(j)),
+    };
   },
   /** Newest first. `next` (the X-Next-Cursor header) goes in `before` for the next page. */
   list: async (
@@ -967,12 +970,20 @@ export const clientsApi = {
   list: () => sendJson<ClientRow[]>("GET", "/clients"),
   portfolio: (id: string) =>
     sendJson<WorkspacePortfolio>("GET", `/clients/${enc(id)}/portfolio`),
-  refresh: (id: string, only?: "stale" | "missing" | "all") =>
-    sendJson<RunGroup>(
+  refresh: async (
+    id: string,
+    only?: "stale" | "missing" | "all",
+  ): Promise<RunGroup> => {
+    const reply = await sendJson<{ group: string; jobs: RawJob[] }>(
       "POST",
       `/clients/${enc(id)}/refresh`,
       only ? { only } : {},
-    ),
+    );
+    return {
+      group: reply.group,
+      jobs: (reply.jobs ?? []).map((j) => normalizeJob(j)),
+    };
+  },
   exportUrl: (id: string) =>
     `/api/workspace/clients/${enc(id)}/portfolio/export`,
 };
