@@ -17,6 +17,7 @@ import {
   findDecision,
 } from "./DecisionPages";
 import { Integrations } from "./Integrations";
+import { domainView } from "./domains";
 
 const navigation = [
   { id: "library", icon: "layers", label: "Scenario library" },
@@ -375,20 +376,14 @@ export default function WorkspaceApp() {
                     >
                       <span className={`ws-example-icon color-${i % 3}`}>
                         <Icon
-                          name={
-                            example.domain === "supply_chain" ? "box" : "flow"
-                          }
+                          name={domainView(example.domain).example.icon}
                           size={21}
                         />
                       </span>
                       <div>
                         <strong>{example.name}</strong>
                         <small>
-                          {example.domain === "supply_chain"
-                            ? "Multi-tier materials, dates & evidence"
-                            : example.domain === "office"
-                              ? "Tasks, approvals & information flow"
-                              : "Production flow & resource capacity"}
+                          {domainView(example.domain).example.blurb}
                         </small>
                       </div>
                       <Icon name="arrow" size={17} />

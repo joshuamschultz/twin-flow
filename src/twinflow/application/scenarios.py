@@ -222,32 +222,13 @@ def _state_capture(
 
 def describe_domain(capsule: ScenarioCapsule, domain: str) -> dict[str, Any]:
     description: dict[str, Any] = dict(registry.describe(domain, capsule.model, capsule.snapshot))
-    nodes: list[dict[str, Any]] = []
-    edges: list[dict[str, Any]] = []
-    if domain == "supply_chain":
-        for item in capsule.model.get("items", []):
-            nodes.append({"id": item["id"], "label": item["id"], "kind": item["kind"]})
-        for bom in capsule.model.get("bom_revisions", []):
-            for line in bom.get("lines", []):
-                edges.append(
-                    {
-                        "source": line["item_id"],
-                        "target": bom["assembly_item_id"],
-                        "label": str(line["quantity"]) + " " + line["uom"],
-                    }
-                )
-        count = len(capsule.snapshot.get("orders", []))
-    else:
-        for node in description.get("nodes", []):
-            nodes.append({**node, "label": node["id"], "kind": "task", "skill": node.get("role")})
-        for edge in description.get("edges", []):
-            edges.append({"source": edge["from"], "target": edge["to"], "label": "requires"})
-        count = len(capsule.snapshot.get("cases", []))
+    graph = registry.describe_graph(domain, capsule.model, capsule.snapshot, description)
+    nodes = list(graph["nodes"])
     return {
         "domain": domain,
         "nodes": nodes,
-        "edges": edges,
-        "orders": count,
+        "edges": list(graph["edges"]),
+        "orders": graph["orders"],
         "processes": len(nodes),
         "stocks": len(capsule.snapshot.get("inventory", [])),
         "description": description,
@@ -292,12 +273,7 @@ def evaluate_domain(
                 "max_wall_seconds": min(remaining, 30),
             },
         )
-        if domain == "office":
-            office_metrics = sample.get("metrics")
-            horizon = sample.get("horizon")
-            if not isinstance(office_metrics, dict) or not isinstance(horizon, (int, float)):
-                raise ValueError("Office adapter returned invalid metrics or horizon")
-            office_metrics["elapsed_simulation_seconds"] = float(horizon)
+        registry.finish_replication(domain, sample)
         samples.append(sample)
     keys = samples[0].get("metrics", {}).keys()
     metrics = {key: sum(float(sample["metrics"][key]) for sample in samples) / reps for key in keys}
