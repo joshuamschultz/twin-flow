@@ -161,6 +161,32 @@ class RoutingPolicy:
         return self._branches[-1][1]
 
 
+Sink = Stock | list[Bundle]
+
+
+class ForkPolicy:
+    """Graph routing for one output `thing` (G2): a list of edges, each sending a copy.
+
+    An edge `(prob, sink, else_sink)` with `prob is None` always takes a copy, so two
+    such edges fork the job. With a `prob`, one uniform draw per edge decides: below
+    `prob` the copy goes to `sink`, otherwise to `else_sink` (a skip), or nowhere when
+    that is `None`. The caller (Location) owns the draws, as with `RoutingPolicy`.
+    """
+
+    def __init__(self, edges: list[tuple[float | None, Sink, Sink | None]]) -> None:
+        self.edges = edges
+
+    def targets(self, draws: list[float | None]) -> list[Sink]:
+        """The sinks one output goes to, given one draw per edge (None where unused)."""
+        chosen: list[Sink] = []
+        for (prob, sink, else_sink), u in zip(self.edges, draws, strict=True):
+            if prob is None or (u is not None and u < prob):
+                chosen.append(sink)
+            elif else_sink is not None:
+                chosen.append(else_sink)
+        return chosen
+
+
 class MaterialRequirementLike(Protocol):
     """Structural shape `spec.material_requirement` must have (COMP-007 contract).
 
@@ -388,7 +414,11 @@ class Location:
         """Step 1: pull the dispatch-preferred job per the pull rule, or wait."""
         while True:
             ordered = self._dispatch_order()
-            selected = self.spec.pull_rule.select(ordered, self._target_setup(ordered))
+            join = getattr(self.spec, "join", None)
+            if join is not None:
+                selected = _join_selection(ordered, join.inputs, join.key)
+            else:
+                selected = self.spec.pull_rule.select(ordered, self._target_setup(ordered))
             if selected:
                 selected_ids = {id(bundle) for bundle in selected}
                 self._queue = [b for b in self._queue if id(b) not in selected_ids]
@@ -397,6 +427,15 @@ class Location:
             if self._arrival_event.triggered:
                 self._arrival_event = self.env.event()
             yield self._arrival_event
+
+    def _transform_inputs(self, selected: list[Bundle]) -> list[Bundle]:
+        """A join (G3) fires once for one job: its inputs are copies of that job, so
+        the transform sees one unit of the basis thing. Otherwise the selection."""
+        join = getattr(self.spec, "join", None)
+        if join is None:
+            return selected
+        head = selected[0]
+        return [Bundle(qty=head.qty, thing=join.basis_thing, uom=head.uom, attrs=head.attrs)]
 
     def _time_generator(self, draw_key: str) -> np.random.Generator:
         """The run-time stream: the shared cycle-time stream, or with keyed draws a
@@ -498,7 +537,9 @@ class Location:
             # Steps 6-7: scrap is an ordinary output bundle, never a special case
             # (D-043), apply the transform, then emit every output to its
             # declared destination (a Stock is put() into; a list sink appended).
-            outputs = self.spec.transform.apply(selected, self.spec.registry)
+            outputs = self.spec.transform.apply(
+                self._transform_inputs(selected), self.spec.registry
+            )
             if getattr(self.spec, "split_output", False):
                 # Explode each produced lot into individual unit bundles, the
                 # inverse of a `batch_size` accumulation. A step that turns a lot
@@ -509,7 +550,29 @@ class Location:
                 # so within one order the split preserves that order's identity.
                 outputs = [unit for bundle in outputs for unit in _explode(bundle)]
             routers = getattr(self.spec, "routers", {})
+            forks: dict[str, ForkPolicy] = getattr(self.spec, "forks", {})
             for output_bundle in outputs:
+                fork = forks.get(output_bundle.thing)
+                if fork is not None:
+                    draws = [
+                        None
+                        if prob is None
+                        else self._gate_uniform(
+                            f"{draw_key}\x1fnext{index}\x1f{output_bundle.thing}"
+                        )
+                        for index, (prob, _sink, _else) in enumerate(fork.edges)
+                    ]
+                    for sink in fork.targets(draws):
+                        _send(
+                            sink,
+                            Bundle(
+                                output_bundle.qty,
+                                output_bundle.thing,
+                                output_bundle.uom,
+                                output_bundle.attrs,
+                            ),
+                        )
+                    continue
                 router = routers.get(output_bundle.thing)
                 if router is not None:
                     # Probabilistic quality gate: one draw from the dedicated
@@ -535,7 +598,9 @@ class Location:
                     job_bundle.thing,
                     record_lot_id,
                     "transform",
-                    sum(bundle.qty for bundle in selected),
+                    selected[0].qty
+                    if getattr(self.spec, "join", None) is not None
+                    else sum(bundle.qty for bundle in selected),
                     queue_arrival_time,
                     material_ready_time,
                     actual_start,
@@ -569,3 +634,23 @@ class Location:
                 self.labor_pool.release(operator_handle)
             self._available_machines.append(machine)
             self.machine_pool.release(machine_request)
+
+
+def _send(sink: Sink, bundle: Bundle) -> None:
+    """Deliver one output bundle: a Stock is put into, a list sink appended."""
+    if isinstance(sink, Stock):
+        sink.put(bundle)
+    else:
+        sink.append(bundle)
+
+
+def _join_selection(ordered: list[Bundle], inputs: int, key: str) -> list[Bundle]:
+    """The first job (in dispatch order) with `inputs` bundles queued under the same
+    `key` value, or [] when no job is complete yet (G3). Waiting holds nothing."""
+    groups: dict[str, list[Bundle]] = {}
+    for bundle in ordered:
+        group = groups.setdefault(str(bundle.attrs.get(key, id(bundle))), [])
+        group.append(bundle)
+        if len(group) == inputs:
+            return group
+    return []

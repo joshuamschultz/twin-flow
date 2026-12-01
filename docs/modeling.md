@@ -171,6 +171,38 @@ and what the draw is for (time, gate, `next` edge, defect, detect). The same job
 the same time and the same branch in every scenario, so deltas pair job by job
 (D-168). A rework loop gets a new draw on each visit.
 
+### Graph routing: go to, fork, skip
+
+```yaml
+locations:
+  - name: quote
+    next:
+      - {to: engineering}                         # always (one edge = go to)
+      - {to: credit_check, prob: 0.3, else: null} # by chance; else go to `else`
+```
+
+`next` sends the location's main output (its first `emits` thing) along each edge.
+An edge with no `prob` always takes a copy, so two or more such edges fork the job.
+An edge with `prob` takes a copy by chance; when the draw misses, the copy goes to
+`else` if you name one (a skip: `{to: review, prob: 0.3, else: ship}`), or nowhere.
+`to` and `else` name a location, a stock, or `null` (the job ends there). The target
+location must consume the routed thing. A location cannot have both `next` and a
+`quality_gate` on the same output.
+
+### Join matched by job
+
+```yaml
+locations:
+  - name: assemble_order
+    join: {inputs: 2, key: lot_id}   # key is optional; lot_id is the default
+```
+
+The location waits until `inputs` bundles with the same `key` value are in its queue,
+then fires once for that job. Bundles of other jobs are never paired by mistake.
+While it waits nothing is held: no machine and no operator. The firing counts as one
+unit of the job (its `qty` is one input's qty), and defect tags from all inputs are
+merged. A join cannot also have a `batch_size`.
+
 ## The plan
 
 A table (`.xlsx` first sheet, or `.csv`) with these columns:

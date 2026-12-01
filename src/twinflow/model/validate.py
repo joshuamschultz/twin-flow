@@ -181,6 +181,7 @@ def _graph_checks(
     errors.extend(_orphan_stock_checks(data, locations_by_name))
     errors.extend(_output_stock_destination_checks(data))
     errors.extend(_quality_gate_and_material_checks(data, locations_by_name))
+    errors.extend(_next_and_join_checks(data, locations_by_name))
     errors.extend(_supplier_checks(data))
 
     routing = cast(list[RawRoutingEntry], data.get("routing", []))
@@ -464,6 +465,9 @@ def _orphan_stock_checks(
             for branch in gate.get("branches") or []:
                 if branch.get("to") is not None:
                     referenced.add(str(branch["to"]))
+        for edge in loc.get("next") or []:
+            if isinstance(edge, dict):
+                referenced |= {str(edge[k]) for k in ("to", "else") if edge.get(k) is not None}
 
     stocks = cast(list[dict[str, Any]], data.get("stocks", []))
     # A stock named as another stock's upstream `supplier` is referenced, not an orphan.
@@ -561,6 +565,138 @@ def _quality_gate_and_material_checks(
                     ),
                 )
             )
+    return errors
+
+
+def _next_and_join_checks(
+    data: dict[str, Any], locations_by_name: dict[str, RawLocation]
+) -> list[ValidationError]:
+    """G2/G3 checks: every `next` edge names a real target that takes the routed
+    thing, a `prob` is a chance from 0 to 1, `next` and a `quality_gate` never route
+    the same output, and a `join` names how many inputs (2 or more) and a key."""
+    errors: list[ValidationError] = []
+    stock_names = {s["name"] for s in cast(list[dict[str, Any]], data.get("stocks", []))}
+    for idx, loc in enumerate(cast(list[RawLocation], data.get("locations", []))):
+        errors.extend(_next_checks(idx, loc, locations_by_name, stock_names))
+        errors.extend(_join_checks(idx, loc))
+    return errors
+
+
+def _next_target_error(
+    path: str,
+    target: object,
+    thing: str | None,
+    locations_by_name: dict[str, RawLocation],
+    stock_names: set[str],
+) -> ValidationError | None:
+    if target is None or target in stock_names:
+        return None
+    if target not in locations_by_name:
+        return ValidationError(
+            path=path,
+            message=f"{target!r} is not a declared location or stock. Fix: name one, or null.",
+        )
+    if thing is not None and thing not in _consumed_things(locations_by_name[str(target)]):
+        return ValidationError(
+            path=path,
+            message=(
+                f"location {target!r} does not consume {thing!r}, the thing `next` sends. "
+                f"Fix: add {thing!r} to its consumes."
+            ),
+        )
+    return None
+
+
+def _next_checks(
+    idx: int, loc: RawLocation, locations_by_name: dict[str, RawLocation], stock_names: set[str]
+) -> list[ValidationError]:
+    if "next" not in loc:
+        return []
+    path = f"locations[{idx}].next"
+    edges = loc["next"]
+    if not isinstance(edges, list) or not edges or not all(isinstance(e, dict) for e in edges):
+        return [
+            ValidationError(
+                path=path,
+                message="next must be a list of edges like {to: pack}. Fix: write at least one.",
+            )
+        ]
+    emits = loc.get("emits") or []
+    thing = str(emits[0]["thing"]) if emits and isinstance(emits[0], dict) else None
+    errors: list[ValidationError] = []
+    for e_idx, edge in enumerate(edges):
+        if "to" not in edge:
+            errors.append(
+                ValidationError(
+                    path=f"{path}[{e_idx}]",
+                    message="edge has no `to`. Fix: name a location, a stock, or null.",
+                )
+            )
+        for key in ("to", "else"):
+            error = _next_target_error(
+                f"{path}[{e_idx}].{key}", edge.get(key), thing, locations_by_name, stock_names
+            )
+            if error is not None:
+                errors.append(error)
+        if "prob" in edge and not (
+            _is_number(edge["prob"], positive=False) and float(edge["prob"]) <= 1.0
+        ):
+            errors.append(
+                ValidationError(
+                    path=f"{path}[{e_idx}].prob",
+                    message=f"prob is {edge['prob']!r}; it must be a chance from 0 to 1.",
+                )
+            )
+        if "else" in edge and "prob" not in edge:
+            errors.append(
+                ValidationError(
+                    path=f"{path}[{e_idx}].else",
+                    message="else needs a prob on the same edge. Fix: add prob, or drop else.",
+                )
+            )
+    gate = loc.get("quality_gate")
+    if isinstance(gate, dict) and (gate.get("thing") or thing) == thing:
+        errors.append(
+            ValidationError(
+                path=path,
+                message=(
+                    "next and quality_gate both route the same output. Fix: keep one, or "
+                    "point the gate at another thing."
+                ),
+            )
+        )
+    return errors
+
+
+def _join_checks(idx: int, loc: RawLocation) -> list[ValidationError]:
+    if "join" not in loc:
+        return []
+    path = f"locations[{idx}].join"
+    join = loc["join"]
+    if not isinstance(join, dict):
+        return [ValidationError(path=path, message="join must look like {inputs: 2}.")]
+    errors: list[ValidationError] = []
+    inputs = join.get("inputs")
+    if isinstance(inputs, bool) or not isinstance(inputs, int) or inputs < 2:
+        errors.append(
+            ValidationError(
+                path=f"{path}.inputs",
+                message=f"inputs is {inputs!r}; a join waits for 2 or more branches of a job.",
+            )
+        )
+    if "key" in join and (not isinstance(join["key"], str) or not join["key"]):
+        errors.append(
+            ValidationError(
+                path=f"{path}.key",
+                message="key must name the job attribute to match on, for example lot_id.",
+            )
+        )
+    if "batch_size" in loc:
+        errors.append(
+            ValidationError(
+                path=path, message="a join cannot also have a batch_size. Fix: drop one."
+            )
+        )
     return errors
 
 

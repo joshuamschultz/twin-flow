@@ -26,8 +26,10 @@ from twinflow.model.expressions import ExpressionSandbox
 from twinflow.model.loader import RawModel
 from twinflow.model.schema import (
     BreakdownSpec,
+    JoinSpec,
     LocationSpec,
     MaterialSpec,
+    NextEdgeSpec,
     QualityBranchSpec,
     QualityGateSpec,
 )
@@ -138,7 +140,34 @@ class LocationCompiler:
             breakdown=_build_breakdown(loc),
             shift_crossing=str(loc.get("shift_crossing", "overtime")),
             split_output=bool(loc.get("split_output", False)),
+            next_thing=(str(loc["emits"][0]["thing"]) if loc.get("next") is not None else None),
+            next_edges=_build_next_edges(loc),
+            join=_build_join(loc),
         )
+
+
+def _build_next_edges(loc: RawLocation) -> list[NextEdgeSpec]:
+    """Compile `next: [{to, prob?, else?}]` (G2 graph routing) into edge specs."""
+    return [
+        NextEdgeSpec(
+            to=edge.get("to"),
+            prob=float(edge["prob"]) if edge.get("prob") is not None else None,
+            else_to=edge.get("else"),
+        )
+        for edge in loc.get("next") or []
+    ]
+
+
+def _build_join(loc: RawLocation) -> JoinSpec | None:
+    """Compile `join: {inputs, key?}` (G3) into a JoinSpec; key defaults to lot_id."""
+    raw = loc.get("join")
+    if raw is None:
+        return None
+    return JoinSpec(
+        inputs=int(raw["inputs"]),
+        key=str(raw.get("key", "lot_id")),
+        basis_thing=str(loc["consumes"][0]["thing"]),
+    )
 
 
 def _build_quality_gate(loc: RawLocation) -> QualityGateSpec | None:

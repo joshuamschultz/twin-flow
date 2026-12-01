@@ -6,7 +6,12 @@ from dataclasses import dataclass, field
 
 from twinflow.primitives.bundle import Bundle
 from twinflow.primitives.cell import Machine, SetupPolicy
-from twinflow.primitives.location import MaterialRequirementLike, PullRule, RoutingPolicy
+from twinflow.primitives.location import (
+    ForkPolicy,
+    MaterialRequirementLike,
+    PullRule,
+    RoutingPolicy,
+)
 from twinflow.primitives.part import PartTypeRegistry
 from twinflow.primitives.stock import Stock
 from twinflow.primitives.time_model import TimeModel
@@ -32,6 +37,27 @@ class QualityGateSpec:
 
     thing: str
     branches: list[QualityBranchSpec]
+
+
+@dataclass(frozen=True)
+class NextEdgeSpec:
+    """One `next` edge (G2 graph routing): a copy of the routed output goes to `to`
+    (a location, a stock, or `None` = ends there). With `prob` the edge is taken by
+    chance and a miss goes to `else_to` (a skip) or nowhere when that is `None`."""
+
+    to: str | None
+    prob: float | None = None
+    else_to: str | None = None
+
+
+@dataclass(frozen=True)
+class JoinSpec:
+    """A join matched by job (G3): fire once when `inputs` queued bundles share the
+    same `key` attribute. The firing is one unit of `basis_thing`."""
+
+    inputs: int
+    key: str
+    basis_thing: str
 
 
 @dataclass(frozen=True)
@@ -128,3 +154,16 @@ class LocationSpec:
     """`defaults.draws: keyed` (D-168): time and gate draws depend only on (seed,
     replication, job, location, visit, purpose), never on firing order, so scenarios
     pair per job (common random numbers). False keeps the shared source streams."""
+
+    next_thing: str | None = None
+    """The output `thing` the `next` edges route (the first emit), or None."""
+
+    next_edges: list[NextEdgeSpec] = field(default_factory=list)
+    """Declared `next` edges (G2): go to, fork, probabilistic skip. Empty = none."""
+
+    forks: dict[str, ForkPolicy] = field(default_factory=dict)
+    """Runtime-only: output `thing` -> `ForkPolicy` over run-bound sinks, built by
+    `RunDriver` from `next_edges`. Takes precedence over `routers`/`destinations`."""
+
+    join: JoinSpec | None = None
+    """A join matched by job (G3), or None."""
