@@ -6,14 +6,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import "../process/process.css";
 import { EmptyState, Section } from "../decision/primitives";
-import { workspaceLiveClient } from "../process/live/workspace";
 import {
   ProcessResultView,
   questionOf,
   type ProcessViewLinks,
   type ProcessViewProps,
 } from "../process/views";
-import { ApiError, runsApi, type RunJob } from "./api";
+import { ApiError, liveClient, runsApi, type RunJob } from "./api";
 import { domainView } from "./domains";
 import type { ExperimentResult } from "./domains/types";
 import { RunHeader, isRunActive } from "./RunHeader";
@@ -76,10 +75,7 @@ function ProcessRun(props: {
   const question = questionOf(result);
   const project = job.project;
   const live = useMemo(
-    () =>
-      question === "improve" && project
-        ? workspaceLiveClient(project)
-        : undefined,
+    () => (question === "improve" && project ? liveClient(project) : undefined),
     [question, project],
   );
   const links: ProcessViewLinks = {

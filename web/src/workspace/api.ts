@@ -1,3 +1,4 @@
+import { workspaceLiveClient } from "../process/live/workspace";
 import type {
   LiveMeta,
   LiveRunRequest,
@@ -101,6 +102,10 @@ export function setServiceToken(value: string) {
 function authHeaders(): Record<string, string> {
   return serviceToken ? { Authorization: `Bearer ${serviceToken}` } : {};
 }
+
+/** The live builder's client for one project, with the service token on every call. */
+export const liveClient = (projectId: string) =>
+  workspaceLiveClient(projectId, { headers: authHeaders });
 
 async function request<T>(path: string, body?: unknown): Promise<T> {
   const response = await fetch(`/api/workspace${path}`, {
