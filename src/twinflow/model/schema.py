@@ -123,3 +123,8 @@ class LocationSpec:
     N units (divide dough into loaves, cut stock into blanks, singulate a tray) so
     each unit then flows, queues, and holds its own capacity slot independently, and
     is tracked to its owning order. Default false keeps the lot intact (D-044)."""
+
+    keyed_draws: bool = False
+    """`defaults.draws: keyed` (D-168): time and gate draws depend only on (seed,
+    replication, job, location, visit, purpose), never on firing order, so scenarios
+    pair per job (common random numbers). False keeps the shared source streams."""

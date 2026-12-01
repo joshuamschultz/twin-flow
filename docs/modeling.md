@@ -151,6 +151,26 @@ locations:
     ...
 ```
 
+## Flow and job tracking (TF-007)
+
+These options are off by default. A model that does not use them runs exactly as
+before. They came from the process twin (TF-007), and they work for any plant.
+
+### Keyed draws: the same job gets the same luck in every scenario
+
+```yaml
+defaults:
+  draws: keyed          # or `stream` (the default)
+```
+
+With `stream`, every time and gate draw comes from one shared stream per source, in
+the order steps fire. When a scenario changes that order, each job gets different
+draws, so a scenario delta mixes the change with luck. With `keyed`, a draw depends
+only on the seed, the replication, the job (`lot_id`), the location, the visit number
+and what the draw is for (time, gate, `next` edge, defect, detect). The same job gets
+the same time and the same branch in every scenario, so deltas pair job by job
+(D-168). A rework loop gets a new draw on each visit.
+
 ## The plan
 
 A table (`.xlsx` first sheet, or `.csv`) with these columns:

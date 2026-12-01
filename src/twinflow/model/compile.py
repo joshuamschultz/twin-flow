@@ -18,7 +18,7 @@ true raw materials.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from twinflow.model.distributions import build_draw, build_noise
@@ -72,7 +72,11 @@ class LocationCompiler:
         # behaviour; any location's own `cv` overrides it, and 0.0 stays deterministic.
         defaults = cast(dict[str, Any], raw_model.data.get("defaults", {}))
         default_cv = float(defaults.get("cycle_time_cv", 0.0))
-        compiled_locations = [self._compile_location(loc, default_cv) for loc in raw_locations]
+        keyed = defaults.get("draws", "stream") == "keyed"
+        compiled_locations = [
+            replace(self._compile_location(loc, default_cv), keyed_draws=keyed)
+            for loc in raw_locations
+        ]
 
         raw_routing = cast(list[dict[str, Any]], raw_model.routing)
         routing = {item["part"]: list(item["steps"]) for item in raw_routing}

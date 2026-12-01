@@ -16,10 +16,19 @@ from collections.abc import Generator, Sequence
 from dataclasses import replace
 from typing import Protocol
 
+import numpy as np
 import simpy
 from simpy.resources.resource import PriorityRequest
 
-from twinflow.engine.rng import SOURCE_CYCLE_TIME, SOURCE_ROUTING, RngRegistry
+from twinflow.engine.rng import (
+    SOURCE_CYCLE_TIME,
+    SOURCE_OP_GATE,
+    SOURCE_OP_TIME,
+    SOURCE_ROUTING,
+    RngRegistry,
+    keyed_generator,
+    keyed_uniform,
+)
 from twinflow.policy import PolicyRuntime, QueueItem
 from twinflow.primitives.bundle import Bundle
 from twinflow.primitives.cell import Machine, SetupPolicy
@@ -248,6 +257,11 @@ class Location:
         self._dispatch: str = getattr(spec, "dispatch", "fifo")
         self._queue_revision = 0
         self._decision_revision = -1
+        # Keyed draws (D-168): firings per job at this location, so a rework loop's
+        # second visit gets its own draw.
+        self._keyed: bool = bool(getattr(spec, "keyed_draws", False))
+        self._visits: dict[str, int] = {}
+        self._start_counter = 0
 
     def current_setups(self) -> dict[str, str | None]:
         """The current setup group of every machine, busy or idle, by machine id (D-137).
@@ -384,9 +398,31 @@ class Location:
                 self._arrival_event = self.env.event()
             yield self._arrival_event
 
+    def _time_generator(self, draw_key: str) -> np.random.Generator:
+        """The run-time stream: the shared cycle-time stream, or with keyed draws a
+        generator seeded by (seed, replication, job, location, visit) only (D-168)."""
+        if not self._keyed:
+            return self.rng.generator(SOURCE_CYCLE_TIME)
+        return keyed_generator(
+            self.rng.base_seed, self.rng.replication_index, SOURCE_OP_TIME, draw_key
+        )
+
+    def _gate_uniform(self, key: str) -> float:
+        """One uniform routing draw: the shared routing stream, or keyed by job (D-168)."""
+        if not self._keyed:
+            return float(self.rng.generator(SOURCE_ROUTING).random())
+        return keyed_uniform(self.rng.base_seed, self.rng.replication_index, SOURCE_OP_GATE, key)
+
     def _fire(self, selected: list[Bundle]) -> Generator[simpy.Event, None, None]:
         """Execute steps 2-8 of the fixed order for one selected job."""
         queue_arrival_time = min(self._arrival_times.pop(id(b)) for b in selected)
+        self._start_counter += 1
+        lot_id = str(
+            selected[0].attrs.get("lot_id", f"{self.spec.location_id}-start-{self._start_counter}")
+        )
+        visit = self._visits.get(lot_id, 0) + 1
+        self._visits[lot_id] = visit
+        draw_key = f"{lot_id}\x1f{self.spec.location_id}\x1f{visit}"
 
         # Step 2: acquire machine, THEN operator, fixed global order (D-045).
         # D-053: Location is the sole dual-acquire site and owns this order:
@@ -433,9 +469,7 @@ class Location:
             actual_start = self.env.now
 
             # Step 5: charge run time.
-            phase_times = self.spec.time_model.sample(
-                job_bundle, self.rng.generator(SOURCE_CYCLE_TIME)
-            )
+            phase_times = self.spec.time_model.sample(job_bundle, self._time_generator(draw_key))
             remaining_time = job_bundle.attrs.get("remaining_time")
             if remaining_time is not None:
                 phase_times = replace(
@@ -480,7 +514,7 @@ class Location:
                 if router is not None:
                     # Probabilistic quality gate: one draw from the dedicated
                     # SOURCE_ROUTING stream picks a whole-unit pass/fail branch.
-                    draw = float(self.rng.generator(SOURCE_ROUTING).random())
+                    draw = self._gate_uniform(f"{draw_key}\x1fgate\x1f{output_bundle.thing}")
                     destination = router.choose(draw)
                 else:
                     destination = self.spec.destinations[output_bundle.thing]
@@ -492,15 +526,14 @@ class Location:
             release_time = self.env.now
 
             self._lot_counter += 1
+            record_lot_id = str(
+                job_bundle.attrs.get("lot_id", f"{self.spec.location_id}-{self._lot_counter}")
+            )
             self.event_log.append(
                 (
                     self.spec.location_id,
                     job_bundle.thing,
-                    str(
-                        job_bundle.attrs.get(
-                            "lot_id", f"{self.spec.location_id}-{self._lot_counter}"
-                        )
-                    ),
+                    record_lot_id,
                     "transform",
                     sum(bundle.qty for bundle in selected),
                     queue_arrival_time,

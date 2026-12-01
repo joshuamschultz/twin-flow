@@ -79,6 +79,7 @@ class ModelValidator:
 
         errors.extend(_release_checks(data))
         errors.extend(_calendar_checks(data))
+        errors.extend(_draws_checks(data))
 
         for idx, loc in valid_locations:
             try:
@@ -340,6 +341,27 @@ def _dispatch_checks(idx: int, loc: RawLocation) -> list[ValidationError]:
             )
         ]
     return []
+
+
+_VALID_DRAWS = ("stream", "keyed")
+
+
+def _draws_checks(data: dict[str, Any]) -> list[ValidationError]:
+    """`defaults.draws` picks the random-draw mode (D-168): `stream` or `keyed`."""
+    defaults = data.get("defaults")
+    if not isinstance(defaults, dict) or "draws" not in defaults:
+        return []
+    if defaults["draws"] in _VALID_DRAWS:
+        return []
+    return [
+        ValidationError(
+            path="defaults.draws",
+            message=(
+                f"draws is {defaults['draws']!r}; write `keyed` (the same job gets the same "
+                "draws in every scenario) or `stream` (the default)."
+            ),
+        )
+    ]
 
 
 def _release_checks(data: dict[str, Any]) -> list[ValidationError]:
