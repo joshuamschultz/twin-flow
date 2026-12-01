@@ -165,6 +165,7 @@ type Project = ProjectRow & {
   unit: string; units: string;
   imported: null | { config_version: string; label: string; at: string; scenario_id: string };
   changed_since_import: number;
+  next_setup: string;                // the label the next import makes when the setup changed ("Setup 4")
   files: {
     path: string;
     kind: "config" | "canvas" | "state" | "table" | "whatif" | "other";

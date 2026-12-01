@@ -10,7 +10,7 @@ Commands in these guides start with `twinflow`. If you work from a source checko
 
 ## The order to read the pages
 
-There are two tracks. Read "Plan the floor" first. It is the everyday use: build a twin of your shop, add jobs and people, and test bad days. "Tune the rules" is for improving how the plant decides what to make next.
+There are three tracks. Read "Plan the floor" first. It is the everyday use: build a twin of your shop, add jobs and people, and test bad days. "Tune the rules" is for improving how the plant decides what to make next. "Run a process in the web workspace" is for office and floor processes you keep as a project folder.
 
 ### Plan the floor
 
@@ -48,6 +48,12 @@ The picture shows the path. Build the shop, measure today, test the bad days, th
 25. [Tune everything](tune-everything.md): learn where the default numbers are set.
 
 ![A loop of five steps: write a rule, check it, race the rules, read the report, test a new rule, then start again](../images/diagrams/write-race-improve-loop.svg)
+
+### Run a process in the web workspace
+
+For office and floor processes kept as a project folder (setup, process map, open work).
+
+26. [Run a process in the workspace](run-a-process-in-the-workspace.md): upload the folder, import, ask a question, compare runs, and change the setup.
 
 For every command and flag, see the [CLI reference](../cli.md).
 

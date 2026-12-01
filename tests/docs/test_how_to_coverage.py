@@ -54,6 +54,7 @@ FEATURE_GUIDES: dict[str, tuple[str, str]] = {
     "saturday shift": ("test-a-saturday-shift.md", "calendar.weekly"),
     "wip cap": ("test-a-wip-cap.md", "wip_cap"),
     "dispatch rule": ("change-dispatch-rule.md", "dispatch"),
+    "process in the workspace": ("run-a-process-in-the-workspace.md", "Run history"),
 }
 
 # Map keys in example shop files that are data names, not settings (part numbers, SKUs).
