@@ -32,7 +32,7 @@ export function RunFilters(props: {
           onChange={(e) => set("project", e.target.value)}
         >
           <option value="">All projects</option>
-          {facets?.projects.map((p) => (
+          {facets?.projects?.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
             </option>
@@ -56,7 +56,7 @@ export function RunFilters(props: {
           onChange={(e) => set("as_of", e.target.value)}
         >
           <option value="">Any date</option>
-          {facets?.as_of.map((d) => (
+          {facets?.as_of?.map((d) => (
             <option key={d ?? "none"} value={d ?? "none"}>
               {d ? `${day(d)}, ${d.slice(0, 4)}` : "A normal month"}
             </option>
@@ -72,7 +72,7 @@ export function RunFilters(props: {
         >
           <option value="">Any, or none</option>
           <option value="none">No change</option>
-          {facets?.whatifs.map((w) => (
+          {facets?.whatifs?.map((w) => (
             <option key={w.id} value={w.id}>
               {w.label}
             </option>
