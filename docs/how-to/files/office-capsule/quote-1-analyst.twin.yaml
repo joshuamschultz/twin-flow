@@ -1,0 +1,42 @@
+schema_version: '0.1'
+required_capabilities:
+  - office.basic
+model:
+  domain: office
+  revision: '1'
+  resources:
+    - id: analysts
+      roles: [analyst]
+      capacity: 1          # people at this desk
+      calendar: [[0, 100000]]  # open from second 0 to second 100000
+  tasks:
+    - {id: intake, duration: 900, role: analyst}
+    - {id: legal_review, duration: 1800, role: analyst, prerequisites: [intake]}
+    - {id: finance_review, duration: 1800, role: analyst, prerequisites: [intake]}
+    - {id: release, duration: 600, role: analyst, prerequisites: [legal_review, finance_review]}
+snapshot:
+  id: quote-1-analyst-snapshot
+  as_of: '2026-12-01T08:00:00-05:00'
+  model_revision: '1'
+  cases:
+    - {id: quote-001, start_time: 0, data: {customer: acme}}
+    - {id: quote-002, start_time: 1800, data: {customer: acme}}
+    - {id: quote-003, start_time: 3600, data: {customer: acme}}
+    - {id: quote-004, start_time: 5400, data: {customer: acme}}
+    - {id: quote-005, start_time: 7200, data: {customer: acme}}
+    - {id: quote-006, start_time: 9000, data: {customer: acme}}
+    - {id: quote-007, start_time: 10800, data: {customer: acme}}
+    - {id: quote-008, start_time: 12600, data: {customer: acme}}
+    - {id: quote-009, start_time: 14400, data: {customer: acme}}
+    - {id: quote-010, start_time: 16200, data: {customer: acme}}
+    - {id: quote-011, start_time: 18000, data: {customer: acme}}
+    - {id: quote-012, start_time: 19800, data: {customer: acme}}
+experiment:
+  id: quote-1-analyst
+  replications: 1
+  seed: 0
+assumptions:
+  - times are in seconds; one quote arrives every 30 minutes
+  - task times are fixed, not random
+provenance:
+  source: how-to-guide
