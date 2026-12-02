@@ -122,3 +122,6 @@ compile:
     max_days: 1300            # never look further than this many working days (5 years)
   workers: 0                  # processes for test runs side by side; 0 = one per CPU, 1 = none
   parallel_min_jobs: 150      # side by side only when one test run has at least this many jobs
+  attention:                  # how a role's `available` share works (D-167 revised)
+    mode: rolling_budget      # rolling_budget: full speed while a rolling share lasts; daily_window: one block a day
+    period_days: 20           # working days the rolling budget looks back over

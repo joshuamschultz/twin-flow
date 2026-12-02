@@ -266,11 +266,32 @@ def _shift_crossing_checks(idx: int, loc: RawLocation) -> list[ValidationError]:
     ]
 
 
+def _budget_checks(pool: dict[str, Any], path: str) -> list[ValidationError]:
+    """`budget: {share, period}`: share above 0 and at most 1, period on-shift seconds > 0."""
+    budget = pool.get("budget")
+    if budget is None:
+        return []
+    if not isinstance(budget, dict):
+        return [ValidationError(path=path, message="budget must be {share, period}")]
+    errors = []
+    share, period = budget.get("share"), budget.get("period")
+    if not isinstance(share, int | float) or isinstance(share, bool) or not 0 < share <= 1:
+        errors.append(
+            ValidationError(path=f"{path}.share", message="share must be above 0 and at most 1")
+        )
+    if not isinstance(period, int | float) or isinstance(period, bool) or period <= 0:
+        errors.append(
+            ValidationError(path=f"{path}.period", message="period must be seconds above 0")
+        )
+    return errors
+
+
 def _calendar_checks(data: dict[str, Any]) -> list[ValidationError]:
     """Validate timezone-aware labor calendars before compilation."""
     errors: list[ValidationError] = []
     pools = cast(dict[str, Any], data.get("labor", {})).get("pools", [])
     for pool_index, pool in enumerate(pools):
+        errors.extend(_budget_checks(pool, f"labor.pools[{pool_index}].budget"))
         calendar = pool.get("calendar")
         if calendar is None:
             continue

@@ -38,7 +38,7 @@ from typing import Any
 
 from twinflow.process.canvas import Canvas, Range, Step
 from twinflow.process.overlay import Overlay, resolve_assignments, scenario_canvas
-from twinflow.process.resources import Machine, Overseas, PartTime, Resource
+from twinflow.process.resources import Machine, Overseas, PartTime, Resource, Staff
 from twinflow.process.settings import load_defaults
 
 HOUR = 3600.0
@@ -97,6 +97,8 @@ class CompileSettings:
     max_days: float = 1300.0
     workers: int = 0
     parallel_min_jobs: int = 150
+    attention: str = "rolling_budget"
+    attention_period_days: float = 20.0
 
     @classmethod
     def load(cls, project_dir: str | Path | None = None) -> CompileSettings:
@@ -113,9 +115,37 @@ class CompileSettings:
                 max_days=float(block["window"]["max_days"]),
                 workers=int(block["workers"]),
                 parallel_min_jobs=int(block["parallel_min_jobs"]),
+                attention=_attention(block["attention"]["mode"], "compile.attention.mode"),
+                attention_period_days=float(block["attention"]["period_days"]),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"process-defaults.yaml compile block is not right: {exc}") from exc
+
+
+ATTENTION_MODES = ("rolling_budget", "daily_window")
+
+
+def _attention(value: Any, where: str) -> str:
+    if value not in ATTENTION_MODES:
+        raise ValueError(f"{where} must be one of {', '.join(ATTENTION_MODES)}, not {value!r}")
+    return str(value)
+
+
+def attention_mode(resource: Resource | None, settings: CompileSettings) -> str:
+    """How a role's `available` share works (D-167 revised).
+
+    - `rolling_budget` (default): `available` is a long-run share. People work at full speed
+      within their day while a rolling budget of `available` x on-shift hours over
+      `period_days` working days lasts; when it is used up, new work waits for it.
+    - `daily_window`: `available` x hours a day is one block at the start of each day (the
+      first D-167). A long step then spreads over many days.
+
+    Set for all roles in process-defaults.yaml (`compile.attention.mode`), or per role in
+    twin.yaml (`attention:` on the resource)."""
+    own = resource.extra.get("attention") if resource is not None else None
+    if own is None:
+        return settings.attention
+    return _attention(own, f"resources.{resource.id}.attention" if resource else "attention")
 
 
 def _clock_hours(text: str) -> float:
@@ -756,6 +786,9 @@ class _Builder:
                 heads, windows = self.windows(resource)
                 pool["headcount"] = heads
                 pool["calendar"] = self.calendar(windows, skill)
+                budget = self.budget(resource)
+                if budget is not None:
+                    pool["budget"] = budget
             out.append(pool)
         return out
 
@@ -768,16 +801,37 @@ class _Builder:
             per_day = r.hours_per_week / 5 * r.available
             return self.big, _weekday_windows(start, start + per_day)
         heads = max(1, round(float(getattr(r, "people", 1.0))))
+        share = self.window_share(r)
         if isinstance(r, PartTime):
-            per_day = r.hours_per_week / r.days_per_week * r.available
+            per_day = r.hours_per_week / r.days_per_week * share
             return heads, _weekday_windows(start, start + per_day, days=r.days_per_week)
         if isinstance(r, Overseas):
             per_day = r.hours_per_week / 5
             vendor_start = self.settings.vendor_day_start_h - r.tz_offset_hours
             return heads, _shifted_windows(vendor_start, per_day)
         hours = float(getattr(r, "hours_per_week", 40.0))
-        per_day = hours / 5 * float(getattr(r, "available", 1.0))
+        per_day = hours / 5 * share
         return heads, _weekday_windows(start, start + per_day)
+
+    def window_share(self, r: Resource) -> float:
+        """The share of the day the calendar window shows: `available` for a daily window,
+        the whole day for a rolling budget (the budget holds the share)."""
+        if isinstance(r, Staff | PartTime) and attention_mode(r, self.settings) == "daily_window":
+            return float(r.available)
+        if isinstance(r, Staff | PartTime):
+            return 1.0
+        return float(getattr(r, "available", 1.0))
+
+    def budget(self, r: Resource | None) -> dict[str, float] | None:
+        """A rolling budget for a staff or part-time pool with `available` under 1."""
+        if not isinstance(r, Staff | PartTime) or r.available >= 1:
+            return None
+        if attention_mode(r, self.settings) != "rolling_budget":
+            return None
+        days = r.days_per_week if isinstance(r, PartTime) else 5
+        per_day = r.hours_per_week / days
+        period = self.settings.attention_period_days * per_day * HOUR
+        return {"share": float(r.available), "period": period}
 
     def calendar(self, windows: list[tuple[int, float, float]], skill: str) -> dict[str, Any]:
         weekly = [

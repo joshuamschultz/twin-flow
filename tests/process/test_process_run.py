@@ -268,3 +268,14 @@ def test_an_overloaded_role_is_named_in_plain_words(project: Path) -> None:
     assert "work piles up" in doc["headline"]
     assert any("work piles up" in w for w in doc["warnings"])
     assert schema_errors(doc, "results") == []
+
+
+def test_a_note_says_when_the_canvas_lead_counts_rare_steps(project: Path) -> None:
+    from twinflow.process.canvas import load_canvas
+    from twinflow.process.run import canvas_lead
+
+    days, rare = canvas_lead(load_canvas(project / "process.json"))
+    assert days == pytest.approx(58.3, abs=0.1)  # triangular means, every branch
+    assert "shipdirect" in rare or "qc" in rare
+    doc = process.run_project(project, request="analysis", state=None, whatifs=[], runs=2, seed=7)
+    assert any("slowest path" in w for w in doc["warnings"])

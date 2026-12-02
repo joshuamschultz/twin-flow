@@ -514,6 +514,46 @@ def _forecast_metrics(doc: Mapping[str, Any]) -> tuple[dict[str, Any], str, str]
     return {k: v for k, v in metrics.items() if v is not None}, str(fc.get("headline") or ""), level
 
 
+def canvas_lead(canvas: Canvas) -> tuple[float, list[str]]:
+    """The canvas's own lead time (process.js math, triangular means): the slowest path
+    through every step, whatever its share. Returns the days and the steps on that path
+    that only some jobs take (share under 1)."""
+    hpd = canvas.economics.hours_per_day
+    finish: dict[str, float] = {}
+    before: dict[str, str | None] = {}
+    for s in canvas.steps:  # canvas order puts a step after the steps it follows
+        q = s.rework_chance
+        work = s.touch.mean + q * s.rework.mean + s.changeover.mean / max(s.batch, 1e-9)
+        days = s.wait.mean + q * s.rework_wait.mean + s.elapsed.mean + work / s.people / hpd
+        prior = max(s.after, key=lambda a: finish.get(a, 0.0), default=None)
+        before[s.id] = prior
+        finish[s.id] = finish.get(prior, 0.0) + days if prior else days
+    if not finish:
+        return 0.0, []
+    end: str | None = max(finish, key=lambda k: finish[k])
+    lead = finish[end] if end else 0.0
+    rare = []
+    while end is not None:
+        step = canvas.step(end)
+        if step.share is not None and step.share < 1:
+            rare.append(end)
+        end = before.get(end)
+    return lead, list(reversed(rare))
+
+
+def _lead_note(canvas: Canvas, doc: Mapping[str, Any]) -> str | None:
+    days, rare = canvas_lead(canvas)
+    twin = (doc.get("metrics") or {}).get("lead_days_p50")
+    if not rare or not isinstance(twin, int | float):
+        return None
+    names = [canvas.step(s).name for s in rare[:3]]
+    return (
+        f"The canvas lead time ({days:,.0f} working days) is the slowest path, through steps "
+        f"only some jobs take ({'; '.join(names)}). Most jobs skip them, so the twin's typical "
+        f"job ({twin:,.0f} days) can be faster."
+    )
+
+
 def capacity_check(
     canvas: Canvas, overlay: Overlay, volume_x: float, near: float
 ) -> list[dict[str, Any]]:
@@ -593,6 +633,9 @@ def _finish(
         headline = over[0]["words"]
         doc["warnings"] = [r["words"] for r in over] + list(doc.get("warnings") or [])
     doc["capacity_check"] = capacity
+    note = _lead_note(plan.applied.canvas, {"metrics": metrics}) if request != "forecast" else None
+    if note:
+        doc["warnings"] = list(doc.get("warnings") or []) + [note]
     doc["headline"] = headline
     doc["level"] = level
     if request != "forecast":

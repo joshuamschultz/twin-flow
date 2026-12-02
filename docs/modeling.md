@@ -219,6 +219,24 @@ locations:
 slot (`capacity`), and time is plain clock time (no shift calendar). `seconds: 0` is
 allowed for a `batch_hold` time model.
 
+### A rolling labor budget
+
+```yaml
+labor:
+  pools:
+    - name: engineers
+      headcount: 3
+      skills: [engineer]
+      budget: {share: 0.1, period: 576000}   # 10% of on-shift time, over 160 on-shift hours a head
+```
+
+People work at full speed while the pool's budget lasts. Each task pays for its labor
+seconds up front; the budget refills at `share` x headcount per on-shift second, up to
+`share` x headcount x `period`. When it is used up, new work waits for it to refill, so
+over the long run the pool gives at most `share` of its time to this work. A pool with
+no `budget` runs as before. The process twin uses it for a role's `available` share
+(D-167 revised, `attention: rolling_budget`).
+
 ### Per-job op records
 
 Every row of `resource_usage.parquet` now also has:

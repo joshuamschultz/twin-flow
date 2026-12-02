@@ -393,3 +393,87 @@ def test_a_first_step_with_a_share_is_skipped_by_chance() -> None:
     assert len(done) == len(run.jobs) > 300
     per_job = sum(sum(o.labor_h.values()) for o in run.ops if o.step_id == "b") / len(done)
     assert per_job == pytest.approx(0.1 * 2, rel=0.3)
+
+
+def _one_long_step(attention: str | None) -> tuple[Any, Any]:
+    lanes = [
+        {
+            "id": "eng",
+            "name": "Engineer",
+            "people": 1,
+            "hours_per_week": 40,
+            "available": 0.1,
+            "rate": 80,
+        }
+    ]
+    canvas = _flat(
+        0.25,
+        [{"id": "spec", "name": "Spec", "lane": "eng", "after": [], "touch": 16, "work": "brain"}],
+        lanes,
+    )
+    raw: dict[str, Any] = {}
+    if attention:
+        raw = {"resources": {"eng": {"kind": "staff", "attention": attention}}}
+    return canvas, _overlay(canvas, raw)
+
+
+@pytest.mark.parametrize(("attention", "low", "high"), [(None, 1.5, 3.5), ("daily_window", 18, 23)])
+def test_a_long_step_on_an_idle_part_time_role(
+    attention: str | None, low: float, high: float
+) -> None:
+    """16 h at available 0.1: about 2 working days on a rolling budget, 20 in a daily window."""
+    canvas, overlay = _one_long_step(attention)
+    run = simulate(canvas, overlay, replications=1, horizon_days=400, warmup_days=0)
+    leads = [j.lead_days for j in run.jobs if j.lead_days is not None]
+    first = leads[0]
+    assert low <= first <= high
+
+
+def test_rolling_budget_keeps_long_run_use_at_the_share() -> None:
+    lanes = [
+        {
+            "id": "eng",
+            "name": "Engineer",
+            "people": 1,
+            "hours_per_week": 40,
+            "available": 0.2,
+            "rate": 80,
+        }
+    ]
+    canvas = _flat(
+        60,
+        [{"id": "spec", "name": "Spec", "lane": "eng", "after": [], "touch": 1, "work": "brain"}],
+        lanes,
+    )
+    run = simulate(canvas, _overlay(canvas), replications=1, horizon_days=200, warmup_days=0)
+    hours = sum(sum(o.labor_h.values()) for o in run.ops)
+    last = max(o.end_h for o in run.ops)  # run-clock hours, 24 per working day
+    days = last / 24
+    used = hours / (days * 8)
+    # the budget starts full: at most one period (20 days) of share on top of the long run
+    assert used <= 0.2 * (1 + 20 / days) + 0.005
+    assert used >= 0.2 * 0.9  # the role is kept busy up to its share
+
+
+def test_keyed_draws_match_across_attention_modes() -> None:
+    canvas = parse_canvas(fixture_canvas())
+    rolling = simulate(canvas, _overlay(canvas), replications=1, horizon_days=80, warmup_days=0)
+    raw = {
+        "resources": {
+            lane.id: {"kind": "staff", "attention": "daily_window"}
+            for lane in canvas.internal_lanes
+        }
+    }
+    window = simulate(canvas, _overlay(canvas, raw), replications=1, horizon_days=80, warmup_days=0)
+
+    def touch(run: Any) -> dict[tuple[str, str, str | None], float]:
+        return {
+            (o.job_id, o.step_id, o.resource_id): sum(o.labor_h.values())
+            for o in run.ops
+            if o.part == "main"
+        }
+
+    a, b = touch(rolling), touch(window)
+    shared = set(a) & set(b)
+    assert len(shared) > 50
+    assert all(a[k] == pytest.approx(b[k]) for k in shared)

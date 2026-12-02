@@ -27,7 +27,7 @@ from typing import Any
 
 from twinflow.model.loader import parse_document
 from twinflow.process.canvas import Canvas, Step
-from twinflow.process.compile import CompileSettings
+from twinflow.process.compile import CompileSettings, attention_mode
 from twinflow.process.overlay import Overlay
 from twinflow.process.simulate import WORK_DAY, OpenJob, RunStart
 from twinflow.process.tables import TableError, read_table
@@ -147,7 +147,8 @@ def calendar_exceptions(
         heads = float(getattr(resource, "people", None) or getattr(resource, "count", None) or 1)
         share_left = 0.0 if a.people is None else max(0.0, 1 - a.people / heads)
         hours = float(getattr(resource, "hours_per_week", 40.0)) / 5
-        hours *= float(getattr(resource, "available", 1.0))
+        if attention_mode(resource, settings) == "daily_window":
+            hours *= float(getattr(resource, "available", 1.0))  # the window is the share
         for day in _days(a.start, a.end):
             entry: dict[str, Any] = {"date": day.isoformat(), "closed": True}
             if share_left > 0:

@@ -38,7 +38,7 @@ from twinflow.policy import DecisionRecord, PolicyRuntime
 from twinflow.primitives.bundle import Bundle
 from twinflow.primitives.calendar import AlwaysWorkingCalendar, WorkingCalendar
 from twinflow.primitives.cell import Machine
-from twinflow.primitives.labor import LaborPool
+from twinflow.primitives.labor import LaborBudget, LaborPool
 from twinflow.primitives.location import (
     Detect,
     ForkPolicy,
@@ -644,6 +644,7 @@ class RunDriver:
                     else AlwaysWorkingCalendar()
                 ),
                 env=env,
+                budget=LaborBudget(*pool.budget) if pool.budget is not None else None,
             )
         return pools
 
