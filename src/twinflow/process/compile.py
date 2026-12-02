@@ -189,6 +189,29 @@ class CompiledProcess:
     hours_per_day: float  # canvas hours in one working day
     warnings: tuple[str, ...] = ()
 
+    joins: Mapping[str, int] = field(default_factory=dict)  # step id -> branches it waits for
+
+    def wip_tokens(self, step_id: str) -> list[str]:
+        """Join locations a job already at `step_id` must also hold a token at: the inputs
+        of a later join that come from branches the job is not on (it passed the fork)."""
+        succ: dict[str, list[str]] = defaultdict(list)
+        for sid, befores in self.after.items():
+            for a in befores:
+                succ[a].append(sid)
+        reach, frontier = {step_id}, [step_id]
+        while frontier:
+            for nxt in succ.get(frontier.pop(), []):
+                if nxt not in reach:
+                    reach.add(nxt)
+                    frontier.append(nxt)
+        out: list[str] = []
+        for sid, inputs in self.joins.items():
+            if sid == step_id or sid not in reach:
+                continue
+            arriving = sum(1 for a in self.after[sid] if a in reach)
+            out += [self.step_entry[sid]] * max(0, inputs - arriving)
+        return out
+
     @property
     def end_steps(self) -> tuple[str, ...]:
         has_next = {a for befores in self.after.values() for a in befores}
@@ -966,6 +989,11 @@ def compile_process(
         assign=builder.assign,
         step_entry=dict(builder.entry),
         step_work={**builder.entry, **builder.work},
+        joins={
+            sid: int(builder.nodes[name].join or 0)
+            for sid, name in builder.entry.items()
+            if builder.nodes[name].join
+        },
         after={s.id: tuple(s.after) for s in builder.canvas.steps},
         win_gate=builder.win_gate,
         options=builder.options,

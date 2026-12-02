@@ -477,3 +477,24 @@ def test_keyed_draws_match_across_attention_modes() -> None:
     shared = set(a) & set(b)
     assert len(shared) > 50
     assert all(a[k] == pytest.approx(b[k]) for k in shared)
+
+
+def test_an_open_job_on_a_branch_step_finishes() -> None:
+    """A job already at a share step has taken that branch: it does the step and goes on."""
+    from twinflow.process.simulate import OpenJob
+
+    steps = [
+        _step("a", [], touch=0.1),
+        _step("b", ["a"], touch=1, share=0.2),
+        _step("c", ["b"], touch=1, share=0.2),
+        _step("d", ["c", "a"], touch=0.1),
+    ]
+    canvas = _flat(5, steps, [_CLERK])
+    start = RunStart(
+        as_of=date(2026, 12, 1), jobs=(OpenJob("J-1", "b", left_h=0.5), OpenJob("J-2", "c"))
+    )
+    run = simulate(canvas, _overlay(canvas), replications=2, horizon_days=20, start=start)
+    open_jobs = [j for j in run.jobs if j.open_at_start]
+    assert len(open_jobs) == 4
+    assert all(j.finished_h is not None for j in open_jobs)
+    assert {o.step_id for o in run.ops if o.job_id == "J-1"} >= {"b", "c", "d"}

@@ -853,7 +853,7 @@ class RunDriver:
             "due_date": _as_float(order.due_date),
             "priority": float(order.priority),
             "order_id": order.work_order_id,
-            "lot_id": order.work_order_id,
+            "lot_id": order.wip_lot_id or order.work_order_id,
         }
         if order.initial_wip_remaining_time is not None and order.initial_wip_remaining_time > 0:
             attrs["remaining_time"] = order.initial_wip_remaining_time

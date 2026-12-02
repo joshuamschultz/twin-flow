@@ -181,6 +181,22 @@ def _orders(
                 priority=priority,
             )
         )
+        for n, join in enumerate(compiled.wip_tokens(job.step), start=1):
+            # the job passed a fork: the other branch's token already waits at the join
+            orders.append(
+                WorkOrder(
+                    f"{job.job_id}~{n}",
+                    JOB,
+                    1,
+                    "0",
+                    due,
+                    initial_wip_location=join,
+                    initial_wip_qty=1,
+                    initial_wip_remaining_time=0.0,
+                    priority=priority,
+                    wip_lot_id=job.job_id,
+                )
+            )
         arrived[job.job_id] = 0.0
     return orders, arrived
 
