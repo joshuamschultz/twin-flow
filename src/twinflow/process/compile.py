@@ -48,8 +48,10 @@ WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 LATENCY = "latency"
 JOB = "job"
 REQUEST = "request"
-ARRIVE = "arrive"
-LOST = "lost"
+# Engine-only locations start with "@", which a canvas step id never has, so no step clashes.
+ARRIVE = "@arrive"
+LOST = "@lost"
+WIN = "@win"
 ERROR_TAG = "err:"
 TIMEZONE = "UTC"  # every calendar shares one clock; offsets are hours, not zones
 
@@ -552,7 +554,7 @@ class _Builder:
             succ = succ_map.get(sid, [])
             src = exit_node
             if sid == last_quote and succ:
-                gate = self.add("win", NodeInfo(None, "flow"))
+                gate = self.add(WIN, NodeInfo(None, "flow"))
                 self.add(LOST, NodeInfo(None, "flow"))  # a lost quote ends here
                 win = float(self.canvas.economics.win_rate or 1.0)
                 self.go(exit_node.name, gate.name)

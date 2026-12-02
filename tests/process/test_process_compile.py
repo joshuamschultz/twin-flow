@@ -48,7 +48,7 @@ def test_compiled_model_has_one_entry_per_step_and_keyed_draws() -> None:
     # the received step joins the two exclusive ship branches: no join (one arrives)
     received = next(loc for loc in compiled.model["locations"] if loc["name"] == "received")
     assert "join" not in received
-    assert compiled.win_gate == "win"
+    assert compiled.win_gate == "@win"
 
 
 def test_and_fork_joins_every_branch() -> None:
@@ -324,3 +324,17 @@ def test_part_time_and_machine_pools_follow_their_resources() -> None:
     run = simulate(canvas, overlay, "mix", replications=1, horizon_days=40, warmup_days=0)
     assert all(j.finished_h is not None for j in run.jobs)
     assert {o.resource_id for o in run.ops if o.part == "main"} == {"saw", "pt"}
+
+
+def test_steps_named_like_engine_parts_do_not_clash() -> None:
+    steps = [
+        {"id": "arrive", "name": "Invoice arrives", "lane": "clerk", "after": [], "touch": 0.2},
+        {"id": "win", "name": "w", "lane": "clerk", "after": ["arrive"], "touch": 0.1},
+        {"id": "lost", "name": "l", "lane": "clerk", "after": ["win"], "touch": 0.1},
+    ]
+    canvas = _flat(20, steps, [_CLERK], win_rate=0.5)
+    raw = canvas.to_dict()
+    raw["steps"][0]["per_quote"] = True
+    canvas = parse_canvas(raw)
+    run = simulate(canvas, _overlay(canvas), replications=1, horizon_days=20, warmup_days=0)
+    assert {o.step_id for o in run.ops} >= {"arrive"}
