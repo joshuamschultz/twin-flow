@@ -1,0 +1,8 @@
+step,who,minutes,wait_days,after,rate,right_first_time,kind
+Release the work order,Planner,10-15-30,0-0.5-1,,42,,document
+Saw the bar stock,Saw,25-40-70,,,,,process
+Turn the body,Lathe,120-180-300,,,,,process
+Mill the ports,Mill,75-120-200,,,,,process
+Deburr and wash,Operators,30-60-90,,,30,,manual
+Pressure test,Test stand,20-30-60,,,,95,process
+Pack and ship,Shipping,10-15-30,,,28,,manual

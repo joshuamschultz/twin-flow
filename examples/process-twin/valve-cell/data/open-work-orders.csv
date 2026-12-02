@@ -1,0 +1,11 @@
+job_id,step,left_hours,done_share,due_date,priority
+WO-5512,release-the-work-order,0.25,,2026-12-08,3
+WO-5509,saw-the-bar-stock,0.6,,2026-12-07,2
+WO-5506,turn-the-body,,40%,2026-12-03,2
+WO-5507,turn-the-body,3,,2026-12-04,3
+WO-5501,mill-the-ports,1.5,,2026-12-02,1
+WO-5503,mill-the-ports,2.5,,2026-12-02,2
+WO-5504,mill-the-ports,2.8,,2026-12-03,2
+WO-5505,mill-the-ports,2.8,,2026-12-04,3
+WO-5498,deburr-and-wash,0.5,,2026-12-01,1
+WO-5499,pressure-test,0.4,,2026-12-01,1

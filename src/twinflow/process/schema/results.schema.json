@@ -903,6 +903,17 @@
         },
         "queue_days": {
           "type": "number"
+        },
+        "down_hours_per_month": {
+          "description": "Machine repair hours a month from breakdowns (mtbf_hours, repair_hours); null when the resource never breaks down.",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

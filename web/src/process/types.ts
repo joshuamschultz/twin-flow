@@ -311,6 +311,10 @@ export interface ResourceLoad {
   busy: number | null;
   cost_per_month: number;
   queue_days: number;
+  /**
+   * Machine repair hours a month from breakdowns (mtbf_hours, repair_hours); null when the resource never breaks down.
+   */
+  down_hours_per_month?: number | null;
 }
 /**
  * This interface was referenced by `ProcessResults`'s JSON-Schema

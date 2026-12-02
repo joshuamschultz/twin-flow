@@ -136,6 +136,7 @@ class ScenarioRun:
     volume_x: float = 1.0
     problem: str | None = None  # set when the scenario failed; then there are no records
     settings: AnalysisSettings = field(default_factory=AnalysisSettings.default)
+    down_hours_per_month: Mapping[str, float] = field(default_factory=dict)  # machine repairs
 
     @property
     def base(self) -> Canvas:

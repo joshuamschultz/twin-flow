@@ -22,7 +22,7 @@ import multiprocessing
 import os
 import tempfile
 from collections import defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, field
@@ -35,7 +35,7 @@ import polars as pl
 
 from twinflow.model import load_model
 from twinflow.model.loader import dump_document
-from twinflow.plan.driver import RunDriver
+from twinflow.plan.driver import RunDriver, RunResult
 from twinflow.plan.loader import WorkOrder
 from twinflow.process.canvas import Canvas
 from twinflow.process.compile import (
@@ -58,6 +58,8 @@ from twinflow.process.records import JobRecord, OpRecord, RunFacts, ScenarioRun
 from twinflow.process.settings import AnalysisSettings
 
 WORK_DAY = 5  # Monday to Friday are working days on the run clock
+DAYS_PER_MONTH = 365.25 / 12  # calendar days in an average month
+MACHINE_PREFIX = "machine:"  # engine machine name of a `machine` resource (compile.py)
 CLOCK_HOURS_PER_DAY = 24.0
 
 
@@ -471,8 +473,9 @@ def run_replication(
     volume_x: float = 1.0,
     start: RunStart | None = None,
     workdir: Path,
-) -> tuple[list[OpRecord], list[JobRecord], bool]:
-    """One replication: ops, jobs, and whether the run ended before every job was done."""
+) -> RepResult:
+    """One replication: ops, jobs, whether the run ended before every job was done, and
+    each machine's repair hours a month (breakdowns from `mtbf_hours`, `repair_hours`)."""
     compiled = engine.compiled
     start = start or RunStart()
     clock = WorkClock(compiled.origin, plain=compiled.options.unlimited)
@@ -494,7 +497,20 @@ def run_replication(
         scenario_id=scenario_id,
         start=start,
     )
-    return ops, jobs, any(j.finished_h is None for j in jobs)
+    return ops, jobs, any(j.finished_h is None for j in jobs), _down_hours(result)
+
+
+def _down_hours(result: RunResult) -> dict[str, float]:
+    """Repair hours a month per machine resource id, over the whole run (calendar time)."""
+    seconds = result.run_meta.get("downtime_seconds_by_machine") or {}
+    months = result.horizon / DAY / DAYS_PER_MONTH
+    if not isinstance(seconds, Mapping) or months <= 0:
+        return {}
+    return {
+        str(name).removeprefix(MACHINE_PREFIX): float(down) / HOUR / months
+        for name, down in seconds.items()
+        if str(name).startswith(MACHINE_PREFIX)
+    }
 
 
 def fitted_window(
@@ -535,7 +551,7 @@ class _RepTask:
     start: RunStart
 
 
-RepResult = tuple[list[OpRecord], list[JobRecord], bool]
+RepResult = tuple[list[OpRecord], list[JobRecord], bool, dict[str, float]]
 _ENGINES: dict[str, tuple[EngineModel, Path]] = {}  # per worker: model digest -> engine
 _POOL: ProcessPoolExecutor | None = None
 _POOL_SIZE = 0
@@ -711,6 +727,7 @@ def simulate(
     ops: list[OpRecord] = [o for r in results for o in r[0]]
     jobs: list[JobRecord] = [j for r in results for j in r[1]]
     incomplete = any(r[2] for r in results)
+    down = _mean_down(r[3] for r in results)
     notes = list(compiled.warnings)
     if window_note:
         notes.append(window_note)
@@ -738,7 +755,15 @@ def simulate(
         base_canvas=canvas,
         volume_x=volume_x,
         settings=settings or AnalysisSettings.default(),
+        down_hours_per_month=down,
     )
+
+
+def _mean_down(per_rep: Iterable[Mapping[str, float]]) -> dict[str, float]:
+    """Mean repair hours a month per machine over the replications (0 where none broke)."""
+    reps = list(per_rep)
+    names = {name for rep in reps for name in rep}
+    return {name: sum(rep.get(name, 0.0) for rep in reps) / len(reps) for name in sorted(names)}
 
 
 __all__ = [

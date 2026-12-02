@@ -135,6 +135,7 @@ class ResourceStats:
     busy: float | None
     cost_per_month: float
     queue_days: float
+    down_hours_per_month: float | None = None  # machine repair hours; None when it never breaks
 
 
 @dataclass(frozen=True)
@@ -415,6 +416,7 @@ def _resource_rows(
                 busy=per_month / free if free else None,
                 cost_per_month=mean(dollars[rid][r] for r in reps) / run.months + fees.get(rid, 0),
                 queue_days=sum(q) / len(q) if q else 0.0,
+                down_hours_per_month=run.down_hours_per_month.get(rid),
             )
         )
     return tuple(rows)

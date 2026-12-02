@@ -399,6 +399,9 @@ def _resource_row(r: Any) -> dict[str, Any]:
         "busy": None if r.busy is None else round(r.busy, 4),
         "cost_per_month": round(r.cost_per_month),
         "queue_days": r2(r.queue_days),
+        "down_hours_per_month": None
+        if r.down_hours_per_month is None
+        else round(r.down_hours_per_month, 1),
     }
 
 
