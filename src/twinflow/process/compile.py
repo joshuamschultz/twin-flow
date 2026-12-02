@@ -559,6 +559,7 @@ class _Builder:
         last_quote = self.last_quote_step()
         self.win_gate: str | None = None
         self.choice: dict[str, list[str]] = {}  # router step -> branch steps
+        self.skips: dict[str, str] = {}  # skipped step -> where the job goes instead
         for sid in self.steps:
             exit_node = self.nodes[self.exit[sid]]
             succ = succ_map.get(sid, [])
@@ -590,19 +591,64 @@ class _Builder:
                 src.gate["branches"][0]["to"] = fan.name
                 src = fan
             for t in succ:
-                share = self.shares([t])[0]
-                follows = self.steps[sid].share == self.steps[t].share
-                if share < 1 and self.options.branches != "all" and not follows:
-                    # an independent skip: the step runs by chance, else straight past (D-163)
-                    src.edges.append({"to": self.entry[t], "prob": share, "else": self.exit[t]})
-                else:
-                    src.edges.append({"to": self.entry[t]})
+                src.edges.append(self.edge(sid, t))
         arrive = self.add(ARRIVE, NodeInfo(None, "flow"), consumes=REQUEST)
         for s in self.canvas.steps:
             if not s.after:
-                arrive.edges.append({"to": self.entry[s.id]})
+                share = self.shares([s.id])[0]
+                if share < 1 and self.options.branches != "all":
+                    target = self.skip_target(s.id)  # a first step that runs by chance
+                    arrive.edges.append({"to": self.entry[s.id], "prob": share, "else": target})
+                else:
+                    arrive.edges.append({"to": self.entry[s.id]})
         if not arrive.edges:
             raise CompileError([{"path": "$.steps", "words": "No step starts the process."}])
+
+    def edge(self, sid: str, t: str) -> dict[str, Any]:
+        """The edge from step `sid` to step `t`: always, or by chance for an independent skip
+        (D-163). A skipped step also skips the steps that follow it with the same share."""
+        share = self.shares([t])[0]
+        follows = self.steps[sid].share == self.steps[t].share
+        if share < 1 and self.options.branches != "all" and not follows:
+            return {"to": self.entry[t], "prob": share, "else": self.skip_target(t)}
+        return {"to": self.entry[t]}
+
+    def skip_region(self, t: str) -> list[str]:
+        """`t` and the steps that run only after it with the same share (its followers)."""
+        succ_map = self.successors()
+        region = [t]
+        frontier = [t]
+        while frontier:
+            x = frontier.pop()
+            for u in succ_map.get(x, []):
+                step = self.steps[u]
+                if u in region or step.share != self.steps[t].share:
+                    continue
+                if all(a in region for a in step.after):
+                    region.append(u)
+                    frontier.append(u)
+        return region
+
+    def skip_target(self, t: str) -> str:
+        """Where a job goes when step `t` is skipped: past `t` and its followers, to every
+        step the region would have fed, so joins get the same number of inputs."""
+        if t in self.skips:
+            return self.skips[t]
+        region = self.skip_region(t)
+        if len(region) == 1:
+            self.skips[t] = self.exit[t]
+            return self.exit[t]
+        succ_map = self.successors()
+        outside = [(x, y) for x in region for y in succ_map.get(x, []) if y not in region]
+        if not outside:
+            ends = [x for x in region if not succ_map.get(x)]
+            self.skips[t] = self.exit[ends[0] if ends else t]
+            return self.skips[t]
+        ghost = self.add(f"{t}.@skip", NodeInfo(None, "flow"))
+        self.skips[t] = ghost.name
+        for x, y in outside:
+            ghost.edges.append(self.edge(x, y))
+        return ghost.name
 
     def conditions(self) -> dict[str, frozenset[tuple[str, str]]]:
         """For each step, the exclusive choices that must go its way for it to run."""

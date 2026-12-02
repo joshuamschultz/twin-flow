@@ -359,3 +359,37 @@ def test_side_by_side_runs_give_the_same_numbers(tmp_path: Any) -> None:
     assert sim._POOL is not None  # the workers really ran
     assert a.jobs and a.jobs == b.jobs
     assert a.ops == b.ops
+
+
+def test_a_skipped_step_also_skips_the_steps_that_follow_it() -> None:
+    """Steps with the same share as the skipped step before them run only with it (D-163)."""
+    steps = [
+        _step("a", [], touch=0.1),
+        _step("b", ["a"], touch=2, share=0.2),
+        _step("c", ["b"], touch=3, share=0.2),
+        _step("d", ["c", "a"], touch=0.1),
+    ]
+    canvas = _flat(200, steps, [_CLERK])
+    run = simulate(canvas, _overlay(canvas), replications=1, horizon_days=60, warmup_days=0)
+    done = [j for j in run.jobs if j.finished_h is not None]
+    assert len(done) > 300
+    for sid, hours in (("b", 2), ("c", 3)):
+        per_job = sum(sum(o.labor_h.values()) for o in run.ops if o.step_id == sid) / len(done)
+        assert per_job == pytest.approx(0.2 * hours, rel=0.25)
+    ran_c = {o.job_id for o in run.ops if o.step_id == "c"}
+    ran_b = {o.job_id for o in run.ops if o.step_id == "b"}
+    assert ran_c == ran_b
+
+
+def test_a_first_step_with_a_share_is_skipped_by_chance() -> None:
+    steps = [
+        _step("a", [], touch=1, share=0.1),
+        _step("b", ["a"], touch=2, share=0.1),
+        _step("c", ["b"], touch=0.1),
+    ]
+    canvas = _flat(200, steps, [_CLERK])
+    run = simulate(canvas, _overlay(canvas), replications=1, horizon_days=60, warmup_days=0)
+    done = [j for j in run.jobs if j.finished_h is not None]
+    assert len(done) == len(run.jobs) > 300
+    per_job = sum(sum(o.labor_h.values()) for o in run.ops if o.step_id == "b") / len(done)
+    assert per_job == pytest.approx(0.1 * 2, rel=0.3)
