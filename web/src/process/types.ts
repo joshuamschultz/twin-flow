@@ -68,6 +68,7 @@ export interface ProcessResults {
    * The pill id for history rows.
    */
   level?: string | null;
+  capacity_check?: CapacityRow[];
 }
 /**
  * This interface was referenced by `ProcessResults`'s JSON-Schema
@@ -541,6 +542,21 @@ export interface RunMetrics {
   [k: string]: number | string | null;
 }
 /**
+ * Canvas hours a role needs for this work vs the hours it has (per week).
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "CapacityRow".
+ */
+export interface CapacityRow {
+  lane: string;
+  label: string;
+  needed_hours_week: number;
+  available_hours_week: number;
+  load: number | null;
+  status: "ok" | "near" | "over";
+  words: string;
+}
+/**
  * This interface was referenced by `ProcessResults`'s JSON-Schema
  * via the `definition` "SlimScenarioFailed".
  */
@@ -616,6 +632,7 @@ export interface ForecastResults {
    * The pill id for history rows.
    */
   level?: string | null;
+  capacity_check?: CapacityRow[];
 }
 export interface ScenarioProblem1 {
   scenario?: string;
@@ -654,6 +671,7 @@ export interface AnalysisResults {
    * The pill id for history rows.
    */
   level?: string | null;
+  capacity_check?: CapacityRow[];
 }
 export interface Phase1 {
   id: string;
