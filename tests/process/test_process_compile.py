@@ -338,3 +338,24 @@ def test_steps_named_like_engine_parts_do_not_clash() -> None:
     canvas = parse_canvas(raw)
     run = simulate(canvas, _overlay(canvas), replications=1, horizon_days=20, warmup_days=0)
     assert {o.step_id for o in run.ops} >= {"arrive"}
+
+
+def test_side_by_side_runs_give_the_same_numbers(tmp_path: Any) -> None:
+    """Replications in worker processes equal the same replications run here (keyed draws)."""
+    canvas = parse_canvas(fixture_canvas())
+    overlay = _overlay(canvas)
+    serial = tmp_path / "serial"
+    parallel = tmp_path / "parallel"
+    serial.mkdir()
+    parallel.mkdir()
+    (serial / "process-defaults.yaml").write_text("compile:\n  workers: 1\n")
+    (parallel / "process-defaults.yaml").write_text(
+        "compile:\n  workers: 2\n  parallel_min_jobs: 1\n"
+    )
+    a = simulate(canvas, overlay, replications=3, horizon_days=40, project_dir=serial)
+    b = simulate(canvas, overlay, replications=3, horizon_days=40, project_dir=parallel)
+    from twinflow.process import simulate as sim
+
+    assert sim._POOL is not None  # the workers really ran
+    assert a.jobs and a.jobs == b.jobs
+    assert a.ops == b.ops

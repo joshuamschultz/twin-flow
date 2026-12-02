@@ -24,6 +24,7 @@ import tempfile
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -573,6 +574,37 @@ def _pool(size: int) -> ProcessPoolExecutor:
     return _POOL
 
 
+def _reset_pool() -> None:
+    global _POOL, _POOL_SIZE
+    if _POOL is not None:
+        _POOL.shutdown(wait=False, cancel_futures=True)
+    _POOL, _POOL_SIZE = None, 0
+
+
+def _side_by_side(
+    task: _RepTask,
+    reps: int,
+    size: int,
+    folder: str | None,
+    out: dict[int, RepResult],
+    progress: Callable[[int], None] | None,
+    cancelled: Callable[[], bool] | None,
+) -> None:
+    pool = _pool(size)
+    futures = {pool.submit(_one_rep, task, rep, folder): rep for rep in range(reps)}
+    pending = set(futures)
+    while pending:
+        done, pending = wait(pending, timeout=0.5, return_when=FIRST_COMPLETED)
+        for f in done:
+            out[futures[f]] = f.result()
+            if progress is not None:
+                progress(len(out))
+        if pending and cancelled is not None and cancelled():
+            for f in pending:
+                f.cancel()
+            raise InterruptedError("The run was cancelled.")
+
+
 def _run_reps(
     task: _RepTask,
     reps: int,
@@ -594,19 +626,17 @@ def _run_reps(
         return [out[r] for r in range(reps)]
     if cancelled is not None and cancelled():
         raise InterruptedError("The run was cancelled.")
-    pool = _pool(size)
-    futures = {pool.submit(_one_rep, task, rep, folder): rep for rep in range(reps)}
-    pending = set(futures)
-    while pending:
-        done, pending = wait(pending, timeout=0.5, return_when=FIRST_COMPLETED)
-        for f in done:
-            out[futures[f]] = f.result()
-            if progress is not None:
-                progress(len(out))
-        if pending and cancelled is not None and cancelled():
-            for f in pending:
-                f.cancel()
-            raise InterruptedError("The run was cancelled.")
+    try:
+        _side_by_side(task, reps, size, folder, out, progress, cancelled)
+    except (BrokenProcessPool, OSError, RuntimeError):
+        _reset_pool()  # workers could not start (no main guard, no fork); run here instead
+        for rep in range(reps):
+            if rep not in out:
+                if cancelled is not None and cancelled():
+                    raise InterruptedError("The run was cancelled.") from None
+                out[rep] = _one_rep(task, rep, folder)
+                if progress is not None:
+                    progress(len(out))
     return [out[r] for r in range(reps)]
 
 
