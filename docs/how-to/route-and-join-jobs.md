@@ -112,8 +112,8 @@ Because of `draws: keyed`, a job that went to `review` in one scenario goes ther
 
 - **A job never leaves `assemble`**: one lane never sends its copy. Check that both `next` edges lead to `assemble`.
 - **"routing never reaches the finished part"**: the last routing step must emit the finished part. Here `ship` emits `job`.
-- **"the target location must consume the routed thing"**: a `next` target uses a different thing. Use the same thing in `emits` and `consumes`.
-- **A step has both `next` and a `quality_gate` on one output**: that is not allowed. Use one of them.
+- **"location 'build' does not consume 'assembled', the thing `next` sends"**: a `next` target uses a different thing. Add the thing to its `consumes`.
+- **"next and quality_gate both route the same output"**: a step cannot have both on one output. Keep one.
 
 ## Next
 
