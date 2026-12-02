@@ -37,6 +37,10 @@ Step-by-step guides in plain words, for planners who are not programmers. Start 
 10. [Improve a policy](how-to/improve-a-policy.md): test a new rule against your best one.
 11. [Tune everything](how-to/tune-everything.md): learn where the default numbers are set.
 
+For office and floor processes kept as a project folder, read [process-twin.md](process-twin.md)
+first, then [Model any process](how-to/model-any-process.md). The [valve cell example](../examples/process-twin/valve-cell/README.md)
+shows a machining cell.
+
 ## Full reference (look anything up)
 
 **Model & data**
@@ -47,6 +51,7 @@ Step-by-step guides in plain words, for planners who are not programmers. Start 
 | [data.md](data.md) | Every data contract in and out: plan, event log, inventory, KPI/JSON artifacts |
 | [supply-chain.md](supply-chain.md) | Stocks, reorder points, lead time, multi-echelon, inventory KPIs |
 | [active-control.md](active-control.md) | Dispatch rules, order release, disruptions (breakdown/absence/rush) |
+| [process-twin.md](process-twin.md) | Any business process: config vs state vs what-if, the folder, the three questions, resource kinds, what the numbers mean |
 | [glossary.md](glossary.md) | Every term, defined |
 | [enterprise/rm-06/SPEC.md](enterprise/rm-06/SPEC.md) | Scheduling problem model v2: model, overrides, objectives, solvers, verifier, contracts |
 | [../examples/README.md](../examples/README.md) | Importable floor examples, parameter sweeps, and scenario capsules |

@@ -1,0 +1,12 @@
+{
+  "process": {
+    "id": "blanket-orders",
+    "name": "Blanket orders",
+    "unit": "order"
+  },
+  "client": "Acme",
+  "steps": [
+    { "id": "price", "label": "Maker sends a price", "lane": "engineer" },
+    { "id": "post", "label": "Post the payment", "lane": "cfo" }
+  ]
+}

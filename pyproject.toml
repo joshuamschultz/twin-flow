@@ -52,7 +52,7 @@ twinflow = "twinflow.cli.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-twinflow = ["report/assets/*.html", "report/assets/*.txt", "report/assets/*.json", "report/schemas/*.json", "scenario/schema.json", "scheduling/problem.schema.json", "erp/erp.schema.json", "extensions/builtin/*/*.py", "templates/*/*", "templates/*/*/*"]
+twinflow = ["report/assets/*.html", "report/assets/*.txt", "report/assets/*.json", "report/schemas/*.json", "process/assets/*.html", "process/schema/*.json", "process/*.yaml", "scenario/schema.json", "scheduling/problem.schema.json", "erp/erp.schema.json", "extensions/builtin/*/*.py", "templates/*/*", "templates/*/*/*"]
 
 [tool.ruff]
 line-length = 100
@@ -95,4 +95,7 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 addopts = "-ra"
 # `slow` tests still run by default (CI runs bare `pytest`); deselect locally with -m "not slow".
-markers = ["slow: long-running scale checks, included in the default run"]
+markers = [
+    "slow: long-running scale checks, included in the default run",
+    "client_data: reads real client files in place (Dropbox); skips when they are missing",
+]

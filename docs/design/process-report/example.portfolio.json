@@ -1,0 +1,514 @@
+{
+ "view": "portfolio",
+ "schema_version": 1,
+ "about": {
+  "client": "Acme",
+  "made_at": "2026-12-01",
+  "status": "incomplete",
+  "processes_found": 7,
+  "processes_run": 6,
+  "runs": 30,
+  "method": [
+   "Each process was played 30 times on a computer, then added up.",
+   "A role that works in many processes is added up by its name.",
+   "Each change is the best one from that process's own page."
+  ]
+ },
+ "totals": {
+  "cost_per_month": 53050,
+  "hours_per_month": 1001,
+  "gain_per_month_top": 12970,
+  "gain_per_month_all": 15390,
+  "build_cost_top": 23000,
+  "top_n": 3
+ },
+ "headline": "Start with three changes.",
+ "sentence": "Start with three changes. Together they save about $12,970 a month, out of $53,050 a month these six processes cost to run.",
+ "buckets": [
+  {
+   "id": "people",
+   "label": "Your people",
+   "words": "Hours your own people spend, at their hourly cost."
+  },
+  {
+   "id": "vendor",
+   "label": "Outside firms",
+   "words": "What an outside firm or overseas team charges."
+  },
+  {
+   "id": "agent",
+   "label": "AI agent fees",
+   "words": "What each AI run costs."
+  },
+  {
+   "id": "review",
+   "label": "Checking",
+   "words": "Time a person spends checking the AI's work."
+  },
+  {
+   "id": "rework",
+   "label": "Fixing mistakes",
+   "words": "Doing work again after a mistake is caught."
+  },
+  {
+   "id": "escapes",
+   "label": "Mistakes that get through",
+   "words": "What a mistake costs when nobody catches it in time."
+  },
+  {
+   "id": "fixed",
+   "label": "Monthly fees",
+   "words": "Monthly fees, split across the orders in a month."
+  }
+ ],
+ "processes": [
+  {
+   "id": "order-entry",
+   "label": "Order entry",
+   "unit": "order",
+   "kind": "office",
+   "status": "ok",
+   "jobs_per_month": 420,
+   "cost_per_job": 38,
+   "cost_per_month": 15960,
+   "lead_days_p50": 2.1,
+   "escaped_per_100": 3.2,
+   "cost_by_bucket": {
+    "people": 14900,
+    "vendor": 0,
+    "agent": 0,
+    "review": 0,
+    "rework": 640,
+    "escapes": 420,
+    "fixed": 0
+   },
+   "best": {
+    "scenario_label": "AI agent keys the orders",
+    "cost_per_job_delta": -17,
+    "lead_days_delta": -0.8,
+    "gain_per_month": 7140,
+    "payback_months": 1.7,
+    "build_cost": 12000,
+    "escaped_per_100_delta": 0.6
+   },
+   "report_href": "order-entry/twin/process-report.html"
+  },
+  {
+   "id": "spring-production",
+   "label": "Spring production routing",
+   "unit": "work order",
+   "kind": "floor",
+   "status": "ok",
+   "jobs_per_month": 310,
+   "cost_per_job": 61,
+   "cost_per_month": 18910,
+   "lead_days_p50": 9.4,
+   "escaped_per_100": 2.1,
+   "cost_by_bucket": {
+    "people": 15800,
+    "vendor": 1400,
+    "agent": 0,
+    "review": 0,
+    "rework": 1200,
+    "escapes": 510,
+    "fixed": 0
+   },
+   "best": {
+    "scenario_label": "Second coiler setter on day shift",
+    "cost_per_job_delta": -9,
+    "lead_days_delta": -2.6,
+    "gain_per_month": 2790,
+    "payback_months": 3.2,
+    "build_cost": 9000,
+    "escaped_per_100_delta": 0.0
+   },
+   "report_href": "spring-production/twin/process-report.html"
+  },
+  {
+   "id": "invoicing",
+   "label": "Invoicing",
+   "unit": "invoice",
+   "kind": "office",
+   "status": "ok",
+   "jobs_per_month": 380,
+   "cost_per_job": 21,
+   "cost_per_month": 7980,
+   "lead_days_p50": 6.0,
+   "escaped_per_100": 1.4,
+   "cost_by_bucket": {
+    "people": 7100,
+    "vendor": 0,
+    "agent": 0,
+    "review": 0,
+    "rework": 520,
+    "escapes": 360,
+    "fixed": 0
+   },
+   "best": {
+    "scenario_label": "Overseas team posts payments",
+    "cost_per_job_delta": -8,
+    "lead_days_delta": 0.5,
+    "gain_per_month": 3040,
+    "payback_months": 0.7,
+    "build_cost": 2000,
+    "escaped_per_100_delta": 0.3
+   },
+   "report_href": "invoicing/twin/process-report.html"
+  },
+  {
+   "id": "quote-to-cash",
+   "label": "Quote to cash",
+   "unit": "quote",
+   "kind": "office",
+   "status": "ok",
+   "jobs_per_month": 95,
+   "cost_per_job": 74,
+   "cost_per_month": 7030,
+   "lead_days_p50": 18.5,
+   "escaped_per_100": 4.0,
+   "cost_by_bucket": {
+    "people": 6300,
+    "vendor": 0,
+    "agent": 0,
+    "review": 0,
+    "rework": 350,
+    "escapes": 380,
+    "fixed": 0
+   },
+   "best": {
+    "scenario_label": "Quote from a price table",
+    "cost_per_job_delta": -22,
+    "lead_days_delta": -5.0,
+    "gain_per_month": 2090,
+    "payback_months": 1.2,
+    "build_cost": 2500,
+    "escaped_per_100_delta": 0.0
+   },
+   "report_href": "quote-to-cash/twin/process-report.html"
+  },
+  {
+   "id": "payroll",
+   "label": "Payroll",
+   "unit": "pay run",
+   "kind": "office",
+   "status": "ok",
+   "jobs_per_month": 2,
+   "cost_per_job": 610,
+   "cost_per_month": 1220,
+   "lead_days_p50": 3.0,
+   "escaped_per_100": 0.0,
+   "cost_by_bucket": {
+    "people": 940,
+    "vendor": 280,
+    "agent": 0,
+    "review": 0,
+    "rework": 0,
+    "escapes": 0,
+    "fixed": 0
+   },
+   "best": null,
+   "report_href": "payroll/twin/process-report.html"
+  },
+  {
+   "id": "blanket-orders",
+   "label": "Blanket orders",
+   "unit": "order",
+   "kind": "office",
+   "status": "ok",
+   "jobs_per_month": 3,
+   "cost_per_job": 650,
+   "cost_per_month": 1950,
+   "lead_days_p50": 59.1,
+   "escaped_per_100": 6.0,
+   "cost_by_bucket": {
+    "people": 1784,
+    "vendor": 0,
+    "agent": 0,
+    "review": 0,
+    "rework": 4,
+    "escapes": 162,
+    "fixed": 0
+   },
+   "best": {
+    "scenario_label": "Standing price sheet",
+    "cost_per_job_delta": -110,
+    "lead_days_delta": -4.2,
+    "gain_per_month": 330,
+    "payback_months": 4.5,
+    "build_cost": 1500,
+    "escaped_per_100_delta": 0.0
+   },
+   "report_href": "blanket-orders/twin/process-report.html"
+  },
+  {
+   "id": "changeover",
+   "label": "Coiler changeover",
+   "unit": "changeover",
+   "kind": "floor",
+   "status": "failed",
+   "problem": "Step \"swap tooling\" comes after a step that does not exist. Fix the canvas and run again.",
+   "report_href": null
+  }
+ ],
+ "roles": [
+  {
+   "id": "csr",
+   "label": "Customer service",
+   "people": 2,
+   "hours_per_month": 264,
+   "hours_free_per_month": 300,
+   "busy": 0.88,
+   "cost_per_month": 8976,
+   "by_process": [
+    {
+     "process": "order-entry",
+     "hours": 212
+    },
+    {
+     "process": "quote-to-cash",
+     "hours": 38
+    },
+    {
+     "process": "invoicing",
+     "hours": 14
+    }
+   ]
+  },
+  {
+   "id": "engineer",
+   "label": "Engineers",
+   "people": 3,
+   "hours_per_month": 78.6,
+   "hours_free_per_month": 120,
+   "busy": 0.655,
+   "cost_per_month": 5895,
+   "by_process": [
+    {
+     "process": "quote-to-cash",
+     "hours": 41
+    },
+    {
+     "process": "blanket-orders",
+     "hours": 15.6
+    },
+    {
+     "process": "spring-production",
+     "hours": 22
+    }
+   ]
+  },
+  {
+   "id": "cfo",
+   "label": "CFO",
+   "people": 1,
+   "hours_per_month": 54,
+   "hours_free_per_month": 75,
+   "busy": 0.72,
+   "cost_per_month": 5130,
+   "by_process": [
+    {
+     "process": "invoicing",
+     "hours": 31
+    },
+    {
+     "process": "payroll",
+     "hours": 9
+    },
+    {
+     "process": "blanket-orders",
+     "hours": 6
+    },
+    {
+     "process": "quote-to-cash",
+     "hours": 8
+    }
+   ]
+  },
+  {
+   "id": "bookkeeper",
+   "label": "Bookkeeper",
+   "people": 1,
+   "hours_per_month": 119,
+   "hours_free_per_month": 150,
+   "busy": 0.793,
+   "cost_per_month": 4522,
+   "by_process": [
+    {
+     "process": "invoicing",
+     "hours": 96
+    },
+    {
+     "process": "payroll",
+     "hours": 5
+    },
+    {
+     "process": "order-entry",
+     "hours": 18
+    }
+   ]
+  },
+  {
+   "id": "setter",
+   "label": "Coiler setters",
+   "people": 4,
+   "hours_per_month": 418,
+   "hours_free_per_month": 620,
+   "busy": 0.674,
+   "cost_per_month": 12958,
+   "by_process": [
+    {
+     "process": "spring-production",
+     "hours": 418
+    }
+   ]
+  },
+  {
+   "id": "coordinator",
+   "label": "Warehouse coordinator",
+   "people": 1,
+   "hours_per_month": 67.3,
+   "hours_free_per_month": 140,
+   "busy": 0.481,
+   "cost_per_month": 2154,
+   "by_process": [
+    {
+     "process": "spring-production",
+     "hours": 44
+    },
+    {
+     "process": "blanket-orders",
+     "hours": 2.3
+    },
+    {
+     "process": "order-entry",
+     "hours": 21
+    }
+   ]
+  }
+ ],
+ "changes": [
+  {
+   "process": "order-entry",
+   "process_label": "Order entry",
+   "label": "AI agent keys the orders",
+   "gain_per_month": 7140,
+   "cost_per_job_delta": -17,
+   "unit": "order",
+   "lead_days_delta": -0.8,
+   "payback_months": 1.7,
+   "build_cost": 12000,
+   "escaped_per_100_delta": 0.6,
+   "report_href": "order-entry/twin/process-report.html",
+   "rank": 1
+  },
+  {
+   "process": "invoicing",
+   "process_label": "Invoicing",
+   "label": "Overseas team posts payments",
+   "gain_per_month": 3040,
+   "cost_per_job_delta": -8,
+   "unit": "invoice",
+   "lead_days_delta": 0.5,
+   "payback_months": 0.7,
+   "build_cost": 2000,
+   "escaped_per_100_delta": 0.3,
+   "report_href": "invoicing/twin/process-report.html",
+   "rank": 2
+  },
+  {
+   "process": "spring-production",
+   "process_label": "Spring production routing",
+   "label": "Second coiler setter on day shift",
+   "gain_per_month": 2790,
+   "cost_per_job_delta": -9,
+   "unit": "work order",
+   "lead_days_delta": -2.6,
+   "payback_months": 3.2,
+   "build_cost": 9000,
+   "escaped_per_100_delta": 0.0,
+   "report_href": "spring-production/twin/process-report.html",
+   "rank": 3
+  },
+  {
+   "process": "quote-to-cash",
+   "process_label": "Quote to cash",
+   "label": "Quote from a price table",
+   "gain_per_month": 2090,
+   "cost_per_job_delta": -22,
+   "unit": "quote",
+   "lead_days_delta": -5.0,
+   "payback_months": 1.2,
+   "build_cost": 2500,
+   "escaped_per_100_delta": 0.0,
+   "report_href": "quote-to-cash/twin/process-report.html",
+   "rank": 4
+  },
+  {
+   "process": "blanket-orders",
+   "process_label": "Blanket orders",
+   "label": "Standing price sheet",
+   "gain_per_month": 330,
+   "cost_per_job_delta": -110,
+   "unit": "order",
+   "lead_days_delta": -4.2,
+   "payback_months": 4.5,
+   "build_cost": 1500,
+   "escaped_per_100_delta": 0.0,
+   "report_href": "blanket-orders/twin/process-report.html",
+   "rank": 5
+  }
+ ],
+ "cautions": [
+  {
+   "id": "failed",
+   "tone": "warn",
+   "title": "1 process could not run.",
+   "body": "Coiler changeover has a broken step link. It is not in the totals.",
+   "section": "details"
+  },
+  {
+   "id": "busy",
+   "tone": "warn",
+   "title": "Customer service is almost full.",
+   "body": "They spend 264 of their 300 hours a month on these processes. One more busy month will make a line.",
+   "section": "roles"
+  },
+  {
+   "id": "guesses",
+   "tone": "info",
+   "title": "Rates are guesses in 4 of 6 processes.",
+   "body": "Hourly costs came from defaults. Check them before you act on small gains.",
+   "section": "details"
+  }
+ ],
+ "agent_summary": [
+  "Start with three changes. Together they save about $12,970 a month, out of $53,050 a month these six processes cost to run.",
+  "1. Order entry: AI agent keys the orders. About $7,140 a month.",
+  "2. Invoicing: Overseas team posts payments. About $3,040 a month.",
+  "3. Spring production routing: Second coiler setter on day shift. About $2,790 a month."
+ ],
+ "warnings": [],
+ "problems": [
+  {
+   "process": "changeover",
+   "words": "Step \"swap tooling\" comes after a step that does not exist. Fix the canvas and run again."
+  }
+ ],
+ "takeaways": {
+  "changes": {
+   "lead": "One change is about half the money.",
+   "body": "An AI agent keying orders saves $7,140 a month because order entry runs 420 times a month. Small savings on busy processes beat big savings on rare ones.",
+   "tone": "info"
+  },
+  "processes": {
+   "lead": "Two processes are two thirds of the cost.",
+   "body": "Spring production routing and order entry cost $34,870 of the $53,050 a month. Nearly all of it is your own people's time.",
+   "tone": "info"
+  },
+  "roles": {
+   "lead": "Customer service is the tightest role, at 88%.",
+   "body": "Most of it is order entry. The first change on the list gives back about 95 of those hours a month.",
+   "tone": "warn"
+  }
+ }
+}

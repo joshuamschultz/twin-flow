@@ -1,0 +1,5 @@
+label: The clerk is out all next week
+does: Tests the open invoices if nobody keys or matches from December 7 to December 11.
+kind: labor
+changes:
+  out: [{lane: ap-clerk, people: 1, from: 2026-12-07, to: 2026-12-11}]

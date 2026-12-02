@@ -4,3 +4,4 @@ dist-ssr
 *.local
 .DS_Store
 dist-report
+dist-process

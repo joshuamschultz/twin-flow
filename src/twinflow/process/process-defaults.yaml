@@ -1,0 +1,152 @@
+# process-defaults.yaml: every default number the process twin uses (TF-007 REQ-263, D-176).
+# A project file with the same name next to twin.yaml overrides any key. No number lives in code.
+
+analysis:
+  confidence: 0.95            # range on every mean and every paired delta (95%)
+  warmup:
+    count_by: arrival         # arrival: count jobs that arrive after warm-up; finish: that finish after it
+    count_open_jobs: false    # jobs loaded from a state file count toward cost and lead time
+  verdict:                    # D-169 pick rule
+    slower_limit: 0.10        # lead P90 at most 10% worse than today
+    escape_limit: 1.0         # at most 1 more escaped error in 100 jobs
+  break_even:                 # REQ-250
+    search_top: 0.6           # top of the error-rate search
+    runs: 8                   # model runs per row, the two ends included
+    replications: 10          # test runs per model run (fewer than the main run)
+  sweep:                      # REQ-251
+    volume_xs: [0.5, 0.75, 1, 1.5, 2, 3]
+    busy_limit: 0.9           # at or above this a role is full
+    busy_cap: 1.5             # busy is capped here in the file
+    replications: 10          # test runs per volume point
+  forecast:                   # REQ-264
+    late_chance: 0.5          # an open job goes on the late list at this chance or more
+    late_list_max: 20
+  words:                      # when sentences change tone
+    near_full: 0.7            # busy at or above this is "close to full"
+    mostly_guesses: 0.5       # share of guessed numbers that earns a caution
+    cautions_max: 3
+    summary_max: 10
+  portfolio:                  # REQ-255
+    top_n: 3
+    changes_max: 10
+    almost_full: 0.8
+
+# Who or what does a step (D-161). Every number here is an assumption, so a resource built from
+# it carries `assumed: true`. `values` are the starting numbers per kind. `rate_factors` scale the
+# canvas lane's rate. `lane_fields` point at the lane. `fallbacks` fill any setting a twin.yaml
+# resource leaves out. A project file overrides any key.
+resources:
+  limits:
+    timezone_hours: 14        # an overseas team may sit up to this many hours from you
+    days_per_week_max: 5      # part-time days a week, 1 up to this
+    rate_decimals: 2          # rates made from a lane rate round to this many places
+  kinds:
+    staff:
+      source: "the canvas lane: rate, people, hours a week, and share of week (D-159)"
+    part_time:
+      source: "assumed: part-time loaded rate a little under full-time (lane rate x 0.9)"
+      values: {people: 1, hours_per_week: 20, days_per_week: 3, available: 1.0}
+      rate_factors: {rate: 0.9}
+    outsourced:
+      source: "assumed: outside firm bills about 1.3x the in-house loaded rate"
+      values: {turnaround: [1, 2, 5], error_rate: 0.03, handoff_hours: 0.25}
+      rate_factors: {price_per_hour: 1.3}
+      lane_fields: [handoff_lane]
+    overseas:
+      source: "assumed: offshore team at about 0.3x the in-house rate, 11 hours ahead"
+      values:
+        people: 1
+        hours_per_week: 40
+        tz_offset_hours: 11
+        question_rate: 0.2
+        error_factor: 1.5
+        handoff_hours: 0.2
+      rate_factors: {rate: 0.3}
+      lane_fields: [handoff_lane]
+    agent:
+      source: "assumed: hosted LLM agent; review takes 15% of the step's touch time"
+      values:
+        cost_per_run: 0.25
+        platform_month: 200
+        run_minutes: [0.5, 2, 6]
+        concurrency: 5
+        error_rate: 0.06
+        exception_rate: 0.12
+        review: human_approves
+        review_touch_share: 0.15
+        catch_rate: 0.85
+      lane_fields: [exception_lane, review_lane]
+    system:
+      source: "assumed: off-the-shelf automation or integration"
+      values: {cost_per_run: 0.01, platform_month: 50, run_seconds: 5, error_rate: 0.002}
+    machine:
+      source: "assumed: typical shop machine burden rate"
+      values: {rate: 50, count: 1, hours_per_week: 40, available: 1.0, error_rate: 0.01}
+  fallbacks:                  # a setting missing from a resource in twin.yaml takes this number
+    staff: {hours_per_week: 40}
+    part_time: {hours_per_week: 20, days_per_week: 3}
+    outsourced: {turnaround: [1, 2, 5], error_rate: 0.03, handoff_hours: 0.25}
+    overseas: {hours_per_week: 40, tz_offset_hours: 11, question_rate: 0.2, error_factor: 1.5, handoff_hours: 0.2}
+    agent:
+      cost_per_run: 0.25
+      platform_month: 200
+      run_minutes: [0.5, 2, 6]
+      concurrency: 5
+      error_rate: 0.06
+      exception_rate: 0.12
+      review_touch_share: 0.15
+      catch_rate: 0.85
+      sample_rate: 0.2
+    system: {cost_per_run: 0.01, platform_month: 50, run_seconds: 5, error_rate: 0.002}
+    machine: {hours_per_week: 40}
+
+# Starting a new process from a steps table or answers (`start.py`). A guess made here is marked
+# `assumed` in the canvas, so the report can say it is a guess.
+start:
+  jobs_per_month: 20          # when nobody says how many jobs a month
+  workdays_per_month: 21.7    # an average month (52 weeks x 5 days / 12)
+  hours_per_day: 8            # hours in one working day
+  people: 1                   # people in a lane nobody sized
+  hours_per_week: 40          # hours a week for each person in a lane nobody sized
+
+# How a canvas becomes an engine model (`compile.py`, COMP-170).
+compile:
+  unlimited: 500              # heads or slots that stand for "no limit" (waits, flow, outside firms)
+  day_start: "08:00"          # an in-house work window opens at this time each working day
+  vendor_day_start: "08:00"   # an overseas team's day opens at this time, their clock
+  origin: "2026-01-05"        # a Monday: day 0 of a run that starts with no state file
+  drain_days: 260             # working days after the last arrival for open work to finish
+  window:                     # how long an analysis run looks, so every run has enough jobs
+    min_won_jobs: 30          # each run should finish at least this many won jobs
+    max_jobs: 300             # a busy process stops the window at about this many new jobs
+    max_days: 1300            # never look further than this many working days (5 years)
+  workers: 0                  # processes for test runs side by side; 0 = one per CPU, 1 = none
+  parallel_min_jobs: 150      # side by side only when one test run has at least this many jobs
+  attention:                  # how a role's `available` share works (D-167 revised)
+    mode: rolling_budget      # rolling_budget: full speed while a rolling share lasts; daily_window: one block a day
+    period_days: 20           # working days the rolling budget looks back over
+
+# Search for the best mix of who does each step, levers and people (`optimize.py`, REQ-260).
+# The pass limits (lead time, escaped errors) are the verdict's: `analysis.verdict` (D-169).
+optimize:
+  budget: 60                  # most candidate model runs in the screen (today and the race not counted)
+  method: auto                # auto: every mix when they fit the budget, else greedy steps from today; grid; greedy
+  screen_replications: 3      # test runs per candidate in the screen, the same draws for all (CRN)
+  race_top: 3                 # the best few from the screen go on to the race
+  race_replications: 10       # test runs per finalist in the race, paired with today run for run
+  volume_x: 1.0               # search at this multiple of today's jobs a month (a volume target)
+  weights:                    # the score is $ per won job; these turn the other goals into $
+    lead_p90_day: 5.0         # $ per job for each working day on a slow job (9 in 10 finish within)
+    escaped_per_100: 2.5      # $ per job for each escaped error in 100 jobs, on top of escape_cost
+  space:
+    resource_kinds: [agent, outsourced, overseas, part_time, system]  # who else may take a step
+    steps: {}                 # step id -> resource ids it may take (overrides resource_kinds there)
+    levers: all               # all, none, or a list of canvas lever ids to try on and off
+    lanes: all                # all, none, or a list of lanes whose people the search may change
+    people_change: 1          # people per lane: today's count, up or down by at most this
+    people_min: 1             # never fewer people in a lane than this
+  people_savings: process_share  # pay counted for a person added or taken away: process_share
+                              # (rate x hours x share of week on this process) or full (whole pay).
+                              # A cut saves cash only if the freed hours go to other paid work.
+  people_cost:
+    weeks_per_month: 4.33     # 52 weeks / 12

@@ -273,8 +273,14 @@ class KpiEngine:
             str(row["location_id"]): float(row["busy"]) / (horizon * int(row["machines"]))
             for row in cells.iter_rows(named=True)
         }
-        labor = with_duration.group_by("labor_pool", "labor_skill").agg(
-            pl.col("labor_seconds").sum()
+        labor = (
+            (
+                with_duration.filter(pl.col("labor_pool") != "")  # labor-free steps (G4)
+                if "labor_pool" in with_duration.columns
+                else with_duration
+            )
+            .group_by("labor_pool", "labor_skill")
+            .agg(pl.col("labor_seconds").sum())
         )
         labor_hours = {
             (str(row["labor_pool"]), str(row["labor_skill"])): float(row["labor_seconds"]) / 3600.0

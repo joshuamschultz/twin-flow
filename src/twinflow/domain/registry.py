@@ -24,6 +24,14 @@ class DomainIssue:
 
 
 class DomainAdapter(Protocol):
+    """What every domain provides.
+
+    Optional methods, looked up by the registry with defaults (T-308):
+    `describe_graph(model, snapshot, description) -> {nodes, edges, orders}` and
+    `finish_replication(sample) -> None`. `experiment_keys` and `validate_experiment`
+    are optional too.
+    """
+
     domain: str
     capabilities: frozenset[str]
 
@@ -42,6 +50,25 @@ class DomainAdapter(Protocol):
         artifact_dir: str | None = None,
         limits: Mapping[str, Any] | None = None,
     ) -> dict[str, object]: ...
+
+
+def default_graph(
+    model: Mapping[str, Any], snapshot: Mapping[str, Any], description: Mapping[str, Any]
+) -> dict[str, Any]:
+    """The workspace graph of a domain without its own `describe_graph` (T-308).
+
+    Tasks come from `description["nodes"]` and prerequisites from `description["edges"]`;
+    the demand is the snapshot's `cases`.
+    """
+    nodes = [
+        {**node, "label": node["id"], "kind": "task", "skill": node.get("role")}
+        for node in description.get("nodes", [])
+    ]
+    edges = [
+        {"source": edge["from"], "target": edge["to"], "label": "requires"}
+        for edge in description.get("edges", [])
+    ]
+    return {"nodes": nodes, "edges": edges, "orders": len(snapshot.get("cases", []))}
 
 
 class DomainRegistry:
@@ -77,6 +104,28 @@ class DomainRegistry:
         self, domain: str, model: Mapping[str, Any], snapshot: Mapping[str, Any], **kwargs: Any
     ) -> dict[str, object]:
         return self.get(domain).evaluate(model, snapshot, **kwargs)
+
+    def describe_graph(
+        self,
+        domain: str,
+        model: Mapping[str, Any],
+        snapshot: Mapping[str, Any],
+        description: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        """Workspace nodes, edges, and demand count: the adapter's `describe_graph`, if any.
+
+        Optional hook (T-308): an adapter without it gets `default_graph`.
+        """
+        hook = getattr(self.get(domain), "describe_graph", None)
+        if hook is None:
+            return default_graph(model, snapshot, description)
+        return dict(hook(model, snapshot, description))
+
+    def finish_replication(self, domain: str, sample: dict[str, Any]) -> None:
+        """Let the adapter complete one replication's sample in place (optional hook)."""
+        hook = getattr(self.get(domain), "finish_replication", None)
+        if hook is not None:
+            hook(sample)
 
     def experiment_limits(self, domain: str, experiment: Mapping[str, Any]) -> dict[str, Any]:
         """The experiment keys this domain's adapter asks for (`experiment_keys`), as limits.

@@ -1,0 +1,5 @@
+job_id,step,left_hours,done_share,due_date,priority
+BO-1041,quote,0.5,,2027-01-29,2
+BO-1042,invoice,0.2,,2027-01-15,1
+BO-1043,label,,50%,2027-02-12,3
+BO-1044,sew,4,,2027-01-08,1

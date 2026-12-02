@@ -1,0 +1,5 @@
+# Where the December close stands on the morning of Monday, January 4. Change this file
+# every time you load new data.
+as_of: 2027-01-04
+open_jobs: data/open-accounts.csv  # exported from the close checklist: one row per account
+calendar_exceptions: data/calendar-exceptions.csv  # days a lane is closed: who, from, to, reason

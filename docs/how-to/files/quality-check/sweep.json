@@ -1,0 +1,1 @@
+{"locations[inspect].quality_gate": [{"branches": [{"prob": 1.0, "to": "ship"}]}, {"branches": [{"prob": 1.0, "to": "ship"}], "detect": {"tags": ["scratch"], "catch_rate": 0.8, "route": "fix"}}]}

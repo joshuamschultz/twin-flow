@@ -1,0 +1,109 @@
+# Granite Ridge Valve: a small floor line with two quality checks and two rework loops.
+#   mill -> inspect_a -> assemble -> test_b -> ship
+# A burr from machining is found (or missed) at inspect_a. A leak from assembly is found
+# (or missed) at test_b. A part that is missed reaches `ship`, where the customer finds it.
+# Invented company. The numbers are starting guesses.
+defaults:
+  draws: keyed  # the same job gets the same luck in every scenario, so a change is not noise
+
+# Names that must follow the job through every step. Defect tags travel on their own.
+carry_attrs: [grade]
+
+part_types:
+  - {name: req, uom: job, attributes: {}}
+  - {name: cut, uom: job, attributes: {}}
+  - {name: checked, uom: job, attributes: {}}
+  - {name: built, uom: job, attributes: {}}
+  - {name: tested, uom: job, attributes: {}}
+  - {name: job, uom: job, attributes: {grade: A}}
+
+machines:
+  - {name: mill_m}
+  - {name: inspect_m}
+  - {name: deburr_m}
+  - {name: assemble_m}
+  - {name: test_m}
+  - {name: reseal_m}
+  - {name: ship_m}
+
+labor:
+  pools:
+    - {name: crew, headcount: 6, skills: [op]}
+
+locations:
+  - name: mill
+    consumes: [{thing: req, qty: 1, uom: job}]
+    emits: [{thing: cut, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 600}
+    machine: mill_m
+    capacity: 2
+    labor_skill: op
+    defect: {rate: 0.08, tag: burr}  # 8 in 100 parts leave the machine with a burr
+    next: [{to: inspect_a}]
+  - name: inspect_a
+    consumes: [{thing: cut, qty: 1, uom: job}]
+    emits: [{thing: checked, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 90}
+    machine: inspect_m
+    capacity: 1
+    labor_skill: op
+    quality_gate:
+      branches: [{prob: 1.0, to: assemble}]
+      detect: {tags: [burr], catch_rate: 0.7, route: deburr}  # the eye misses 3 in 10
+  - name: deburr
+    consumes: [{thing: checked, qty: 1, uom: job}]
+    emits: [{thing: checked, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 480}
+    machine: deburr_m
+    capacity: 1
+    labor_skill: op
+    next: [{to: assemble}]
+  - name: assemble
+    consumes: [{thing: checked, qty: 1, uom: job}]
+    emits: [{thing: built, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 420}
+    machine: assemble_m
+    capacity: 2
+    labor_skill: op
+    defect: {rate: 0.05, tag: leak}  # 5 in 100 assemblies leak
+    next: [{to: test_b}]
+  - name: test_b
+    consumes: [{thing: built, qty: 1, uom: job}]
+    emits: [{thing: tested, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 150}
+    machine: test_m
+    capacity: 1
+    labor_skill: op
+    quality_gate:
+      branches: [{prob: 1.0, to: ship}]
+      detect: {tags: [leak], catch_rate: 0.9, route: reseal}  # a pressure test sees most leaks
+  - name: reseal
+    consumes: [{thing: tested, qty: 1, uom: job}]
+    emits: [{thing: tested, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 600}
+    machine: reseal_m
+    capacity: 1
+    labor_skill: op
+    next: [{to: ship}]
+  - name: ship
+    consumes: [{thing: tested, qty: 1, uom: job}]
+    emits: [{thing: job, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 60}
+    machine: ship_m
+    capacity: 5
+    labor_skill: op
+    finds_escapes: true  # a part that still carries a tag here is an escape
+
+routing:
+  - {part: job, steps: [mill, inspect_a, assemble, test_b, ship]}
+
+processes: []
+bom: []
+stocks: []

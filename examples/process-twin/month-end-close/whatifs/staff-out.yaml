@@ -1,0 +1,5 @@
+label: One staff accountant is out
+does: Tests the close if one of the two staff accountants is sick from January 5 to January 7.
+kind: labor
+changes:
+  out: [{lane: staff-accountant, people: 1, from: 2027-01-05, to: 2027-01-07}]

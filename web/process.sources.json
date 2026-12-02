@@ -1,0 +1,11 @@
+{
+  "about": "Inputs of the offline process template (process and portfolio pages). inline-report.mjs --entry process hashes these the same way as report.sources.json.",
+  "files": [
+    "process.html",
+    "vite.process.config.ts",
+    "package-lock.json",
+    "scripts/inline-report.mjs",
+    "src/index.css"
+  ],
+  "dirs": ["src/decision", "src/process"]
+}

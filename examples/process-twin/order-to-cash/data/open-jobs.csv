@@ -1,0 +1,15 @@
+job_id,step,left_hours,done_share,due_date,priority
+PO-24117,enter-the-order,0.2,,2027-01-29,2
+PO-24118,enter-the-order,0.25,,2027-02-03,3
+PO-24119,enter-the-order,0.4,,2027-01-22,1
+PO-24120,check-price,0.1,,2027-02-05,3
+PO-24121,check-price,,50%,2027-02-03,2
+PO-24106,confirm-ship-date,0.15,,2027-01-27,2
+PO-24109,confirm-ship-date,0.1,,2027-01-29,3
+PO-24102,confirm-ship-date,0.1,,2027-01-15,1
+PO-24104,send-acknowledgment,0.05,,2027-01-28,2
+PO-24111,send-acknowledgment,0.05,,2027-02-01,3
+PO-24088,send-invoice,0.1,,2027-01-15,2
+PO-24091,send-invoice,0.08,,2027-01-22,2
+PO-24073,post-payment,0.05,,2026-12-04,3
+PO-24076,post-payment,0.05,,2026-12-04,3

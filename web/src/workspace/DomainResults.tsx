@@ -1,41 +1,48 @@
 import { Card, StatusPill } from "../decision/primitives";
-import type { Experiment } from "./api";
+import type { ExperimentResult } from "./domains/types";
 
 type Row = Record<string, unknown>;
 const rows = (value: unknown): Row[] =>
   Array.isArray(value) ? (value as Row[]) : [];
 
+/** What a domain's per-replication rows mean, for the shared outcome table. */
+export interface OutcomeConfig {
+  /** The list in each replication sample, like "cases" or "order_forecasts". */
+  collection: string;
+  question: string;
+  sub: string;
+  idColumn: string;
+  /** A row that finished; only these count toward the quantiles. */
+  finished: (row: Row) => boolean;
+  /** The finish of a finished row as a number (simulation seconds or epoch ms). */
+  value: (row: Row) => number;
+  format: (value: number) => string;
+  evidenceSummary: string;
+  evidence: (sample: Row) => Row;
+}
+
+const rowId = (row: Row) => String(row.order_id ?? row.case_id);
+
 export function DomainResults({
   result,
+  outcome,
 }: {
-  result: NonNullable<Experiment["result"]>;
+  result: ExperimentResult;
+  outcome: OutcomeConfig;
 }) {
   const samples = result.per_replication ?? [];
-  const supply = result.domain === "supply_chain";
-  const collection = supply ? "order_forecasts" : "cases";
   const ids = [
     ...new Set(
-      samples.flatMap((sample) =>
-        rows(sample[collection]).map((row) =>
-          String(row.order_id ?? row.case_id),
-        ),
-      ),
+      samples.flatMap((sample) => rows(sample[outcome.collection]).map(rowId)),
     ),
   ];
   return (
-    <Card
-      question={supply ? "Delivery outlook" : "Case completion outcomes"}
-      sub={
-        supply
-          ? "Material availability and configured gates. Dates exclude finite production capacity."
-          : "Elapsed simulation time across the modeled tasks and approvals."
-      }
-    >
+    <Card question={outcome.question} sub={outcome.sub}>
       <div className="ws-table-scroll">
         <table className="tf-table ws-table-left">
           <thead>
             <tr>
-              <th>{supply ? "Order" : "Case"}</th>
+              <th>{outcome.idColumn}</th>
               <th>Completed</th>
               <th>Median</th>
               <th>P90</th>
@@ -44,37 +51,24 @@ export function DomainResults({
           </thead>
           <tbody>
             {ids.map((id) => {
-              const outcomes = samples.flatMap((sample) =>
-                rows(sample[collection]).filter(
-                  (row) => String(row.order_id ?? row.case_id) === id,
-                ),
-              );
-              const values = outcomes
+              const values = samples
+                .flatMap((sample) =>
+                  rows(sample[outcome.collection]).filter(
+                    (row) => rowId(row) === id,
+                  ),
+                )
                 .flatMap((row) => {
-                  if (
-                    supply
-                      ? row.status !== "feasible"
-                      : row.outcome !== "completed"
-                  )
-                    return [];
-                  const value = supply
-                    ? Date.parse(String(row.delivery_at))
-                    : Number(row.completed_at);
+                  if (!outcome.finished(row)) return [];
+                  const value = outcome.value(row);
                   return Number.isFinite(value) ? [value] : [];
                 })
                 .sort((a, b) => a - b);
               const estimable =
                 values.length === samples.length && values.length > 0;
-              const quantile = (p: number) => {
-                if (!estimable) return "Not estimable";
-                const value = values[Math.ceil(p * (values.length - 1))];
-                return supply
-                  ? new Date(value)
-                      .toISOString()
-                      .replace("T", " ")
-                      .slice(0, 16) + " UTC"
-                  : value.toFixed(1);
-              };
+              const quantile = (p: number) =>
+                estimable
+                  ? outcome.format(values[Math.ceil(p * (values.length - 1))])
+                  : "Not estimable";
               return (
                 <tr key={id}>
                   <td>{id}</td>
@@ -100,22 +94,12 @@ export function DomainResults({
         </table>
       </div>
       <details className="ws-outcomes">
-        <summary>
-          {supply
-            ? "Shortages, gates, and affected orders"
-            : "Task, approval, and handoff evidence"}
-        </summary>
+        <summary>{outcome.evidenceSummary}</summary>
         <pre>
           {JSON.stringify(
             samples.map((sample, index) => ({
               replication: index,
-              ...(supply
-                ? {
-                    shortages: sample.shortages,
-                    gates: sample.gate_results,
-                    affected_orders: sample.affected_orders,
-                  }
-                : { trace: sample.trace }),
+              ...outcome.evidence(sample),
             })),
             null,
             2,

@@ -1,0 +1,28 @@
+# twin.yaml: how twinflow runs the month-end-close canvas next to it.
+# Config only: who does the work, what it costs, and the options to compare.
+# Numbers marked `assumed: true` are starting guesses. Replace them with real ones.
+canvas: process.json  # the canvas file, next to this one
+seed: 13  # same seed, same answer
+replications: 5  # runs per scenario
+horizon_days: 40  # working days simulated after warm-up
+warmup_days: 10  # working days dropped at the start
+escape_cost: 900  # $ per account found wrong after sign-off (restated entry, auditor questions)
+
+# Who does the work. Lane resources come from the canvas lanes (same id).
+resources:
+  # Two staff accountants. In close week most of their time goes to the close.
+  staff-accountant: {kind: staff, rate: 36, people: 2, hours_per_week: 40, available: 0.7}
+  senior-accountant: {kind: staff, rate: 52, people: 1, hours_per_week: 40, available: 0.5}
+  controller: {kind: staff, rate: 88, people: 1, hours_per_week: 40, available: 0.2}
+  # A contract accountant for the busy days: part time, three days a week.
+  contract_accountant: {kind: part_time, rate: 58, people: 1, hours_per_week: 24, days_per_week: 3, available: 0.9, assumed: true}
+
+# Today: every step on its canvas lane.
+assign: {}
+
+# Options to compare against today.
+scenarios:
+  - {id: today}
+  - id: contractor-reconciles
+    name: "A contract accountant does the reconciliations"
+    assign: {reconcile-the-account: contract_accountant}

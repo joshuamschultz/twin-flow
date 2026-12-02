@@ -1,0 +1,4 @@
+label: Two engineers, not three
+changes:
+  - path: lanes[engineer].people
+    value: 2

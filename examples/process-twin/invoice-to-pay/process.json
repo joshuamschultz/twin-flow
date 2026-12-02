@@ -1,0 +1,221 @@
+{
+  "schema_version": 1,
+  "process": {
+    "id": "invoice-to-pay",
+    "name": "Invoice to pay",
+    "unit": "job",
+    "purpose": "Turn a supplier invoice into a payment that goes out on time.",
+    "trigger": "A supplier emails an invoice.",
+    "output": "The supplier is paid and the books are updated."
+  },
+  "economics": {
+    "jobs_per_month": 220.0,
+    "hours_per_day": 8,
+    "workdays_per_month": 21.7,
+    "assumed": [
+      "workdays_per_month"
+    ]
+  },
+  "phases": [
+    {
+      "id": "main",
+      "name": "Invoice to pay"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "ap-clerk",
+      "name": "AP clerk",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 31.0
+    },
+    {
+      "id": "ap-lead",
+      "name": "AP lead",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 45.0
+    },
+    {
+      "id": "department-manager",
+      "name": "Department manager",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 70.0
+    },
+    {
+      "id": "controller",
+      "name": "Controller",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 85.0
+    }
+  ],
+  "steps": [
+    {
+      "id": "start",
+      "name": "Start",
+      "lane": "ap-clerk",
+      "after": [],
+      "kind": "start",
+      "touch": 0,
+      "phase": "main"
+    },
+    {
+      "id": "receive-the-invoice",
+      "name": "Receive the invoice",
+      "lane": "ap-clerk",
+      "phase": "main",
+      "touch": [
+        0.05,
+        0.08333333333333333,
+        0.16666666666666666
+      ],
+      "after": [
+        "start"
+      ],
+      "wait": [
+        0.1,
+        0.3,
+        1.0
+      ],
+      "kind": "input",
+      "work": "computer"
+    },
+    {
+      "id": "key-the-invoice",
+      "name": "Key the invoice",
+      "lane": "ap-clerk",
+      "phase": "main",
+      "touch": [
+        0.06666666666666667,
+        0.13333333333333333,
+        0.25
+      ],
+      "after": [
+        "receive-the-invoice"
+      ],
+      "fpy": 0.93,
+      "kind": "database",
+      "work": "computer"
+    },
+    {
+      "id": "match-to-po-and-receipt",
+      "name": "Match to PO and receipt",
+      "lane": "ap-clerk",
+      "phase": "main",
+      "touch": [
+        0.08333333333333333,
+        0.16666666666666666,
+        0.4166666666666667
+      ],
+      "after": [
+        "key-the-invoice"
+      ],
+      "fpy": 0.88,
+      "kind": "process",
+      "work": "brain"
+    },
+    {
+      "id": "fix-a-mismatch",
+      "name": "Fix a mismatch",
+      "lane": "ap-lead",
+      "phase": "main",
+      "touch": [
+        0.25,
+        0.5,
+        1.5
+      ],
+      "after": [
+        "match-to-po-and-receipt"
+      ],
+      "wait": [
+        0.5,
+        1.0,
+        3.0
+      ],
+      "share": 0.25,
+      "kind": "process",
+      "work": "brain"
+    },
+    {
+      "id": "approve-the-invoice",
+      "name": "Approve the invoice",
+      "lane": "department-manager",
+      "phase": "main",
+      "touch": [
+        0.03333333333333333,
+        0.06666666666666667,
+        0.16666666666666666
+      ],
+      "after": [
+        "match-to-po-and-receipt",
+        "fix-a-mismatch"
+      ],
+      "wait": [
+        0.5,
+        1.0,
+        3.0
+      ],
+      "kind": "decision",
+      "work": "brain"
+    },
+    {
+      "id": "schedule-the-payment",
+      "name": "Schedule the payment",
+      "lane": "ap-clerk",
+      "phase": "main",
+      "touch": [
+        0.03333333333333333,
+        0.06666666666666667,
+        0.13333333333333333
+      ],
+      "after": [
+        "approve-the-invoice"
+      ],
+      "kind": "database",
+      "work": "computer"
+    },
+    {
+      "id": "release-the-payment",
+      "name": "Release the payment",
+      "lane": "controller",
+      "phase": "main",
+      "touch": [
+        0.05,
+        0.08333333333333333,
+        0.16666666666666666
+      ],
+      "after": [
+        "schedule-the-payment"
+      ],
+      "wait": [
+        0.2,
+        0.5,
+        1.0
+      ],
+      "kind": "database",
+      "work": "computer"
+    },
+    {
+      "id": "end",
+      "name": "Done",
+      "lane": "controller",
+      "after": [
+        "release-the-payment"
+      ],
+      "kind": "end",
+      "touch": 0,
+      "phase": "main"
+    }
+  ]
+}

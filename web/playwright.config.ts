@@ -24,6 +24,8 @@ const env = { ...process.env, VIRTUAL_ENV: "" } as Record<string, string>;
 
 export default defineConfig({
   testDir: "./tests/browser",
+  // the real-service flow has its own config: playwright.e2e.config.ts
+  testIgnore: "**/workspace-process/e2e.spec.ts",
   timeout: 60000,
   workers: 1,
   use: {

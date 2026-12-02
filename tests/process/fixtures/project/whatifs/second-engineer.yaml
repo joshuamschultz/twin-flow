@@ -1,0 +1,4 @@
+label: More engineer time
+does: Engineers give 20% of their week to orders.
+changes:
+  lanes[engineer].available: 0.2

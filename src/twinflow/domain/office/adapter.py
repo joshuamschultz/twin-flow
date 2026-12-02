@@ -136,6 +136,14 @@ class OfficeAdapter(DomainAdapter):
             "case_count": len(parse_snapshot(dict(snapshot)).cases),
         }
 
+    def finish_replication(self, sample: dict[str, Any]) -> None:
+        """Record the replication's simulated horizon as `elapsed_simulation_seconds`."""
+        metrics = sample.get("metrics")
+        horizon = sample.get("horizon")
+        if not isinstance(metrics, dict) or not isinstance(horizon, (int, float)):
+            raise ValueError("Office adapter returned invalid metrics or horizon")
+        metrics["elapsed_simulation_seconds"] = float(horizon)
+
     def evaluate(
         self,
         model: Mapping[str, Any],

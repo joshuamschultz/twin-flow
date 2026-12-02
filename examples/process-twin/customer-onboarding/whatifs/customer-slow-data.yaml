@@ -1,0 +1,5 @@
+label: Customers are slow with their data
+does: Tests the process if customers take 6 to 15 working days to send their data, not 2 to 8.
+kind: timing
+changes:
+  steps[customer-sends-their-data].elapsed: [6, 10, 15]

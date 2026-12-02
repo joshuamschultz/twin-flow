@@ -11,6 +11,12 @@
 --------------------------------------------------------------------- */
 
 :root {
+  /* File kinds (workspace Projects page): the square in a kind tag. The tag carries its word */
+  --tf-f-config: #002550;
+  --tf-f-canvas: #0e7c8f;
+  --tf-f-state: #0073fe;
+  --tf-f-table: #7b8794;
+  --tf-f-whatif: #b98a3a;
   /* What the colours mean */
   --tf-pick: #0073fe; /* the recommended rule, selected things */
   --tf-pick-solid: #0055bc; /* pick as a fill under small white text (AA) */
@@ -58,6 +64,11 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --tf-f-config: #e6ecf5;
+    --tf-f-canvas: #22d3ee;
+    --tf-f-state: #5a9cff;
+    --tf-f-table: #8493a8;
+    --tf-f-whatif: #c99a4a;
     --tf-pick: #5a9cff;
     --tf-pick-solid: #5a9cff;
     --tf-today: #8493a8;
@@ -93,6 +104,11 @@
 }
 
 :root[data-theme="dark"] {
+  --tf-f-config: #e6ecf5;
+  --tf-f-canvas: #22d3ee;
+  --tf-f-state: #5a9cff;
+  --tf-f-table: #8493a8;
+  --tf-f-whatif: #c99a4a;
   --tf-pick: #5a9cff;
   --tf-pick-solid: #5a9cff;
   --tf-today: #8493a8;

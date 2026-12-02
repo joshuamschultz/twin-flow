@@ -18,7 +18,7 @@ true raw materials.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from twinflow.model.distributions import build_draw, build_noise
@@ -26,8 +26,11 @@ from twinflow.model.expressions import ExpressionSandbox
 from twinflow.model.loader import RawModel
 from twinflow.model.schema import (
     BreakdownSpec,
+    DetectSpec,
+    JoinSpec,
     LocationSpec,
     MaterialSpec,
+    NextEdgeSpec,
     QualityBranchSpec,
     QualityGateSpec,
 )
@@ -72,7 +75,12 @@ class LocationCompiler:
         # behaviour; any location's own `cv` overrides it, and 0.0 stays deterministic.
         defaults = cast(dict[str, Any], raw_model.data.get("defaults", {}))
         default_cv = float(defaults.get("cycle_time_cv", 0.0))
-        compiled_locations = [self._compile_location(loc, default_cv) for loc in raw_locations]
+        keyed = defaults.get("draws", "stream") == "keyed"
+        carry = _carry_attrs(raw_model.data, raw_locations)
+        compiled_locations = [
+            replace(self._compile_location(loc, default_cv, carry), keyed_draws=keyed)
+            for loc in raw_locations
+        ]
 
         raw_routing = cast(list[dict[str, Any]], raw_model.routing)
         routing = {item["part"]: list(item["steps"]) for item in raw_routing}
@@ -83,14 +91,16 @@ class LocationCompiler:
 
         return CompileResult(locations=compiled_locations, routing=routing, bom=bom)
 
-    def _compile_location(self, loc: RawLocation, default_cv: float = 0.0) -> LocationSpec:
+    def _compile_location(
+        self, loc: RawLocation, default_cv: float = 0.0, carry: tuple[str, ...] = ()
+    ) -> LocationSpec:
         """Compile one `locations[i]` entry into a LocationSpec, per the committed
         model.yaml LOCATION schema (test_compile.py's docstring is its source of
         truth)."""
         setup_key = loc["setup_key"]
         setup_key_of = {item["thing"]: setup_key for item in loc["consumes"]}
 
-        transform = Transform(_build_transform_spec(loc))
+        transform = Transform(replace(_build_transform_spec(loc), carry=carry))
         pull_rule = PullRule(setup_key_of=setup_key_of, spec=loc.get("batch_size"))
         # A declared `changeover_seconds` is the setup/changeover time this center
         # charges when a job's setup group differs from the machine's current one
@@ -123,7 +133,7 @@ class LocationCompiler:
             time_model=time_model,
             transform=transform,
             registry=self._registry,
-            labor_skill=loc["labor_skill"],
+            labor_skill=(str(loc["labor_skill"]) if loc["labor_skill"] is not None else None),
             material_requirement=None,
             destinations=destinations,
             stock_destinations=stock_destinations,
@@ -134,7 +144,54 @@ class LocationCompiler:
             breakdown=_build_breakdown(loc),
             shift_crossing=str(loc.get("shift_crossing", "overtime")),
             split_output=bool(loc.get("split_output", False)),
+            next_thing=(str(loc["emits"][0]["thing"]) if loc.get("next") is not None else None),
+            next_edges=_build_next_edges(loc),
+            join=_build_join(loc),
+            defect_rules=_build_defect_rules(loc),
+            finds_escapes=bool(loc.get("finds_escapes", False)),
         )
+
+
+def _carry_attrs(data: dict[str, Any], raw_locations: list[RawLocation]) -> tuple[str, ...]:
+    """Attribute names that travel (G6): `carry_attrs`, plus `defects` once any
+    location declares a `defect` rule (D-166). Empty keeps the historical transform."""
+    names = [str(name) for name in data.get("carry_attrs") or []]
+    if any(loc.get("defect") is not None for loc in raw_locations) and "defects" not in names:
+        names.append("defects")
+    return tuple(names)
+
+
+def _build_defect_rules(loc: RawLocation) -> tuple[tuple[float, str], ...]:
+    """Compile `defect: {rate, tag}` (or a list of them) into (rate, tag) pairs."""
+    raw = loc.get("defect")
+    if raw is None:
+        return ()
+    rules = raw if isinstance(raw, list) else [raw]
+    return tuple((float(rule["rate"]), str(rule["tag"])) for rule in rules)
+
+
+def _build_next_edges(loc: RawLocation) -> list[NextEdgeSpec]:
+    """Compile `next: [{to, prob?, else?}]` (G2 graph routing) into edge specs."""
+    return [
+        NextEdgeSpec(
+            to=edge.get("to"),
+            prob=float(edge["prob"]) if edge.get("prob") is not None else None,
+            else_to=edge.get("else"),
+        )
+        for edge in loc.get("next") or []
+    ]
+
+
+def _build_join(loc: RawLocation) -> JoinSpec | None:
+    """Compile `join: {inputs, key?}` (G3) into a JoinSpec; key defaults to lot_id."""
+    raw = loc.get("join")
+    if raw is None:
+        return None
+    return JoinSpec(
+        inputs=int(raw["inputs"]),
+        key=str(raw.get("key", "lot_id")),
+        basis_thing=str(loc["consumes"][0]["thing"]),
+    )
 
 
 def _build_quality_gate(loc: RawLocation) -> QualityGateSpec | None:
@@ -152,7 +209,20 @@ def _build_quality_gate(loc: RawLocation) -> QualityGateSpec | None:
         QualityBranchSpec(prob=float(branch["prob"]), to=branch.get("to"))
         for branch in raw["branches"]
     ]
-    return QualityGateSpec(thing=thing, branches=branches)
+    detect = raw.get("detect")
+    return QualityGateSpec(
+        thing=thing,
+        branches=branches,
+        detect=(
+            DetectSpec(
+                tags=frozenset(str(tag) for tag in detect["tags"]),
+                catch_rate=float(detect["catch_rate"]),
+                route=detect.get("route"),
+            )
+            if detect is not None
+            else None
+        ),
+    )
 
 
 def _build_material_spec(loc: RawLocation) -> MaterialSpec | None:

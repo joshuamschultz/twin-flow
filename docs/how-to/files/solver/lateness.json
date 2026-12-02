@@ -1,0 +1,544 @@
+{
+ "schema_version": "2.0",
+ "problem": {
+  "id": "two-stage-shop",
+  "jobs": [
+   {
+    "id": "job-01",
+    "release": 0,
+    "due": 60,
+    "operations": [
+     {
+      "id": "cut-01",
+      "work_center_id": "cutting",
+      "quantity": 9,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-01",
+      "work_center_id": "assembly",
+      "quantity": 9,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-01"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-02",
+    "release": 0,
+    "due": 25,
+    "operations": [
+     {
+      "id": "cut-02",
+      "work_center_id": "cutting",
+      "quantity": 3,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-02",
+      "work_center_id": "assembly",
+      "quantity": 3,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-02"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-03",
+    "release": 0,
+    "due": 55,
+    "operations": [
+     {
+      "id": "cut-03",
+      "work_center_id": "cutting",
+      "quantity": 7,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-03",
+      "work_center_id": "assembly",
+      "quantity": 7,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-03"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-04",
+    "release": 0,
+    "due": 40,
+    "operations": [
+     {
+      "id": "cut-04",
+      "work_center_id": "cutting",
+      "quantity": 5,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-04",
+      "work_center_id": "assembly",
+      "quantity": 5,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-04"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-05",
+    "release": 0,
+    "due": 90,
+    "operations": [
+     {
+      "id": "cut-05",
+      "work_center_id": "cutting",
+      "quantity": 12,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-05",
+      "work_center_id": "assembly",
+      "quantity": 12,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-05"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-06",
+    "release": 0,
+    "due": 35,
+    "operations": [
+     {
+      "id": "cut-06",
+      "work_center_id": "cutting",
+      "quantity": 4,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-06",
+      "work_center_id": "assembly",
+      "quantity": 4,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-06"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-07",
+    "release": 0,
+    "due": 70,
+    "operations": [
+     {
+      "id": "cut-07",
+      "work_center_id": "cutting",
+      "quantity": 8,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-07",
+      "work_center_id": "assembly",
+      "quantity": 8,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-07"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-08",
+    "release": 0,
+    "due": 45,
+    "operations": [
+     {
+      "id": "cut-08",
+      "work_center_id": "cutting",
+      "quantity": 6,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-08",
+      "work_center_id": "assembly",
+      "quantity": 6,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-08"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-09",
+    "release": 0,
+    "due": 85,
+    "operations": [
+     {
+      "id": "cut-09",
+      "work_center_id": "cutting",
+      "quantity": 10,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-09",
+      "work_center_id": "assembly",
+      "quantity": 10,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-09"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "job-10",
+    "release": 0,
+    "due": 20,
+    "operations": [
+     {
+      "id": "cut-10",
+      "work_center_id": "cutting",
+      "quantity": 2,
+      "options": [
+       {
+        "machine_id": "saw-1",
+        "fixed_seconds": 2,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "saw-2",
+        "fixed_seconds": 2,
+        "unit_seconds": 3,
+        "preference_cost": 0
+       }
+      ]
+     },
+     {
+      "id": "assemble-10",
+      "work_center_id": "assembly",
+      "quantity": 2,
+      "options": [
+       {
+        "machine_id": "bench-1",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       },
+       {
+        "machine_id": "bench-2",
+        "fixed_seconds": 1,
+        "unit_seconds": 2,
+        "preference_cost": 0
+       }
+      ],
+      "predecessors": [
+       {
+        "operation_id": "cut-10"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "machines": [
+   {
+    "id": "saw-1",
+    "work_center_id": "cutting"
+   },
+   {
+    "id": "saw-2",
+    "work_center_id": "cutting"
+   },
+   {
+    "id": "bench-1",
+    "work_center_id": "assembly"
+   },
+   {
+    "id": "bench-2",
+    "work_center_id": "assembly"
+   }
+  ],
+  "work_centers": [
+   {
+    "id": "cutting"
+   },
+   {
+    "id": "assembly"
+   }
+  ]
+ },
+ "profile": {
+  "objective": {
+   "mode": "lexicographic",
+   "levels": [
+    {
+     "kind": "max_lateness"
+    }
+   ]
+  }
+ }
+}

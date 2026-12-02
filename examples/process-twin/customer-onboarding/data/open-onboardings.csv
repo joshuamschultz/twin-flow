@@ -1,0 +1,16 @@
+job_id,step,left_hours,done_share,due_date,priority
+CUST-2200,kickoff-call,0.31,,2026-12-17,2
+CUST-2201,kickoff-call,0.47,,2026-12-15,1
+CUST-2202,kickoff-call,1.44,,2026-12-21,3
+CUST-2203,customer-sends-their-data,1.21,,2026-12-18,3
+CUST-2204,customer-sends-their-data,0.34,,2026-12-15,1
+CUST-2205,customer-sends-their-data,0.58,,2026-12-28,3
+CUST-2206,customer-sends-their-data,0.8,,2026-12-16,1
+CUST-2207,set-up-the-account,0.32,,2026-12-26,2
+CUST-2208,set-up-the-account,0.54,,2026-12-24,2
+CUST-2209,set-up-the-account,0.74,,2026-12-21,1
+CUST-2210,configure-the-devices,1.17,,2026-12-27,3
+CUST-2211,configure-the-devices,1.1,,2026-12-15,1
+CUST-2212,train-the-customer,1.31,,2026-12-25,1
+CUST-2213,train-the-customer,0.54,,2026-12-26,1
+CUST-2214,go-live-check,0.4,,2026-12-30,2

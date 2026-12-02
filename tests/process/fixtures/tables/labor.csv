@@ -1,0 +1,4 @@
+person,lane,rate,hours_per_week,days_per_week,available,start_date,end_date
+Ana,Sales,60,40,5,90%,2026-01-05,
+Ben,Finance,70,20,3,0.5,2026-02-01,2026-12-31
+Cy,Warehouse,40,40,5,1,,

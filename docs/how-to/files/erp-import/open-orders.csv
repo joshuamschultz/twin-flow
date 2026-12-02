@@ -1,0 +1,4 @@
+order_id,qty,promised_date,status,changed_at
+SO-2001,40,2026-02-10,released,2026-02-02T08:00:00Z
+SO-2002,25,2026-02-12,released,2026-02-02T08:00:00Z
+SO-2003,60,2026-02-16,planned,2026-02-03T08:00:00Z

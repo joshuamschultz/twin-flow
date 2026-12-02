@@ -1,0 +1,5 @@
+# Where the work orders stand this morning. Change this file every time you load new data.
+as_of: 2026-12-01
+open_jobs: data/open-work-orders.csv  # exported from the shop-floor screen
+down:
+  - {resource: saw, from: 2026-12-01, to: 2026-12-01}  # blade change and guard repair today

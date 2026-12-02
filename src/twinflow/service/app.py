@@ -32,6 +32,9 @@ from twinflow.application.artifacts import SignedArtifactStore
 from twinflow.application.decision_tools import DecisionTools
 from twinflow.application.planning import PlanningService
 from twinflow.application.portfolio_port import PortfolioApi, load_portfolio_api
+from twinflow.application.process_port import load_process_port
+from twinflow.application.process_workspace import ProcessWorkspace
+from twinflow.application.projects import ProjectLimits
 from twinflow.application.workspace import Workspace
 from twinflow.mcp.guard import ToolGuard
 from twinflow.mcp.spec import ToolServices
@@ -63,8 +66,10 @@ from twinflow.service.decisions import decision_router
 from twinflow.service.floor import build_floor, suggest_levers
 from twinflow.service.jobs import JobStore
 from twinflow.service.limits import CallerLimiter
-from twinflow.service.middleware import ServiceBoundaryMiddleware
+from twinflow.service.middleware import PROJECT_FORM_OVERHEAD_BYTES, ServiceBoundaryMiddleware
 from twinflow.service.planning import PlanningRoutes
+from twinflow.service.process import process_router
+from twinflow.service.projects import project_router
 from twinflow.service.schemas import OptimizeRequest, RunRequest, SweepRequest
 from twinflow.service.serialize import (
     intervals_to_dict,
@@ -138,13 +143,15 @@ def create_app(
     settings: ServiceSettings | None = None,
     portfolio_api: PortfolioApi | None = None,
     decision_views: ViewRegistry | None = None,
+    process_port: object | None = None,
 ) -> FastAPI:
     """Build the app rooted at `models_root`: REST under `/api`, MCP at `/mcp`.
 
     `portfolio_api` injects TF-003's portfolio functions; None loads them lazily
     (`load_portfolio_api`), and planning solves report `capability_unavailable` when TF-003
     is not installed. `/mcp` is served only when the `agent` extra is installed; either way
-    `/api/health` says which (`mcp: "available" | "unavailable"`).
+    `/api/health` says which (`mcp: "available" | "unavailable"`). `process_port` injects the
+    process compiler seam; None loads the one `settings.process_port` names (T-310).
     """
     configured = settings or ServiceSettings()
     # Loaded once at startup; a bad registry refuses to start. When given it is enforced
@@ -153,6 +160,12 @@ def create_app(
     workspace = _open_workspace(workspace_root, models_root, configured)
     try:
         services = _tool_services(workspace, models_root, configured, registry, portfolio_api)
+        process = ProcessWorkspace(
+            workspace,
+            process_port
+            if process_port is not None
+            else load_process_port(configured.process_port),
+        )
     except Exception:
         workspace.close()  # a refused signing key must not keep the owner lock
         raise
@@ -173,7 +186,10 @@ def create_app(
     planning = PlanningRoutes(services, guard)  # the same specs and guard as /mcp
     app.add_exception_handler(RequestValidationError, _validation_refusal(planning))
     app.include_router(planning.router)
-    app.include_router(workspace_router(workspace))
+    # Process routes first: `/jobs/facets` must match before `/jobs/{job_id}`.
+    app.include_router(process_router(process))
+    app.include_router(workspace_router(workspace, process))
+    app.include_router(project_router(workspace, process))
     app.include_router(decision_router(workspace))
     app.include_router(
         decision_view_router(
@@ -205,6 +221,11 @@ def _open_workspace(
         max_evidence_rows=configured.max_evidence_rows,
         max_content_bytes=configured.max_request_bytes,
         deployment_mode="local" if configured.local_only else "dedicated",
+        project_limits=ProjectLimits(
+            max_files=configured.max_project_files,
+            max_file_bytes=configured.max_project_file_bytes,
+            max_total_bytes=configured.max_project_bytes,
+        ),
     )
 
 
@@ -292,6 +313,7 @@ def _add_boundary_middleware(
         registry=registry,
         max_request_bytes=configured.max_request_bytes,
         max_mcp_request_bytes=configured.max_mcp_request_bytes,
+        max_project_request_bytes=configured.max_project_bytes + PROJECT_FORM_OVERHEAD_BYTES,
     )
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(configured.allowed_hosts))
     app.add_middleware(

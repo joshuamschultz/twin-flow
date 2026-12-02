@@ -1,0 +1,5 @@
+label: A big sales month
+does: Tests the process with 50% more new customers.
+kind: volume
+changes:
+  volume_x: 1.5

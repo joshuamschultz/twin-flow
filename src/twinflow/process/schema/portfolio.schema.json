@@ -1,0 +1,647 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "twinflow/process/portfolio.schema.json",
+  "title": "Portfolio",
+  "description": "portfolio.json, one client across many processes (DATA-CONTRACT.md section 3).",
+  "type": "object",
+  "properties": {
+    "view": {
+      "const": "portfolio"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "about": {
+      "type": "object",
+      "title": "PortfolioAbout",
+      "properties": {
+        "client": {
+          "type": "string"
+        },
+        "made_at": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "incomplete"
+          ]
+        },
+        "processes_found": {
+          "type": "integer"
+        },
+        "processes_run": {
+          "type": "integer"
+        },
+        "runs": {
+          "type": "integer"
+        },
+        "method": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "client",
+        "made_at",
+        "status",
+        "processes_found",
+        "processes_run",
+        "runs",
+        "method"
+      ],
+      "additionalProperties": false
+    },
+    "totals": {
+      "type": "object",
+      "title": "PortfolioTotals",
+      "properties": {
+        "cost_per_month": {
+          "type": "number"
+        },
+        "hours_per_month": {
+          "type": "number"
+        },
+        "top_n": {
+          "type": "integer"
+        },
+        "gain_per_month_top": {
+          "type": "number"
+        },
+        "gain_per_month_all": {
+          "type": "number"
+        },
+        "build_cost_top": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "cost_per_month",
+        "hours_per_month",
+        "top_n",
+        "gain_per_month_top",
+        "gain_per_month_all",
+        "build_cost_top"
+      ],
+      "additionalProperties": false
+    },
+    "headline": {
+      "type": "string"
+    },
+    "sentence": {
+      "type": "string"
+    },
+    "buckets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BucketMeta"
+      }
+    },
+    "processes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ProcessRow"
+      }
+    },
+    "roles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RoleRow"
+      }
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ChangeRow"
+      }
+    },
+    "cautions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PortfolioCaution"
+      }
+    },
+    "takeaways": {
+      "type": "object",
+      "title": "PortfolioTakeaways",
+      "properties": {
+        "changes": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "processes": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "roles": {
+          "$ref": "#/$defs/Takeaway"
+        }
+      },
+      "required": [
+        "changes",
+        "processes",
+        "roles"
+      ],
+      "additionalProperties": false
+    },
+    "agent_summary": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "PortfolioProblem",
+        "properties": {
+          "process": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "process",
+          "words"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "view",
+    "schema_version",
+    "about",
+    "totals",
+    "headline",
+    "sentence",
+    "buckets",
+    "processes",
+    "roles",
+    "changes",
+    "cautions",
+    "takeaways",
+    "agent_summary",
+    "warnings",
+    "problems"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Bucket": {
+      "title": "Bucket",
+      "type": "string",
+      "enum": [
+        "people",
+        "vendor",
+        "agent",
+        "review",
+        "rework",
+        "escapes",
+        "fixed"
+      ]
+    },
+    "CostByBucket": {
+      "type": "object",
+      "properties": {
+        "people": {
+          "type": "number"
+        },
+        "vendor": {
+          "type": "number"
+        },
+        "agent": {
+          "type": "number"
+        },
+        "review": {
+          "type": "number"
+        },
+        "rework": {
+          "type": "number"
+        },
+        "escapes": {
+          "type": "number"
+        },
+        "fixed": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "people",
+        "vendor",
+        "agent",
+        "review",
+        "rework",
+        "escapes",
+        "fixed"
+      ],
+      "additionalProperties": false,
+      "title": "CostByBucket",
+      "description": "Dollars per kind of cost."
+    },
+    "BucketMeta": {
+      "type": "object",
+      "title": "BucketMeta",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Bucket"
+        },
+        "label": {
+          "type": "string"
+        },
+        "words": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "words"
+      ],
+      "additionalProperties": false
+    },
+    "Takeaway": {
+      "type": "object",
+      "title": "Takeaway",
+      "properties": {
+        "lead": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warn"
+          ]
+        }
+      },
+      "required": [
+        "lead",
+        "body",
+        "tone"
+      ],
+      "additionalProperties": false
+    },
+    "PortfolioCaution": {
+      "type": "object",
+      "title": "PortfolioCaution",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "warn",
+            "info"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string",
+          "enum": [
+            "changes",
+            "processes",
+            "roles",
+            "details"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "tone",
+        "title",
+        "body",
+        "section"
+      ],
+      "additionalProperties": false
+    },
+    "ProcessBest": {
+      "type": "object",
+      "title": "ProcessBest",
+      "properties": {
+        "scenario_label": {
+          "type": "string"
+        },
+        "cost_per_job_delta": {
+          "type": "number"
+        },
+        "lead_days_delta": {
+          "type": "number"
+        },
+        "escaped_per_100_delta": {
+          "type": "number"
+        },
+        "gain_per_month": {
+          "type": "number"
+        },
+        "payback_months": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "build_cost": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "scenario_label",
+        "cost_per_job_delta",
+        "lead_days_delta",
+        "escaped_per_100_delta",
+        "gain_per_month",
+        "payback_months",
+        "build_cost"
+      ],
+      "additionalProperties": false
+    },
+    "ProcessRowOk": {
+      "type": "object",
+      "title": "ProcessRowOk",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "office",
+            "floor"
+          ]
+        },
+        "status": {
+          "const": "ok"
+        },
+        "jobs_per_month": {
+          "type": "number"
+        },
+        "cost_per_job": {
+          "type": "number"
+        },
+        "cost_per_month": {
+          "type": "number"
+        },
+        "lead_days_p50": {
+          "type": "number"
+        },
+        "escaped_per_100": {
+          "type": "number"
+        },
+        "cost_by_bucket": {
+          "$ref": "#/$defs/CostByBucket"
+        },
+        "best": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProcessBest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "report_href": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "unit",
+        "kind",
+        "status",
+        "jobs_per_month",
+        "cost_per_job",
+        "cost_per_month",
+        "lead_days_p50",
+        "escaped_per_100",
+        "cost_by_bucket",
+        "best",
+        "report_href"
+      ],
+      "additionalProperties": false
+    },
+    "ProcessRowFailed": {
+      "type": "object",
+      "title": "ProcessRowFailed",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "office",
+            "floor"
+          ]
+        },
+        "status": {
+          "const": "failed"
+        },
+        "problem": {
+          "type": "string"
+        },
+        "report_href": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "unit",
+        "kind",
+        "status",
+        "problem"
+      ],
+      "additionalProperties": false
+    },
+    "ProcessRow": {
+      "title": "ProcessRow",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ProcessRowOk"
+        },
+        {
+          "$ref": "#/$defs/ProcessRowFailed"
+        }
+      ]
+    },
+    "RoleRow": {
+      "type": "object",
+      "title": "RoleRow",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "people": {
+          "type": "number"
+        },
+        "hours_per_month": {
+          "type": "number"
+        },
+        "hours_free_per_month": {
+          "type": "number"
+        },
+        "busy": {
+          "type": "number"
+        },
+        "cost_per_month": {
+          "type": "number"
+        },
+        "by_process": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "RoleProcessHours",
+            "properties": {
+              "process": {
+                "type": "string"
+              },
+              "hours": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "process",
+              "hours"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "people",
+        "hours_per_month",
+        "hours_free_per_month",
+        "busy",
+        "cost_per_month",
+        "by_process"
+      ],
+      "additionalProperties": false
+    },
+    "ChangeRow": {
+      "type": "object",
+      "title": "ChangeRow",
+      "properties": {
+        "rank": {
+          "type": "integer"
+        },
+        "process": {
+          "type": "string"
+        },
+        "process_label": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "gain_per_month": {
+          "type": "number"
+        },
+        "cost_per_job_delta": {
+          "type": "number"
+        },
+        "lead_days_delta": {
+          "type": "number"
+        },
+        "escaped_per_100_delta": {
+          "type": "number"
+        },
+        "payback_months": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "build_cost": {
+          "type": "number"
+        },
+        "report_href": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "rank",
+        "process",
+        "process_label",
+        "label",
+        "unit",
+        "gain_per_month",
+        "cost_per_job_delta",
+        "lead_days_delta",
+        "escaped_per_100_delta",
+        "payback_months",
+        "build_cost",
+        "report_href"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

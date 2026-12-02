@@ -1,0 +1,5 @@
+job_id,step,left_hours,done_share,due_date,priority,won,qty
+J-1,Enter the order,2.5,,2026-12-05,1,yes,10
+J-2,Pick the parts,,60%,2026-12-08,2,no,25
+J-3,Ship it,1,,2026-12-10,0,true,5
+J-4,Check credit,,90,2026-12-11,3,no,40

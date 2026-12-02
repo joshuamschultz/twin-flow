@@ -40,6 +40,9 @@ class TransformSpec:
     entry in the list, never a distinguished special case (D-043)."""
 
     outputs: list[OutputSpec]
+    carry: tuple[str, ...] = ()
+    """Extra attribute names that travel like the flow attrs (G6, `carry_attrs`).
+    `defects` is the union of every input's tags (D-166); others come from the basis."""
 
 
 class Transform:
@@ -61,6 +64,7 @@ class Transform:
         """
         del registry  # not yet consulted; kept for the Layer 2 compiler's contract
         carried = self._carried_flow_attrs(inputs)
+        carried.update(_carried_declared_attrs(inputs, getattr(self._spec, "carry", ())))
         outputs: list[Bundle] = []
         for output in self._spec.outputs:
             attrs: dict[str, AttrValue] = dict(carried)
@@ -79,3 +83,30 @@ class Transform:
             return {}
         basis = inputs[0]
         return {key: basis.attrs[key] for key in _FLOW_ATTRS if key in basis.attrs}
+
+
+DEFECTS_ATTR = "defects"
+
+
+def defect_tags(bundles: list[Bundle]) -> set[str]:
+    """Every defect tag the bundles carry (`defects` is a comma-joined string)."""
+    tags: set[str] = set()
+    for bundle in bundles:
+        value = bundle.attrs.get(DEFECTS_ATTR)
+        if isinstance(value, str) and value:
+            tags.update(value.split(","))
+    return tags
+
+
+def _carried_declared_attrs(inputs: list[Bundle], carry: tuple[str, ...]) -> dict[str, AttrValue]:
+    if not inputs or not carry:
+        return {}
+    basis = inputs[0]
+    carried: dict[str, AttrValue] = {}
+    for key in carry:
+        if key == DEFECTS_ATTR:
+            if any(DEFECTS_ATTR in bundle.attrs for bundle in inputs):
+                carried[key] = ",".join(sorted(defect_tags(inputs)))
+        elif key in basis.attrs:
+            carried[key] = basis.attrs[key]
+    return carried

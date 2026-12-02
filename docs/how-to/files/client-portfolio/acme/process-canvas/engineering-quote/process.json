@@ -1,0 +1,1331 @@
+{
+ "client": "Acme",
+ "slug": "acme",
+ "date": "2026-10-07",
+ "process": {
+  "id": "blanket-orders",
+  "name": "Blanket orders",
+  "purpose": "Turn a request for a blast blanket into a delivered blanket with the Acme label, paid for.",
+  "trigger": "A customer asks for a blast blanket.",
+  "output": "Blanket delivered with the Acme label.",
+  "unit": "order"
+ },
+ "economics": {
+  "jobs_per_month": 3,
+  "target_jobs_per_month": 6,
+  "job_value": 5000,
+  "contribution_pct": 0.35,
+  "win_rate": 0.5,
+  "hours_per_day": 8,
+  "workdays_per_month": 21.7,
+  "assumed": [
+   "jobs_per_month",
+   "target_jobs_per_month",
+   "contribution_pct",
+   "win_rate"
+  ],
+  "note": "Example note."
+ },
+ "systems": [
+  {
+   "id": "email",
+   "name": "Email",
+   "short": "MAIL",
+   "kind": "email"
+  },
+  {
+   "id": "phone",
+   "name": "Phone",
+   "short": "CALL",
+   "kind": "phone"
+  },
+  {
+   "id": "msg",
+   "name": "Message to the maker",
+   "short": "MSG",
+   "kind": "message"
+  },
+  {
+   "id": "sheets",
+   "name": "Quote formula sheet",
+   "short": "XLS",
+   "kind": "sheet"
+  },
+  {
+   "id": "qb",
+   "name": "QuickBooks",
+   "short": "QB",
+   "kind": "database"
+  },
+  {
+   "id": "label",
+   "name": "Acme label",
+   "short": "LABEL",
+   "kind": "paper"
+  },
+  {
+   "id": "paper",
+   "name": "Check notes",
+   "short": "PAPER",
+   "kind": "paper"
+  }
+ ],
+ "phases": [
+  {
+   "id": "quote",
+   "name": "Price and quote it"
+  },
+  {
+   "id": "order",
+   "name": "Order and pay"
+  },
+  {
+   "id": "make",
+   "name": "Make, check, and ship"
+  }
+ ],
+ "lanes": [
+  {
+   "id": "customer",
+   "name": "Customer",
+   "external": true
+  },
+  {
+   "id": "engineer",
+   "name": "Engineers",
+   "people": 3,
+   "hours_per_week": 45,
+   "available": 0.1,
+   "rate": 75,
+   "assumed": true
+  },
+  {
+   "id": "cfo",
+   "name": "CFO",
+   "people": 1,
+   "hours_per_week": 45,
+   "available": 0.1,
+   "rate": 95,
+   "assumed": true
+  },
+  {
+   "id": "coordinator",
+   "name": "Warehouse coordinator",
+   "people": 1,
+   "hours_per_week": 40,
+   "available": 0.15,
+   "rate": 32,
+   "assumed": true
+  },
+  {
+   "id": "maker",
+   "name": "Blanket maker",
+   "external": true
+  },
+  {
+   "id": "carrier",
+   "name": "Freight carrier",
+   "external": true
+  },
+  {
+   "id": "sewing",
+   "name": "In-house sewer",
+   "people": 1,
+   "hours_per_week": 40,
+   "available": 0.3,
+   "rate": 28,
+   "assumed": true,
+   "proposed": true
+  }
+ ],
+ "steps": [
+  {
+   "id": "ask",
+   "name": "Customer asks for a blast blanket",
+   "phase": "quote",
+   "lane": "customer",
+   "after": [],
+   "touch": 0.25,
+   "wait": 0,
+   "value": "VA",
+   "work": "brain",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "per_quote": true,
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Customer asks for a blanket",
+   "kind": "start",
+   "uses": [
+    "email"
+   ]
+  },
+  {
+   "id": "details",
+   "name": "Confirm size, rating, and deadline with the customer",
+   "phase": "quote",
+   "lane": "engineer",
+   "after": [
+    "ask"
+   ],
+   "touch": [
+    0.25,
+    0.5,
+    1
+   ],
+   "wait": [
+    0.5,
+    1,
+    3
+   ],
+   "value": "NNVA",
+   "work": "brain",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "per_quote": true,
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Confirm size and rating",
+   "kind": "process",
+   "uses": [
+    "email",
+    "phone"
+   ]
+  },
+  {
+   "id": "makerq",
+   "name": "Message the blanket maker for a price",
+   "phase": "quote",
+   "lane": "engineer",
+   "after": [
+    "details"
+   ],
+   "touch": [
+    0.1,
+    0.25,
+    0.5
+   ],
+   "wait": 0,
+   "value": "NNVA",
+   "work": "computer",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "per_quote": true,
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Ask the maker for a price",
+   "kind": "manual",
+   "uses": [
+    "msg"
+   ]
+  },
+  {
+   "id": "makerwait",
+   "name": "Maker sends the price",
+   "phase": "quote",
+   "lane": "maker",
+   "after": [
+    "makerq"
+   ],
+   "touch": 0,
+   "wait": [
+    2,
+    3,
+    7
+   ],
+   "value": "NNVA",
+   "work": "brain",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "per_quote": true,
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Maker sends a price",
+   "kind": "delay",
+   "uses": [
+    "msg"
+   ]
+  },
+  {
+   "id": "quote",
+   "name": "Add design time and shipping, write the quote",
+   "phase": "quote",
+   "lane": "engineer",
+   "after": [
+    "makerwait"
+   ],
+   "touch": [
+    0.5,
+    1,
+    2
+   ],
+   "wait": [
+    0,
+    0.5,
+    2
+   ],
+   "value": "NNVA",
+   "work": "computer",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "per_quote": true,
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Add design and shipping, quote",
+   "kind": "document",
+   "uses": [
+    "email",
+    "sheets"
+   ]
+  },
+  {
+   "id": "followup",
+   "name": "Follow up with the customer on the quote",
+   "phase": "quote",
+   "lane": "engineer",
+   "after": [
+    "quote"
+   ],
+   "touch": [
+    0.1,
+    0.25,
+    0.5
+   ],
+   "wait": [
+    2,
+    4,
+    12
+   ],
+   "value": "waste",
+   "work": "computer",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "per_quote": true,
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Follow up on the quote",
+   "kind": "manual",
+   "uses": [
+    "email"
+   ]
+  },
+  {
+   "id": "decide",
+   "name": "Customer says yes",
+   "phase": "quote",
+   "lane": "customer",
+   "after": [
+    "followup"
+   ],
+   "touch": 0,
+   "wait": [
+    1,
+    3,
+    10
+   ],
+   "value": "VA",
+   "work": "brain",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Customer says yes?",
+   "kind": "decision",
+   "uses": [
+    "email"
+   ]
+  },
+  {
+   "id": "tell",
+   "name": "Engineers tell the CFO what was ordered",
+   "phase": "order",
+   "lane": "engineer",
+   "after": [
+    "decide"
+   ],
+   "touch": [
+    0.1,
+    0.25,
+    0.5
+   ],
+   "wait": [
+    0,
+    0.5,
+    2
+   ],
+   "value": "waste",
+   "work": "computer",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Tell the CFO about the order",
+   "kind": "manual",
+   "uses": [
+    "msg"
+   ]
+  },
+  {
+   "id": "invoice",
+   "name": "Invoice the customer; under 10 grand pays all of it up front",
+   "phase": "order",
+   "lane": "cfo",
+   "after": [
+    "tell"
+   ],
+   "touch": [
+    0.2,
+    0.4,
+    0.75
+   ],
+   "wait": [
+    0,
+    0.5,
+    2
+   ],
+   "value": "NNVA",
+   "work": "computer",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "cash": {
+    "event": "deposit_invoiced"
+   },
+   "assumed": false,
+   "note": "Example note.",
+   "short": "Invoice, full prepay under 10k",
+   "kind": "document",
+   "uses": [
+    "qb",
+    "email"
+   ]
+  },
+  {
+   "id": "pay",
+   "name": "Customer pays by check or card",
+   "phase": "order",
+   "lane": "customer",
+   "after": [
+    "invoice"
+   ],
+   "touch": 0,
+   "wait": [
+    2,
+    7,
+    25
+   ],
+   "value": "NNVA",
+   "work": "brain",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "cash": {
+    "event": "deposit_in",
+    "pct": 1.0
+   },
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Customer pays",
+   "kind": "delay",
+   "uses": [
+    "qb"
+   ]
+  },
+  {
+   "id": "post",
+   "name": "Post the payment and tell the engineers it is paid",
+   "phase": "order",
+   "lane": "cfo",
+   "after": [
+    "pay"
+   ],
+   "touch": [
+    0.1,
+    0.25,
+    0.5
+   ],
+   "wait": [
+    0,
+    0.5,
+    2
+   ],
+   "value": "waste",
+   "work": "computer",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Post the payment",
+   "kind": "input",
+   "uses": [
+    "qb",
+    "msg"
+   ]
+  },
+  {
+   "id": "label",
+   "name": "Make the Acme label with order number and rating",
+   "phase": "order",
+   "lane": "cfo",
+   "after": [
+    "post"
+   ],
+   "touch": [
+    0.25,
+    0.5,
+    1
+   ],
+   "wait": [
+    0,
+    0.5,
+    1
+   ],
+   "value": "NNVA",
+   "work": "computer",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Make the label",
+   "kind": "document",
+   "uses": [
+    "label"
+   ],
+   "with": {
+    "engineer": [
+     0.1,
+     0.25,
+     0.5
+    ]
+   }
+  },
+  {
+   "id": "po",
+   "name": "Send the PO and the label to the maker",
+   "phase": "order",
+   "lane": "cfo",
+   "after": [
+    "label"
+   ],
+   "touch": [
+    0.25,
+    0.5,
+    1
+   ],
+   "wait": [
+    0,
+    0.5,
+    1
+   ],
+   "value": "NNVA",
+   "work": "computer",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "cash": {
+    "event": "material_out"
+   },
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Send PO and label to the maker",
+   "kind": "document",
+   "uses": [
+    "qb",
+    "email",
+    "label"
+   ]
+  },
+  {
+   "id": "sew",
+   "name": "Maker makes the blanket and sews on the label",
+   "phase": "make",
+   "lane": "maker",
+   "after": [
+    "po"
+   ],
+   "touch": 0,
+   "wait": [
+    1,
+    2,
+    5
+   ],
+   "value": "VA",
+   "work": "hands",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "elapsed": [
+    8,
+    10,
+    20
+   ],
+   "assumed": false,
+   "note": "Example note.",
+   "short": "Maker makes and labels",
+   "kind": "outside",
+   "uses": [
+    "label"
+   ]
+  },
+  {
+   "id": "shipdirect",
+   "name": "Maker ships straight to the customer",
+   "phase": "make",
+   "lane": "carrier",
+   "after": [
+    "sew"
+   ],
+   "touch": 0,
+   "wait": 0,
+   "value": "NNVA",
+   "work": "hands",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "elapsed": [
+    2,
+    3,
+    5
+   ],
+   "share": 0.5,
+   "fpy": 0.88,
+   "rework": [
+    1,
+    2,
+    4
+   ],
+   "rework_wait": [
+    10,
+    15,
+    25
+   ],
+   "rework_to": "sew",
+   "pains": [
+    "PRB-030"
+   ],
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Ships direct to customer",
+   "kind": "transport",
+   "uses": []
+  },
+  {
+   "id": "toshield",
+   "name": "Maker ships to Acme",
+   "phase": "make",
+   "lane": "carrier",
+   "after": [
+    "sew"
+   ],
+   "touch": 0,
+   "wait": 0,
+   "value": "waste",
+   "work": "hands",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "elapsed": [
+    2,
+    3,
+    5
+   ],
+   "share": 0.5,
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Ships to Acme",
+   "kind": "transport",
+   "uses": []
+  },
+  {
+   "id": "qc",
+   "name": "Check size, tears, and label",
+   "phase": "make",
+   "lane": "coordinator",
+   "after": [
+    "toshield"
+   ],
+   "touch": [
+    0.25,
+    0.5,
+    1
+   ],
+   "wait": [
+    0.5,
+    1,
+    3
+   ],
+   "value": "NNVA",
+   "work": "hands",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "share": 0.5,
+   "fpy": 0.92,
+   "rework": [
+    0.5,
+    1,
+    2
+   ],
+   "rework_wait": [
+    10,
+    15,
+    25
+   ],
+   "rework_to": "sew",
+   "pains": [
+    "PRB-030"
+   ],
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Size, tears, label right?",
+   "kind": "decision",
+   "uses": [
+    "paper"
+   ]
+  },
+  {
+   "id": "shipout",
+   "name": "Repack and ship to the customer",
+   "phase": "make",
+   "lane": "coordinator",
+   "after": [
+    "qc"
+   ],
+   "touch": [
+    0.5,
+    0.75,
+    1.5
+   ],
+   "wait": [
+    0,
+    0.5,
+    2
+   ],
+   "value": "NNVA",
+   "work": "hands",
+   "signal": "The step before it is done.",
+   "signal_kind": "manual",
+   "elapsed": [
+    2,
+    3,
+    5
+   ],
+   "share": 0.5,
+   "note": "Example note.",
+   "assumed": true,
+   "short": "Repack and ship out",
+   "kind": "transport",
+   "uses": [
+    "paper"
+   ]
+  },
+  {
+   "id": "received",
+   "name": "Customer receives the blanket",
+   "phase": "make",
+   "lane": "customer",
+   "after": [
+    "shipdirect",
+    "shipout"
+   ],
+   "touch": 0,
+   "wait": 0,
+   "value": "VA",
+   "work": "brain",
+   "signal": "The step before it is done.",
+   "signal_kind": "none",
+   "note": "Example note.",
+   "assumed": false,
+   "short": "Customer gets the blanket",
+   "kind": "end",
+   "uses": []
+  }
+ ],
+ "levers": [
+  {
+   "id": "L1",
+   "name": "Standing price sheet from the maker for common sizes",
+   "tag": "PROC",
+   "group": "Quote faster",
+   "concept": "Standard work",
+   "changes": [
+    {
+     "step": "makerq",
+     "set": {
+      "touch": [
+       0.05,
+       0.1,
+       0.25
+      ]
+     }
+    },
+    {
+     "step": "makerwait",
+     "set": {
+      "wait": [
+       0,
+       0.25,
+       1
+      ]
+     }
+    },
+    {
+     "step": "quote",
+     "set": {
+      "touch": [
+       0.25,
+       0.5,
+       1
+      ]
+     }
+    }
+   ],
+   "plan": {
+    "owner": "Lead engineer",
+    "week": 2,
+    "checklist": [
+     "Ask the maker for a price per size and rating for the ten most common blankets",
+     "Add design time and shipping once, in one table",
+     "Quote from the table; message the maker only for custom work"
+    ],
+    "metric": "hours from ask to quote"
+   },
+   "effort": 2,
+   "build_cost": 1500,
+   "run_cost_month": 0,
+   "assumed": true
+  },
+  {
+   "id": "L2",
+   "name": "Size, rating, and ship date asked on the website form",
+   "tag": "AUTO",
+   "group": "Quote faster",
+   "concept": "Quality at the source",
+   "changes": [
+    {
+     "step": "details",
+     "set": {
+      "touch": [
+       0.1,
+       0.2,
+       0.4
+      ],
+      "wait": [
+       0.25,
+       0.5,
+       1
+      ]
+     }
+    }
+   ],
+   "plan": {
+    "owner": "Sales lead",
+    "week": 2,
+    "checklist": [
+     "Add a blanket choice with size, rating, and date needed to the form",
+     "Required fields so the request comes in complete",
+     "Engineer replies only when something is missing"
+    ],
+    "metric": "blanket requests that need a second question"
+   },
+   "effort": 2,
+   "build_cost": 1500,
+   "run_cost_month": 25,
+   "assumed": true
+  },
+  {
+   "id": "L3",
+   "name": "Quote drafted from the price table and the request",
+   "tag": "AI",
+   "group": "Quote faster",
+   "concept": "Computer work to computers",
+   "changes": [
+    {
+     "step": "quote",
+     "set": {
+      "touch": [
+       0.1,
+       0.2,
+       0.4
+      ],
+      "wait": [
+       0,
+       0.25,
+       1
+      ]
+     }
+    }
+   ],
+   "plan": {
+    "owner": "Engineers with the consultant",
+    "week": 4,
+    "checklist": [
+     "Draft the quote from the maker price, design time, and shipping rule",
+     "Engineer reads and sends",
+     "Log the final price for the next table update"
+    ],
+    "metric": "minutes to write a blanket quote"
+   },
+   "effort": 2,
+   "build_cost": 2500,
+   "run_cost_month": 100,
+   "assumed": true
+  },
+  {
+   "id": "L4",
+   "name": "Follow-ups that chase themselves",
+   "tag": "AUTO",
+   "group": "Quote faster",
+   "concept": "Trigger, not memory",
+   "changes": [
+    {
+     "step": "followup",
+     "set": {
+      "touch": 0.05,
+      "wait": [
+       1,
+       3,
+       7
+      ],
+      "signal": "The step before it is done.",
+      "signal_kind": "trigger"
+     }
+    },
+    {
+     "step": "decide",
+     "set": {
+      "wait": [
+       0.5,
+       1.5,
+       5
+      ]
+     }
+    }
+   ],
+   "plan": {
+    "owner": "Sales lead",
+    "week": 3,
+    "checklist": [
+     "Reminder set at day 2 and day 5 when the quote goes out",
+     "Last reminder alerts the engineer",
+     "Log the reason on every no"
+    ],
+    "metric": "days from quote to answer"
+   },
+   "effort": 2,
+   "build_cost": 1000,
+   "run_cost_month": 50,
+   "assumed": true
+  },
+  {
+   "id": "L5",
+   "name": "Warehouse coordinator runs the blanket desk",
+   "tag": "FIT",
+   "group": "Order and cash",
+   "concept": "Move work to the right role",
+   "changes": [
+    {
+     "step": "makerq",
+     "lane": "coordinator"
+    },
+    {
+     "step": "tell",
+     "lane": "coordinator"
+    },
+    {
+     "step": "label",
+     "lane": "coordinator"
+    },
+    {
+     "step": "po",
+     "lane": "coordinator"
+    }
+   ],
+   "plan": {
+    "owner": "CFO",
+    "week": 4,
+    "checklist": [
+     "Coordinator becomes the one contact for the maker",
+     "Coordinator makes the label and the PO from the order",
+     "CFO approves the PO only above a set amount"
+    ],
+    "metric": "CFO hours per blanket order"
+   },
+   "effort": 1,
+   "build_cost": 0,
+   "run_cost_month": 0,
+   "assumed": true
+  },
+  {
+   "id": "L6",
+   "name": "Pay link on the quote, full prepay on every blanket",
+   "tag": "PROC",
+   "group": "Order and cash",
+   "concept": "Cash on a trigger",
+   "changes": [
+    {
+     "step": "invoice",
+     "after": [
+      "quote"
+     ]
+    },
+    {
+     "step": "invoice",
+     "set": {
+      "touch": [
+       0.1,
+       0.2,
+       0.4
+      ],
+      "wait": 0,
+      "signal": "The step before it is done.",
+      "signal_kind": "trigger"
+     }
+    },
+    {
+     "step": "pay",
+     "set": {
+      "wait": [
+       0.5,
+       2,
+       7
+      ]
+     }
+    }
+   ],
+   "plan": {
+    "owner": "CFO",
+    "week": 1,
+    "checklist": [
+     "Card and bank link on the quote, good for 14 days",
+     "Rule written down: all blanket orders prepaid in full",
+     "Reminder at day 3 and day 7"
+    ],
+    "metric": "days from quote to payment"
+   },
+   "effort": 1,
+   "build_cost": 500,
+   "run_cost_month": 50,
+   "assumed": true
+  },
+  {
+   "id": "L7",
+   "name": "One order record makes the PO and the label",
+   "tag": "SYS",
+   "group": "Order and cash",
+   "concept": "Stop retyping",
+   "changes": [
+    {
+     "remove": "tell"
+    },
+    {
+     "step": "post",
+     "set": {
+      "touch": 0.05,
+      "wait": 0,
+      "signal": "The step before it is done.",
+      "signal_kind": "trigger"
+     }
+    },
+    {
+     "step": "label",
+     "set": {
+      "touch": [
+       0.05,
+       0.1,
+       0.25
+      ],
+      "wait": 0,
+      "signal": "The step before it is done.",
+      "signal_kind": "trigger"
+     }
+    },
+    {
+     "step": "po",
+     "set": {
+      "touch": [
+       0.1,
+       0.2,
+       0.4
+      ],
+      "wait": 0,
+      "signal": "The step before it is done.",
+      "signal_kind": "trigger"
+     }
+    }
+   ],
+   "plan": {
+    "owner": "CFO with the consultant",
+    "week": 5,
+    "checklist": [
+     "One order record: size, rating, quote number, ship-to",
+     "Paid status makes the label file and the PO",
+     "Engineers no longer message the CFO"
+    ],
+    "metric": "keying minutes per blanket order"
+   },
+   "effort": 3,
+   "build_cost": 4000,
+   "run_cost_month": 100,
+   "assumed": true
+  },
+  {
+   "id": "L8",
+   "name": "One-page order sheet to the maker: size, rating, packing rules",
+   "tag": "PROC",
+   "group": "Make and check",
+   "concept": "Quality at the source",
+   "changes": [
+    {
+     "step": "shipdirect",
+     "set": {
+      "fpy": 0.95
+     }
+    },
+    {
+     "step": "qc",
+     "set": {
+      "fpy": 0.97
+     }
+    },
+    {
+     "step": "po",
+     "set": {
+      "touch": [
+       0.3,
+       0.6,
+       1.1
+      ]
+     }
+    }
+   ],
+   "plan": {
+    "owner": "Lead engineer",
+    "week": 2,
+    "checklist": [
+     "Write one page: size with tolerance, rating, label spot, packing",
+     "Send it with every PO",
+     "Maker confirms by reply before sewing"
+    ],
+    "metric": "blankets that arrive wrong"
+   },
+   "effort": 1,
+   "build_cost": 0,
+   "run_cost_month": 0,
+   "assumed": true
+  },
+  {
+   "id": "L9",
+   "name": "Every large blanket order checked before shipping",
+   "tag": "PROC",
+   "group": "Make and check",
+   "concept": "Quality at the source",
+   "changes": [
+    {
+     "step": "shipdirect",
+     "set": {
+      "share": 0.15
+     }
+    },
+    {
+     "step": "toshield",
+     "set": {
+      "share": 0.85
+     }
+    },
+    {
+     "step": "qc",
+     "set": {
+      "share": 0.85
+     }
+    },
+    {
+     "step": "shipout",
+     "set": {
+      "share": 0.85
+     }
+    }
+   ],
+   "plan": {
+    "owner": "Warehouse coordinator",
+    "week": 1,
+    "checklist": [
+     "Rule: any blanket over a set size or price comes through Acme",
+     "Only the small rush orders ship direct",
+     "Log every check: size, tears, label"
+    ],
+    "metric": "blankets that arrive wrong"
+   },
+   "effort": 1,
+   "build_cost": 0,
+   "run_cost_month": 0,
+   "assumed": true
+  },
+  {
+   "id": "L10",
+   "name": "Photos and a tape measure check from the maker before it ships",
+   "tag": "PROC",
+   "group": "Make and check",
+   "concept": "Remove a step",
+   "changes": [
+    {
+     "remove": "toshield"
+    },
+    {
+     "remove": "shipout"
+    },
+    {
+     "step": "qc",
+     "after": [
+      "sew"
+     ]
+    },
+    {
+     "step": "qc",
+     "set": {
+      "share": 1,
+      "touch": [
+       0.1,
+       0.2,
+       0.4
+      ],
+      "wait": [
+       0,
+       0.25,
+       1
+      ],
+      "fpy": 0.96
+     }
+    },
+    {
+     "step": "shipdirect",
+     "after": [
+      "qc"
+     ]
+    },
+    {
+     "step": "shipdirect",
+     "set": {
+      "share": 1,
+      "fpy": 0.96
+     }
+    }
+   ],
+   "plan": {
+    "owner": "Warehouse coordinator",
+    "week": 3,
+    "checklist": [
+     "Maker sends photos and the measured size before boxing",
+     "Coordinator checks against the order sheet the same day",
+     "Maker ships straight to the customer once it passes"
+    ],
+    "metric": "days added by the check"
+   },
+   "effort": 2,
+   "build_cost": 500,
+   "run_cost_month": 0,
+   "assumed": true
+  },
+  {
+   "id": "L11",
+   "name": "Make blankets in house with the new sewing machine",
+   "tag": "FIT",
+   "group": "Make and check",
+   "concept": "Move work to the right role",
+   "changes": [
+    {
+     "step": "sew",
+     "lane": "sewing"
+    },
+    {
+     "step": "sew",
+     "set": {
+      "name": "Sew the blanket and the label in house",
+      "touch": [
+       1.5,
+       3,
+       6
+      ],
+      "elapsed": 0,
+      "wait": [
+       1,
+       3,
+       7
+      ],
+      "people": 1,
+      "signal": "The step before it is done.",
+      "assumed": true
+     }
+    },
+    {
+     "step": "makerq",
+     "set": {
+      "touch": [
+       0.05,
+       0.1,
+       0.25
+      ]
+     }
+    },
+    {
+     "step": "makerwait",
+     "set": {
+      "wait": 0
+     }
+    },
+    {
+     "step": "po",
+     "set": {
+      "name": "Order cloth and thread from stock list",
+      "touch": [
+       0.1,
+       0.2,
+       0.5
+      ]
+     }
+    },
+    {
+     "remove": "toshield"
+    },
+    {
+     "step": "shipdirect",
+     "set": {
+      "share": 0.1
+     }
+    },
+    {
+     "step": "shipout",
+     "set": {
+      "share": 0.9
+     }
+    },
+    {
+     "step": "qc",
+     "set": {
+      "share": 0.9,
+      "wait": [
+       0,
+       0.25,
+       1
+      ],
+      "fpy": 0.97
+     }
+    },
+    {
+     "economics": {
+      "contribution_pct": 0.45
+     }
+    }
+   ],
+   "plan": {
+    "owner": "CEO",
+    "week": 8,
+    "checklist": [
+     "Machine is set up and tested (planned December 2026)",
+     "One person trained to sew and to attach the label",
+     "Cloth and thread stock list with a reorder point",
+     "Check every blanket in the building before it ships"
+    ],
+    "metric": "days from PO to shipped, and blankets that arrive wrong"
+   },
+   "effort": 4,
+   "build_cost": 12000,
+   "run_cost_month": 250,
+   "assumed": true
+  }
+ ],
+ "source_note": "Source: example canvas with made-up client details."
+}

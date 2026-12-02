@@ -1,0 +1,4 @@
+label: The bookkeeper covers the CFO
+changes:
+  - path: lanes[cfo].covered_by
+    value: bookkeeper

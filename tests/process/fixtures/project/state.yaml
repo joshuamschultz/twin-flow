@@ -1,0 +1,4 @@
+# Where the orders stand this morning.
+as_of: 2026-12-01
+open_jobs: data/open-jobs.csv
+out: [{lane: cfo, from: 2026-12-08, to: 2026-12-10}]

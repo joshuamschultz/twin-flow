@@ -1,0 +1,5 @@
+label: An operator is out this week
+does: Tests the rest of this week with one of the two operators away.
+kind: labor
+changes:
+  out: [{lane: operators, people: 1, from: 2026-12-02, to: 2026-12-04}]

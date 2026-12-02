@@ -1,0 +1,219 @@
+{
+ "live": true,
+ "max_runs": 20,
+ "typical_seconds": 6,
+ "volume": {
+  "min_x": 0.5,
+  "max_x": 3,
+  "step_x": 0.25,
+  "jobs_per_month": 3.0
+ },
+ "start_from": [
+  {
+   "id": "today",
+   "label": "Today"
+  },
+  {
+   "id": "L1",
+   "label": "Standing price sheet"
+  },
+  {
+   "id": "agents-per-canvas",
+   "label": "AI agent on the computer steps"
+  },
+  {
+   "id": "overseas-paperwork",
+   "label": "Overseas team does the order paperwork"
+  },
+  {
+   "id": "outside-bookkeeper",
+   "label": "Outside bookkeeper does invoices"
+  }
+ ],
+ "steps": [
+  {
+   "id": "details",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team"
+   ],
+   "warn": {
+    "order_agent": "This step is part thinking, part computer. Check the AI's work."
+   },
+   "locked": null
+  },
+  {
+   "id": "makerq",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "quote",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "followup",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "tell",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "invoice",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team",
+    "bookkeeper_co"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "post",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team",
+    "bookkeeper_co"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "label",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team",
+    "bookkeeper_co"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "po",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "order_agent",
+    "overseas_team",
+    "bookkeeper_co"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "qc",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "overseas_team"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "shipout",
+   "can_use": [
+    "engineer",
+    "cfo",
+    "coordinator",
+    "overseas_team"
+   ],
+   "warn": {},
+   "locked": null
+  },
+  {
+   "id": "ask",
+   "can_use": [],
+   "warn": {},
+   "locked": "Customer does this. You cannot change it."
+  },
+  {
+   "id": "makerwait",
+   "can_use": [],
+   "warn": {},
+   "locked": "Blanket maker does this. You cannot change it."
+  },
+  {
+   "id": "decide",
+   "can_use": [],
+   "warn": {},
+   "locked": "Customer does this. You cannot change it."
+  },
+  {
+   "id": "pay",
+   "can_use": [],
+   "warn": {},
+   "locked": "Customer does this. You cannot change it."
+  },
+  {
+   "id": "sew",
+   "can_use": [],
+   "warn": {},
+   "locked": "Blanket maker does this. You cannot change it."
+  },
+  {
+   "id": "shipdirect",
+   "can_use": [],
+   "warn": {},
+   "locked": "Freight carrier does this. You cannot change it."
+  },
+  {
+   "id": "toshield",
+   "can_use": [],
+   "warn": {},
+   "locked": "Freight carrier does this. You cannot change it."
+  },
+  {
+   "id": "received",
+   "can_use": [],
+   "warn": {},
+   "locked": "Customer does this. You cannot change it."
+  }
+ ]
+}

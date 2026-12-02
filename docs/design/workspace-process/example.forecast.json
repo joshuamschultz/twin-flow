@@ -1,0 +1,563 @@
+{
+  "view": "process",
+  "schema_version": 1,
+  "request": "forecast",
+  "about": {
+    "title": "Blanket orders",
+    "client": "Acme",
+    "process": {
+      "id": "blanket-orders",
+      "name": "Blanket orders",
+      "unit": "order",
+      "units": "orders"
+    },
+    "made_at": "2026-12-01",
+    "status": "complete",
+    "seed": 7,
+    "runs": 30,
+    "horizon_days": 60,
+    "warmup_days": 0,
+    "twinflow_version": "0.7.0",
+    "method": [
+      "We loaded the 9 open orders from your table, each at the step it is on today.",
+      "We played the next 60 working days 30 times on a computer. Each time, the hours and the waits were a little different, the way real weeks are.",
+      "The likely date is the middle result. The safe date is later. 9 runs in 10 were done by then.",
+      "New orders keep coming in at your normal 3 a month and share the same people.",
+      "An order counts as late when it is done after its due date."
+    ]
+  },
+  "inputs": {
+    "project": {
+      "id": "acme-blanket-orders",
+      "label": "Acme \u00b7 Blanket orders"
+    },
+    "config": {
+      "version": "c3",
+      "digest": "9b267f45",
+      "imported_at": "2026-12-01T09:14:00",
+      "label": "Setup 3",
+      "words": "Setup as imported on Dec 1."
+    },
+    "state": {
+      "id": "s-2026-12-01",
+      "as_of": "2026-12-01",
+      "open_jobs": 9,
+      "out": [
+        {
+          "who": "cfo",
+          "label": "CFO",
+          "from": "2026-12-08",
+          "to": "2026-12-12"
+        }
+      ],
+      "down": [],
+      "words": "9 open orders. The CFO is out Dec 8 to 12."
+    },
+    "whatif": null,
+    "settings": {
+      "runs": 30,
+      "seed": 7,
+      "horizon_days": 60
+    }
+  },
+  "forecast": {
+    "as_of": "2026-12-01",
+    "horizon_end": "2027-02-23",
+    "headline": "7 of 9 open orders should finish on time.",
+    "sentence": "Two orders are likely late, both waiting on the CFO. The last open order should be done by Feb 9.",
+    "on_time": {
+      "count": {
+        "mean": 6.7,
+        "low": 6.0,
+        "high": 7.3
+      },
+      "of": 9,
+      "with_due_date": 9,
+      "pct": {
+        "mean": 0.74,
+        "low": 0.67,
+        "high": 0.81
+      }
+    },
+    "late": {
+      "likely": 2,
+      "at_risk": 2,
+      "worst_job": "BO-1044",
+      "worst_days": 4
+    },
+    "clears": {
+      "p50": "2027-02-09",
+      "p90": "2027-02-17",
+      "working_days_p50": 48,
+      "working_days_p90": 54,
+      "inside_horizon": true,
+      "words": "The last of today's 9 orders is likely done by Feb 9. To be safe, plan on Feb 17."
+    },
+    "first_action": {
+      "title": "Cover the CFO's work on Dec 8 to 12.",
+      "body": "Both late orders wait on the CFO. Posting one payment and sending one invoice is about 6 hours of work.",
+      "lane": "cfo",
+      "jobs": [
+        "BO-1044",
+        "BO-1046"
+      ],
+      "whatif": "cfo-covered"
+    },
+    "jobs": [
+      {
+        "id": "BO-1044",
+        "label": "BO-1044 \u00b7 Harbor Linen",
+        "step": "post",
+        "step_label": "Post the payment",
+        "lane": "cfo",
+        "lane_label": "CFO",
+        "waiting_outside": false,
+        "won": true,
+        "due": "2026-12-22",
+        "priority": 0,
+        "left_hours": 2.6,
+        "finish": {
+          "p50": "2026-12-29",
+          "p90": "2027-01-06"
+        },
+        "late_chance": 0.86,
+        "days_late": {
+          "p50": 4,
+          "p90": 9
+        },
+        "status": "late",
+        "reason": "It waits in line for the CFO, who is out Dec 8 to 12."
+      },
+      {
+        "id": "BO-1046",
+        "label": "BO-1046 \u00b7 Northgate Hotels",
+        "step": "invoice",
+        "step_label": "Invoice, full prepay under 10k",
+        "lane": "cfo",
+        "lane_label": "CFO",
+        "waiting_outside": false,
+        "won": true,
+        "due": "2027-01-08",
+        "priority": 1,
+        "left_hours": 3.4,
+        "finish": {
+          "p50": "2027-01-09",
+          "p90": "2027-01-16"
+        },
+        "late_chance": 0.55,
+        "days_late": {
+          "p50": 1,
+          "p90": 6
+        },
+        "status": "late",
+        "reason": "It is behind BO-1044 in the CFO's line."
+      },
+      {
+        "id": "BO-1047",
+        "label": "BO-1047 \u00b7 Pine Street Inn",
+        "step": "quote",
+        "step_label": "Add design and shipping, quote",
+        "lane": "engineer",
+        "lane_label": "Engineers",
+        "waiting_outside": false,
+        "won": null,
+        "due": "2027-01-15",
+        "priority": 0,
+        "left_hours": 5.1,
+        "finish": {
+          "p50": "2027-01-12",
+          "p90": "2027-01-20"
+        },
+        "late_chance": 0.31,
+        "days_late": {
+          "p50": 0,
+          "p90": 3
+        },
+        "status": "at_risk",
+        "reason": "The quote is not written yet. A slow answer from the maker would push it past the date."
+      },
+      {
+        "id": "BO-1050",
+        "label": "BO-1050 \u00b7 Lakeside Clinic",
+        "step": "followup",
+        "step_label": "Follow up on the quote",
+        "lane": "engineer",
+        "lane_label": "Engineers",
+        "waiting_outside": false,
+        "won": null,
+        "due": "2027-02-05",
+        "priority": 0,
+        "left_hours": 5.8,
+        "finish": {
+          "p50": "2027-02-02",
+          "p90": "2027-02-10"
+        },
+        "late_chance": 0.24,
+        "days_late": {
+          "p50": 0,
+          "p90": 3
+        },
+        "status": "at_risk",
+        "reason": "It still waits for the customer to say yes."
+      },
+      {
+        "id": "BO-1043",
+        "label": "BO-1043 \u00b7 Alder Spa",
+        "step": "sew",
+        "step_label": "Maker makes and labels",
+        "lane": "maker",
+        "lane_label": "Blanket maker",
+        "waiting_outside": true,
+        "won": true,
+        "due": "2026-12-18",
+        "priority": 0,
+        "left_hours": 0.9,
+        "finish": {
+          "p50": "2026-12-15",
+          "p90": "2026-12-19"
+        },
+        "late_chance": 0.12,
+        "days_late": {
+          "p50": 0,
+          "p90": 1
+        },
+        "status": "on_time",
+        "reason": "The maker has it. Only checking and shipping are left."
+      },
+      {
+        "id": "BO-1048",
+        "label": "BO-1048 \u00b7 Summit Lodge",
+        "step": "makerwait",
+        "step_label": "Maker sends a price",
+        "lane": "maker",
+        "lane_label": "Blanket maker",
+        "waiting_outside": true,
+        "won": null,
+        "due": "2027-01-22",
+        "priority": 0,
+        "left_hours": 6.2,
+        "finish": {
+          "p50": "2027-01-14",
+          "p90": "2027-01-21"
+        },
+        "late_chance": 0.08,
+        "days_late": {
+          "p50": 0,
+          "p90": 0
+        },
+        "status": "on_time",
+        "reason": "It has room. The maker's price is due this week."
+      },
+      {
+        "id": "BO-1049",
+        "label": "BO-1049 \u00b7 Bayview Suites",
+        "step": "details",
+        "step_label": "Confirm size and rating",
+        "lane": "engineer",
+        "lane_label": "Engineers",
+        "waiting_outside": false,
+        "won": null,
+        "due": "2027-01-29",
+        "priority": 0,
+        "left_hours": 6.9,
+        "finish": {
+          "p50": "2027-01-22",
+          "p90": "2027-01-28"
+        },
+        "late_chance": 0.06,
+        "days_late": {
+          "p50": 0,
+          "p90": 0
+        },
+        "status": "on_time",
+        "reason": "It has a week of room."
+      },
+      {
+        "id": "BO-1051",
+        "label": "BO-1051 \u00b7 Cedar House",
+        "step": "ask",
+        "step_label": "Customer asks for a blanket",
+        "lane": "customer",
+        "lane_label": "Customer",
+        "waiting_outside": true,
+        "won": null,
+        "due": "2027-02-19",
+        "priority": 0,
+        "left_hours": 7.9,
+        "finish": {
+          "p50": "2027-02-09",
+          "p90": "2027-02-17"
+        },
+        "late_chance": 0.05,
+        "days_late": {
+          "p50": 0,
+          "p90": 0
+        },
+        "status": "on_time",
+        "reason": "It just came in. It has room."
+      },
+      {
+        "id": "BO-1041",
+        "label": "BO-1041 \u00b7 Riverbend Hotel",
+        "step": "shipout",
+        "step_label": "Repack and ship out",
+        "lane": "coordinator",
+        "lane_label": "Warehouse coordinator",
+        "waiting_outside": false,
+        "won": true,
+        "due": "2026-12-04",
+        "priority": 0,
+        "left_hours": 0.5,
+        "finish": {
+          "p50": "2026-12-03",
+          "p90": "2026-12-04"
+        },
+        "late_chance": 0.04,
+        "days_late": {
+          "p50": 0,
+          "p90": 0
+        },
+        "status": "on_time",
+        "reason": "Only shipping is left."
+      }
+    ],
+    "burn": [
+      {
+        "date": "2026-12-01",
+        "open": {
+          "mean": 9,
+          "low": 9,
+          "high": 9
+        }
+      },
+      {
+        "date": "2026-12-04",
+        "open": {
+          "mean": 8,
+          "low": 8,
+          "high": 9
+        }
+      },
+      {
+        "date": "2026-12-15",
+        "open": {
+          "mean": 8,
+          "low": 7,
+          "high": 8
+        }
+      },
+      {
+        "date": "2026-12-19",
+        "open": {
+          "mean": 7,
+          "low": 7,
+          "high": 8
+        }
+      },
+      {
+        "date": "2026-12-29",
+        "open": {
+          "mean": 6,
+          "low": 6,
+          "high": 7
+        }
+      },
+      {
+        "date": "2027-01-09",
+        "open": {
+          "mean": 5,
+          "low": 5,
+          "high": 6
+        }
+      },
+      {
+        "date": "2027-01-14",
+        "open": {
+          "mean": 4,
+          "low": 4,
+          "high": 6
+        }
+      },
+      {
+        "date": "2027-01-22",
+        "open": {
+          "mean": 2,
+          "low": 2,
+          "high": 4
+        }
+      },
+      {
+        "date": "2027-02-02",
+        "open": {
+          "mean": 1,
+          "low": 1,
+          "high": 3
+        }
+      },
+      {
+        "date": "2027-02-09",
+        "open": {
+          "mean": 0,
+          "low": 0,
+          "high": 2
+        }
+      },
+      {
+        "date": "2027-02-17",
+        "open": {
+          "mean": 0,
+          "low": 0,
+          "high": 0
+        }
+      }
+    ],
+    "lanes": [
+      {
+        "id": "cfo",
+        "label": "CFO",
+        "kind": "staff",
+        "backlog_hours": 11.0,
+        "hours_per_week": 4.5,
+        "weeks_of_work": 2.4,
+        "jobs_waiting": 2,
+        "out": [
+          {
+            "from": "2026-12-08",
+            "to": "2026-12-12"
+          }
+        ],
+        "status": "over",
+        "words": "11 hours of work is waiting. The CFO has 4.5 hours a week for it, and is out one week."
+      },
+      {
+        "id": "engineer",
+        "label": "Engineers",
+        "kind": "staff",
+        "backlog_hours": 14.5,
+        "hours_per_week": 13.5,
+        "weeks_of_work": 1.1,
+        "jobs_waiting": 3,
+        "out": [],
+        "status": "ok",
+        "words": "14.5 hours is waiting. Three engineers have 13.5 hours a week for it."
+      },
+      {
+        "id": "coordinator",
+        "label": "Warehouse coordinator",
+        "kind": "staff",
+        "backlog_hours": 3.0,
+        "hours_per_week": 6.0,
+        "weeks_of_work": 0.5,
+        "jobs_waiting": 1,
+        "out": [],
+        "status": "ok",
+        "words": "3 hours is waiting. There are 6 hours a week for it."
+      }
+    ],
+    "waiting_outside": {
+      "jobs": 3,
+      "words": "3 orders wait on the maker or the customer. Your people cannot speed those up."
+    },
+    "takeaways": {
+      "jobs": {
+        "lead": "Two orders are likely late, and both wait on the CFO.",
+        "body": "BO-1044 is likely 4 working days late. BO-1046 is likely 1 day late.",
+        "tone": "warn"
+      },
+      "clears": {
+        "lead": "Today's backlog is likely gone by Feb 9.",
+        "body": "In 9 of 10 runs it was gone by Feb 17. New orders that come in after today are not counted here.",
+        "tone": "info"
+      },
+      "lanes": {
+        "lead": "The CFO has the most work waiting: 2.4 weeks of it.",
+        "body": "The engineers have more hours waiting but also more time, so they clear it in about a week.",
+        "tone": "warn"
+      }
+    },
+    "what_ifs": [
+      {
+        "run_id": "r-0113",
+        "whatif": "cfo-covered",
+        "label": "The bookkeeper covers the CFO",
+        "does": "A part-time bookkeeper does the CFO's steps on Dec 8 to 12.",
+        "on_time_count": 8,
+        "vs_this": {
+          "on_time_count": 1,
+          "likely_late": -1,
+          "clears_days": 0
+        },
+        "sentence": "1 more order on time. The backlog clears on the same day.",
+        "tone": "good"
+      },
+      {
+        "run_id": "r-0114",
+        "whatif": "maker-slow",
+        "label": "The maker is 5 days slow",
+        "does": "Every order at the maker takes 5 more working days.",
+        "on_time_count": 5,
+        "vs_this": {
+          "on_time_count": -2,
+          "likely_late": 2,
+          "clears_days": 6
+        },
+        "sentence": "2 fewer orders on time. The backlog clears 6 working days later.",
+        "tone": "bad"
+      },
+      {
+        "run_id": null,
+        "whatif": "two-engineers",
+        "label": "Two engineers, not three",
+        "does": "One engineer moves to other work from Dec 1.",
+        "on_time_count": null,
+        "vs_this": null,
+        "sentence": "Not run on these numbers yet.",
+        "tone": "none"
+      }
+    ],
+    "previous": {
+      "run_id": "r-0109",
+      "as_of": "2026-11-24",
+      "on_time_count": 7,
+      "of": 8,
+      "words": "Last week's numbers said 7 of 8 on time. One more order is likely late now."
+    },
+    "vs_no_change": null
+  },
+  "cautions": [
+    {
+      "id": "cfo-out",
+      "tone": "warn",
+      "title": "The CFO is out for one week in December.",
+      "body": "That week is why two orders slip. Someone else posting payments would fix one of them.",
+      "section": "roles"
+    },
+    {
+      "id": "outside",
+      "tone": "info",
+      "title": "Three orders wait on other people.",
+      "body": "The maker and the customers set those dates. The model uses their usual speed.",
+      "section": "orders"
+    },
+    {
+      "id": "guesses",
+      "tone": "info",
+      "title": "The hours left on each order are estimates.",
+      "body": "4 of the 9 orders had no hours left in the table, so we used the share that is done.",
+      "section": "details"
+    }
+  ],
+  "agent_summary": [
+    "Forecast for Acme blanket orders from the state of Dec 1, 2026, with no what-if.",
+    "7 of 9 open orders should finish on time. The likely range is 6 to 7.",
+    "BO-1044 and BO-1046 are likely late. Both wait on the CFO, who is out Dec 8 to 12.",
+    "BO-1047 and BO-1050 are at risk.",
+    "The last open order is likely done by Feb 9, 2027, and by Feb 17 in 9 of 10 runs.",
+    "The CFO has 11 hours of work waiting, which is 2.4 weeks at 4.5 hours a week.",
+    "Covering the CFO that week puts 8 of 9 orders on time."
+  ],
+  "warnings": [
+    "4 open orders had no hours left. We used the share done."
+  ],
+  "problems": []
+}

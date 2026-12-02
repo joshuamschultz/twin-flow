@@ -1,0 +1,5 @@
+label: The billing firm is slow
+does: Tests the outside billing firm if it takes 1 to 7 days, not half a day to 3.
+kind: timing
+changes:
+  resources[billing_firm].turnaround: [1, 3, 7]

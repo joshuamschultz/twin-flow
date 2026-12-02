@@ -92,8 +92,8 @@ def _rows(view_model: Mapping[str, Any]) -> str:
     )
 
 
-def _noscript(view_model: Mapping[str, Any]) -> str:
-    parts = [f"<h1>{_text(_title(view_model))}</h1>"]
+def _noscript(view_model: Mapping[str, Any], title: str | None = None) -> str:
+    parts = [f"<h1>{_text(title or _title(view_model))}</h1>"]
     parts += [f"<p>{_text(line)}</p>" for line in _summary(view_model)]
     cautions = view_model.get("cautions")
     if isinstance(cautions, Sequence) and cautions:
@@ -110,13 +110,18 @@ def _noscript(view_model: Mapping[str, Any]) -> str:
 
 def render(view_model: Mapping[str, Any]) -> str:
     """The offline HTML page for one view model (DESIGN.md 11.2)."""
-    head, sep, tail = template().partition(DATA)
+    return fill(template(), view_model)
+
+
+def fill(page: str, view_model: Mapping[str, Any], title: str | None = None) -> str:
+    """Fill the four placeholders of a built template (this one or another entry's)."""
+    head, sep, tail = page.partition(DATA)
     if not sep:
         raise RuntimeError("The report template has no data placeholder. Rebuild it.")
     fills = {
-        TITLE: _text(_title(view_model)),
+        TITLE: _text(title or _title(view_model)),
         DESCRIPTION: _text(" ".join(_summary(view_model))),
-        NOSCRIPT: _noscript(view_model),
+        NOSCRIPT: _noscript(view_model, title),
     }
     # One pass, so model text is never searched again for a placeholder.
     head = re.sub("|".join(re.escape(k) for k in fills), lambda m: fills[m.group(0)], head)
@@ -153,4 +158,4 @@ def show(view_model: Mapping[str, Any], height: int = 900) -> InlineView:
     return InlineView(render(view_model), height)
 
 
-__all__ = ["InlineView", "render", "run_view_model", "show", "template", "write"]
+__all__ = ["InlineView", "fill", "render", "run_view_model", "show", "template", "write"]

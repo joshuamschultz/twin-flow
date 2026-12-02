@@ -30,6 +30,10 @@ ROOT = Path(__file__).resolve().parents[2]
 HOW_TO = ROOT / "docs" / "how-to"
 EXAMPLES = ROOT / "examples"
 RUN_ID = re.compile(r"run-\d+-\d+-[0-9a-f]+")
+# A process run folder: <date>-<time>-<question>[-<what-if>]. A guide shows the one its own
+# run printed; the test uses the folder the guide's latest run of that kind saved.
+PROCESS_RUN = re.compile(r"\d{8}-\d{6}-((?:forecast|analysis|improve)[a-z0-9-]*)")
+SAVED = re.compile(r"Saved: \S*?/runs/(" + PROCESS_RUN.pattern + r")")
 CALL = "import sys; from twinflow.cli.main import main; sys.exit(main(sys.argv[1:]))"
 
 # Steps a reader does in an earlier guide. Each is a twinflow argument list, or a function
@@ -57,7 +61,29 @@ def _make_candidate(folder: Path) -> None:
     (folder / "my_rule.py").write_text(text, encoding="utf-8")
 
 
+def _copy_process(folder: Path) -> None:
+    """The guide's process project: the test fixture, as a reader's own folder."""
+    shutil.copytree(ROOT / "tests" / "process" / "fixtures" / "project", folder / "my-process")
+
+
+def _canvas_only(folder: Path) -> None:
+    """The guide's canvas from the canvas tool: a folder with process.json and nothing else."""
+    (folder / "my-canvas").mkdir()
+    shutil.copy(EXAMPLES / "process-twin" / "order-to-cash" / "process.json", folder / "my-canvas")
+
+
+def _make_workspace(folder: Path) -> None:
+    """The guide's workspace: a folder the service made (`.twinflow-workspace`)."""
+    from twinflow.application.workspace import Workspace
+
+    Workspace(folder / ".twinflow-workspace", examples_root=folder / "examples").close()
+
+
 PREREQUISITES: dict[str, list[Step]] = {
+    "optimize-a-process.md": [_copy_process],
+    "sweep-a-process.md": [_copy_process],
+    "back-up-and-restore.md": [_make_workspace],
+    "model-any-process.md": [_canvas_only],
     "check-your-twin.md": [MAKE_PLANT],
     "race-your-policies.md": [MAKE_PLANT],
     "write-a-policy.md": [MAKE_PLANT],
@@ -108,6 +134,8 @@ def test_every_guide_has_commands() -> None:
 def test_how_to_commands_run_as_written(doc: Path, tmp_path: Path) -> None:
     folder = tmp_path
     shutil.copytree(EXAMPLES, folder / "examples")
+    if (HOW_TO / "files").is_dir():  # small inputs a guide ships beside itself
+        shutil.copytree(HOW_TO / "files", folder / "docs" / "how-to" / "files")
     for step in PREREQUISITES.get(doc.name, []):
         if callable(step):
             step(folder)
@@ -116,6 +144,7 @@ def test_how_to_commands_run_as_written(doc: Path, tmp_path: Path) -> None:
             assert prep.returncode == 0, f"prerequisite {step}: {_describe(prep)}"
 
     last_run_id: str | None = None
+    process_runs: dict[str, str] = {}  # question and what-if -> run folder this test made
     failures: list[str] = []
     for number, args in _commands(doc):
         text = shlex.join(["twinflow", *args])
@@ -123,11 +152,16 @@ def test_how_to_commands_run_as_written(doc: Path, tmp_path: Path) -> None:
             continue
         if last_run_id:
             args = [RUN_ID.sub(last_run_id, arg) for arg in args]
+        args = [
+            PROCESS_RUN.sub(lambda m: process_runs.get(m.group(1), m.group(0)), arg) for arg in args
+        ]
         result = _twinflow(folder, args)
         if result.returncode != 0:
             failures.append(
                 f"{doc.name}:{number} `{shlex.join(['twinflow', *args])}`\n{_describe(result)}"
             )
+        for saved in SAVED.finditer(result.stdout):
+            process_runs[saved.group(2)] = saved.group(1)
         if args[:1] == ["run"]:
             printed = RUN_ID.search(result.stdout)
             last_run_id = printed.group(0) if printed else last_run_id

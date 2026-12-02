@@ -51,6 +51,9 @@ class LaborPoolConfig:
     skills: frozenset[str]
     absence_rate: float = 0.0
     calendar: CalendarConfig | None = None
+    budget: tuple[float, float] | None = None
+    """Rolling budget (TF-007, D-167 revised): (share, period on-shift seconds per head).
+    None, the default, keeps the pool exactly as before."""
     """Operator-absence disruption (A4): the seeded probability that each headcount
     slot is unavailable for a run (0.0 = fully staffed, the default). The driver draws
     the number of absent slots once per run from the SOURCE_ABSENCE stream and builds
@@ -212,6 +215,11 @@ def _build_labor_pools(raw_model: RawModel) -> list[LaborPoolConfig]:
             skills=frozenset(str(skill) for skill in pool.get("skills", [])),
             absence_rate=float(pool.get("absence_rate", 0.0)),
             calendar=_build_calendar(pool.get("calendar")),
+            budget=(
+                (float(pool["budget"]["share"]), float(pool["budget"]["period"]))
+                if pool.get("budget") is not None
+                else None
+            ),
         )
         for pool in pools
     ]

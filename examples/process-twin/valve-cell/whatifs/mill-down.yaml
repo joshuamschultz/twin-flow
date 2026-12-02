@@ -1,0 +1,5 @@
+label: The mill is down two days
+does: Tests the week if the mill spindle fails and waits two days for a part.
+kind: downtime
+changes:
+  downtime: [{resource: mill, from: 2026-12-02, to: 2026-12-03}]

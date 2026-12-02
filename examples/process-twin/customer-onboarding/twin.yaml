@@ -1,0 +1,37 @@
+# twin.yaml: how twinflow runs the customer-onboarding canvas next to it.
+# Config only: who does the work, what it costs, and the options to compare.
+# Numbers marked `assumed: true` are starting guesses. Replace them with real ones.
+canvas: process.json  # the canvas file, next to this one
+seed: 17  # same seed, same answer
+replications: 5  # runs per scenario
+horizon_days: 60  # working days simulated after warm-up
+warmup_days: 20  # working days dropped at the start
+escape_cost: 1500  # $ per customer who goes live with a wrong setup (truck roll, credit, bad review)
+
+# Who does the work. Lane resources come from the canvas lanes (same id).
+resources:
+  success-manager: {kind: staff, rate: 48, people: 2, hours_per_week: 40, available: 0.7}
+  onboarding-team: {kind: staff, rate: 34, people: 1, hours_per_week: 40, available: 0.8}
+  solutions-engineer: {kind: staff, rate: 62, people: 1, hours_per_week: 40, available: 0.5}
+  # A setup team overseas, 10.5 hours ahead. A question asked in the afternoon is answered next morning.
+  overseas_setup:
+    kind: overseas
+    rate: 12
+    people: 2
+    hours_per_week: 40
+    tz_offset_hours: 10.5
+    question_rate: 0.3
+    error_factor: 1.5
+    handoff_hours: 0.15
+    handoff_lane: success-manager
+    assumed: true
+
+# Today: every step on its canvas lane.
+assign: {}
+
+# Options to compare against today.
+scenarios:
+  - {id: today}
+  - id: overseas-setup
+    name: "The overseas team sets up the account"
+    assign: {set-up-the-account: overseas_setup}

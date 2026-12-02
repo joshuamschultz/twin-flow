@@ -1,0 +1,1 @@
+{"source": "my-erp", "event_id": "SO-2001-2026-02-06T08:00:00Z", "source_revision": "1", "entity_type": "order", "entity_id": "SO-2001", "event_type": "order_updated", "occurred_at": "2026-02-06T08:00:00Z", "ingested_at": "2026-02-06T09:00:00Z", "payload": {"quantity": 40, "promised_date": "2026-02-17", "status": "released"}}

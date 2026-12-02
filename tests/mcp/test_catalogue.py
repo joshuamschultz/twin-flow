@@ -632,3 +632,12 @@ def test_explain_plan_returns_capability_unavailable_tool_error(
     # MCP SDK never logs it as an unexpected exception with a traceback.
     assert [record.getMessage() for record in caplog.records if record.exc_info] == []
     assert "Traceback" not in caplog.text
+
+
+def test_describe_capabilities_lists_the_process_profile(world: World) -> None:
+    async def body(session: McpSession) -> dict[str, Any]:
+        return await session.call("describe_capabilities", {})
+
+    capabilities = run_session(world.server, body)
+
+    assert "process.basic" in capabilities["supported_profiles"]

@@ -1,0 +1,5 @@
+[
+  {"item_id": "SO-2001", "decision_at": "2026-02-03T09:00:00Z", "point_date": "2026-02-12T00:00:00Z", "quantiles": {"0.9": "2026-02-16T00:00:00Z"}, "segment": "machined", "baseline_date": "2026-02-10T00:00:00Z"},
+  {"item_id": "SO-2002", "decision_at": "2026-02-03T09:00:00Z", "point_date": "2026-02-13T00:00:00Z", "quantiles": {"0.9": "2026-02-17T00:00:00Z"}, "segment": "machined", "baseline_date": "2026-02-12T00:00:00Z"},
+  {"item_id": "SO-2003", "decision_at": "2026-02-03T09:00:00Z", "point_date": "2026-02-18T00:00:00Z", "segment": "fabricated", "baseline_date": "2026-02-16T00:00:00Z"}
+]

@@ -10,7 +10,7 @@ Commands in these guides start with `twinflow`. If you work from a source checko
 
 ## The order to read the pages
 
-There are two tracks. Read "Plan the floor" first. It is the everyday use: build a twin of your shop, add jobs and people, and test bad days. "Tune the rules" is for improving how the plant decides what to make next.
+There are three tracks. Read "Plan the floor" first. It is the everyday use: build a twin of your shop, add jobs and people, and test bad days. "Tune the rules" is for improving how the plant decides what to make next. "Run a process" is for office and floor processes you keep as a project folder.
 
 ### Plan the floor
 
@@ -48,6 +48,37 @@ The picture shows the path. Build the shop, measure today, test the bad days, th
 25. [Tune everything](tune-everything.md): learn where the default numbers are set.
 
 ![A loop of five steps: write a rule, check it, race the rules, read the report, test a new rule, then start again](../images/diagrams/write-race-improve-loop.svg)
+
+### Run a process
+
+For office and floor processes kept as a project folder (setup, process map, open work), on the command line or in the web workspace.
+
+First read [the process twin page](../process-twin.md): config, state and what-ifs, and what the numbers mean. The [floor example](../../examples/process-twin/valve-cell/README.md) runs the commands below.
+
+26. [Model any process](model-any-process.md): turn a steps table or a canvas into a project folder.
+27. [Load today's state and forecast](load-todays-state-and-forecast.md): which open jobs will be late?
+28. [Write a what-if](write-a-what-if.md): what if the mill is down two days?
+29. [Compare runs](compare-runs.md): put runs side by side.
+30. [Read the process report](read-the-process-report.md): read the page each run writes, top to bottom.
+31. [Run a process in the workspace](run-a-process-in-the-workspace.md): upload the folder, import, ask a question, compare runs, and change the setup.
+32. [Optimize a process](optimize-a-process.md): let the twin find the best mix of who does each step, levers and people.
+33. [Sweep a process](sweep-a-process.md): what happens at more volume, or a higher error rate?
+34. [Run a client portfolio](run-a-client-portfolio.md): run every process for one client and add them up.
+35. [Build an office process capsule](build-an-office-process-capsule.md): the older office case model, and when to use a process project instead.
+
+### Model the floor in more detail
+
+36. [Route and join jobs](route-and-join-jobs.md): split work into paths, skip steps by chance, and join it back by job.
+37. [Model a quality check and its escapes](model-a-quality-check-and-escapes.md): defects that travel, checks that catch them, and what escapes.
+38. [Schedule with the solver](schedule-with-the-solver.md): build a schedule and compare it to today.
+39. [Build a supply-chain twin](build-a-supply-chain-twin.md): reorder points, lead times, and stock levels.
+
+### Connect and run
+
+40. [Import your ERP data](import-your-erp-data.md): load orders and events from your ERP and check them.
+41. [Connect an agent](connect-an-agent.md): let an AI agent run the twin through MCP.
+42. [Use the Python SDK](use-the-python-sdk.md): drive the workspace from Python.
+43. [Back up and restore](back-up-and-restore.md): save the workspace and bring it back.
 
 For every command and flag, see the [CLI reference](../cli.md).
 

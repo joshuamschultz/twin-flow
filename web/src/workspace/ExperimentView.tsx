@@ -4,7 +4,7 @@ import { download, workspaceApi, type Experiment, type Scenario } from "./api";
 import { AnswerHero } from "../decision/AnswerHero";
 import { Card, EmptyState, Section, StatusPill } from "../decision/primitives";
 import { Icon } from "./Icons";
-import { DomainResults } from "./DomainResults";
+import { domainView } from "./domains";
 import { ResultPage } from "./ResultPage";
 
 export function ExperimentView({
@@ -23,6 +23,7 @@ export function ExperimentView({
     mutationFn: () => workspaceApi.compare(baseline, job!.id),
   });
   const complete = jobs.filter((item) => item.status === "completed");
+  const { Results } = domainView(job?.result?.domain);
   const scenarioName = (item: Experiment) =>
     scenarios.find((scenario) => scenario.id === item.scenario_id)?.name ??
     "Scenario";
@@ -123,53 +124,7 @@ export function ExperimentView({
                 eyebrow="Outcomes"
                 question="When does each order finish?"
               >
-                {job.result.domain && job.result.domain !== "manufacturing" ? (
-                  <DomainResults result={job.result} />
-                ) : (
-                  <Card
-                    question="Order completion outcomes"
-                    sub="Simulation seconds from the scenario origin. Bands describe outcome spread, not certainty about a promise."
-                  >
-                    <table className="tf-table ws-table-left">
-                      <thead>
-                        <tr>
-                          <th>Order</th>
-                          <th>Median</th>
-                          <th>P10</th>
-                          <th>P90</th>
-                          <th>Observed</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {Object.entries(
-                          job.result.intervals?.completion_distributions ?? {},
-                        ).map(([id, band]) => (
-                          <tr key={id}>
-                            <td>{id}</td>
-                            <td>
-                              {band.quantiles
-                                ? band.quantiles.p50.toFixed(1)
-                                : "Not estimable"}
-                            </td>
-                            <td>
-                              {band.quantiles
-                                ? band.quantiles.p10.toFixed(1)
-                                : "-"}
-                            </td>
-                            <td>
-                              {band.quantiles
-                                ? band.quantiles.p90.toFixed(1)
-                                : "-"}
-                            </td>
-                            <td>
-                              {band.observed_count} / {job.reps}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </Card>
-                )}
+                <Results result={job.result} reps={job.reps} />
               </Section>
               {complete.length > 1 && (
                 <Section

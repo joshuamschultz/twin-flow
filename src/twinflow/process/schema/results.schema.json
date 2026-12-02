@@ -1,0 +1,2845 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "twinflow/process/results.schema.json",
+  "title": "ProcessResults",
+  "description": "process-results.json, the process twin report model (docs/design/process-report/DATA-CONTRACT.md section 1).",
+  "type": "object",
+  "properties": {
+    "view": {
+      "const": "process"
+    },
+    "schema_version": {
+      "const": 1
+    },
+    "request": {
+      "type": "string",
+      "enum": [
+        "improve"
+      ],
+      "description": "What the run was asked for (D-181). This full shape is `improve`; `forecast` and `analysis` use ForecastResults and AnalysisResults."
+    },
+    "about": {
+      "$ref": "#/$defs/About"
+    },
+    "economics": {
+      "$ref": "#/$defs/Economics"
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "Phase",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/StepMeta"
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ResourceMeta"
+      }
+    },
+    "buckets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BucketMeta"
+      }
+    },
+    "verdict": {
+      "$ref": "#/$defs/Verdict"
+    },
+    "cautions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Caution"
+      }
+    },
+    "takeaways": {
+      "type": "object",
+      "title": "PageTakeaways",
+      "properties": {
+        "options": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "assumptions": {
+          "$ref": "#/$defs/Takeaway"
+        }
+      },
+      "required": [
+        "options",
+        "assumptions"
+      ],
+      "additionalProperties": false
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Scenario"
+      }
+    },
+    "break_even": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BreakEven"
+      }
+    },
+    "volume_sweep": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/VolumeSweep"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "forecast": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Forecast"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "assumptions": {
+      "$ref": "#/$defs/Assumptions"
+    },
+    "agent_summary": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "problems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "title": "ScenarioProblem",
+        "properties": {
+          "scenario": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "words"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "inputs": {
+      "$ref": "#/$defs/RunInputs"
+    },
+    "metrics": {
+      "$ref": "#/$defs/RunMetrics"
+    },
+    "headline": {
+      "type": "string",
+      "description": "One sentence for history rows."
+    },
+    "level": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The pill id for history rows."
+    },
+    "capacity_check": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CapacityRow"
+      }
+    },
+    "optimize": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Optimize"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "view",
+    "schema_version",
+    "about",
+    "economics",
+    "phases",
+    "steps",
+    "resources",
+    "buckets",
+    "verdict",
+    "cautions",
+    "takeaways",
+    "scenarios",
+    "break_even",
+    "volume_sweep",
+    "assumptions",
+    "agent_summary",
+    "warnings",
+    "problems"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Bucket": {
+      "title": "Bucket",
+      "type": "string",
+      "enum": [
+        "people",
+        "vendor",
+        "agent",
+        "review",
+        "rework",
+        "escapes",
+        "fixed"
+      ]
+    },
+    "CostByBucket": {
+      "type": "object",
+      "properties": {
+        "people": {
+          "type": "number"
+        },
+        "vendor": {
+          "type": "number"
+        },
+        "agent": {
+          "type": "number"
+        },
+        "review": {
+          "type": "number"
+        },
+        "rework": {
+          "type": "number"
+        },
+        "escapes": {
+          "type": "number"
+        },
+        "fixed": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "people",
+        "vendor",
+        "agent",
+        "review",
+        "rework",
+        "escapes",
+        "fixed"
+      ],
+      "additionalProperties": false,
+      "title": "CostByBucket",
+      "description": "Dollars per kind of cost."
+    },
+    "BucketMeta": {
+      "type": "object",
+      "title": "BucketMeta",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Bucket"
+        },
+        "label": {
+          "type": "string"
+        },
+        "words": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "words"
+      ],
+      "additionalProperties": false
+    },
+    "Takeaway": {
+      "type": "object",
+      "title": "Takeaway",
+      "properties": {
+        "lead": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warn"
+          ]
+        }
+      },
+      "required": [
+        "lead",
+        "body",
+        "tone"
+      ],
+      "additionalProperties": false
+    },
+    "Kind": {
+      "title": "Kind",
+      "type": "string",
+      "enum": [
+        "staff",
+        "part_time",
+        "outsourced",
+        "overseas",
+        "agent",
+        "system",
+        "machine",
+        "outside"
+      ]
+    },
+    "Stat": {
+      "type": "object",
+      "title": "Stat",
+      "description": "Mean and the 95% range over test runs.",
+      "properties": {
+        "mean": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number"
+        },
+        "high": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "mean",
+        "low",
+        "high"
+      ],
+      "additionalProperties": false
+    },
+    "About": {
+      "type": "object",
+      "title": "About",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "client": {
+          "type": "string"
+        },
+        "process": {
+          "type": "object",
+          "title": "ProcessName",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "purpose": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "units": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "purpose",
+            "unit",
+            "units"
+          ],
+          "additionalProperties": false
+        },
+        "made_at": {
+          "type": "string"
+        },
+        "canvas_date": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "incomplete"
+          ]
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "runs": {
+          "type": "integer"
+        },
+        "horizon_days": {
+          "type": "integer"
+        },
+        "warmup_days": {
+          "type": "integer"
+        },
+        "jobs_counted": {
+          "type": "integer"
+        },
+        "twinflow_version": {
+          "type": "string"
+        },
+        "method": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "config_digest": {
+          "type": "string",
+          "description": "Stable name of the resolved config: canvas, twin.yaml, defaults (D-179)."
+        },
+        "state_as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Date of the state the run started from; null when it started empty (D-179)."
+        },
+        "whatif_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The what-if this run answers; null for none (D-179)."
+        }
+      },
+      "required": [
+        "title",
+        "client",
+        "process",
+        "made_at",
+        "canvas_date",
+        "status",
+        "seed",
+        "runs",
+        "horizon_days",
+        "warmup_days",
+        "jobs_counted",
+        "twinflow_version",
+        "method"
+      ],
+      "additionalProperties": false
+    },
+    "Economics": {
+      "type": "object",
+      "title": "Economics",
+      "properties": {
+        "jobs_per_month": {
+          "type": "number"
+        },
+        "target_jobs_per_month": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "job_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contribution_per_job": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "win_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "jobs_per_month",
+        "target_jobs_per_month",
+        "job_value",
+        "contribution_per_job",
+        "win_rate"
+      ],
+      "additionalProperties": false
+    },
+    "StepMeta": {
+      "type": "object",
+      "title": "StepMeta",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "phase": {
+          "type": "string"
+        },
+        "work": {
+          "type": "string",
+          "enum": [
+            "computer",
+            "brain",
+            "hands",
+            "mixed"
+          ]
+        },
+        "external": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "name",
+        "phase",
+        "work",
+        "external"
+      ],
+      "additionalProperties": false
+    },
+    "ResourceMeta": {
+      "type": "object",
+      "title": "ResourceMeta",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "terms": {
+          "type": "string"
+        },
+        "assumed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "terms",
+        "assumed"
+      ],
+      "additionalProperties": false
+    },
+    "Verdict": {
+      "type": "object",
+      "title": "Verdict",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "switch",
+            "switch_maybe",
+            "keep_today",
+            "only_today",
+            "incomplete"
+          ]
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headline": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string"
+        },
+        "rule": {
+          "type": "string"
+        },
+        "not_picked": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "NotPicked",
+            "properties": {
+              "scenario": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "scenario",
+              "label",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "scenario",
+        "headline",
+        "sentence",
+        "why",
+        "rule",
+        "not_picked"
+      ],
+      "additionalProperties": false
+    },
+    "Caution": {
+      "type": "object",
+      "title": "Caution",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "warn",
+            "info"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string",
+          "enum": [
+            "money",
+            "options",
+            "steps",
+            "who",
+            "errors",
+            "volume",
+            "details"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "tone",
+        "title",
+        "body",
+        "section"
+      ],
+      "additionalProperties": false
+    },
+    "Summary": {
+      "type": "object",
+      "title": "Summary",
+      "properties": {
+        "cost_per_job": {
+          "$ref": "#/$defs/Stat"
+        },
+        "lead_days": {
+          "type": "object",
+          "title": "LeadDays",
+          "properties": {
+            "p50": {
+              "type": "number"
+            },
+            "p90": {
+              "type": "number"
+            },
+            "mean": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "p50",
+            "p90",
+            "mean"
+          ],
+          "additionalProperties": false
+        },
+        "jobs_per_month": {
+          "type": "number"
+        },
+        "jobs_in_flight": {
+          "type": "number"
+        },
+        "touch_hours_per_job": {
+          "type": "number"
+        },
+        "margin_per_job": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "margin_per_month": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "escaped_per_100": {
+          "$ref": "#/$defs/Stat"
+        }
+      },
+      "required": [
+        "cost_per_job",
+        "lead_days",
+        "jobs_per_month",
+        "jobs_in_flight",
+        "touch_hours_per_job",
+        "margin_per_job",
+        "margin_per_month",
+        "escaped_per_100"
+      ],
+      "additionalProperties": false
+    },
+    "StepRow": {
+      "type": "object",
+      "title": "StepRow",
+      "properties": {
+        "step": {
+          "type": "string"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "who": {
+          "$ref": "#/$defs/Who"
+        },
+        "cost": {
+          "$ref": "#/$defs/CostByBucket"
+        },
+        "cost_total": {
+          "type": "number"
+        },
+        "touch_hours": {
+          "type": "number"
+        },
+        "queue_days": {
+          "type": "number"
+        },
+        "wait_days": {
+          "type": "number"
+        },
+        "share_of_lead": {
+          "type": "number"
+        },
+        "on_longest_chain": {
+          "type": "number"
+        },
+        "mistakes_per_100": {
+          "type": "number"
+        },
+        "escaped_per_100": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "step",
+        "present",
+        "who",
+        "cost",
+        "cost_total",
+        "touch_hours",
+        "queue_days",
+        "wait_days",
+        "share_of_lead",
+        "on_longest_chain",
+        "mistakes_per_100",
+        "escaped_per_100"
+      ],
+      "additionalProperties": false
+    },
+    "Who": {
+      "type": "object",
+      "title": "Who",
+      "properties": {
+        "resource": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        }
+      },
+      "required": [
+        "resource",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "ResourceLoad": {
+      "type": "object",
+      "title": "ResourceLoad",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/Kind"
+        },
+        "people": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hours_per_month": {
+          "type": "number"
+        },
+        "hours_free_per_month": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "busy": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cost_per_month": {
+          "type": "number"
+        },
+        "queue_days": {
+          "type": "number"
+        },
+        "down_hours_per_month": {
+          "description": "Machine repair hours a month from breakdowns (mtbf_hours, repair_hours); null when the resource never breaks down.",
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "people",
+        "hours_per_month",
+        "hours_free_per_month",
+        "busy",
+        "cost_per_month",
+        "queue_days"
+      ],
+      "additionalProperties": false
+    },
+    "VsToday": {
+      "type": "object",
+      "title": "VsToday",
+      "properties": {
+        "cost_per_job": {
+          "$ref": "#/$defs/Stat"
+        },
+        "lead_days_p50": {
+          "$ref": "#/$defs/Stat"
+        },
+        "lead_days_p90": {
+          "$ref": "#/$defs/Stat"
+        },
+        "escaped_per_100": {
+          "$ref": "#/$defs/Stat"
+        },
+        "margin_per_month": {
+          "type": "number"
+        },
+        "margin_per_year": {
+          "type": "number"
+        },
+        "sure": {
+          "type": "object",
+          "title": "Sure",
+          "properties": {
+            "level": {
+              "type": "string",
+              "enum": [
+                "very_likely_better",
+                "maybe_better",
+                "maybe_worse",
+                "very_likely_worse"
+              ]
+            },
+            "words": {
+              "type": "string"
+            },
+            "wins": {
+              "type": "integer"
+            },
+            "runs": {
+              "type": "integer"
+            },
+            "gaps": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "required": [
+            "level",
+            "words",
+            "wins",
+            "runs",
+            "gaps"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "cost_per_job",
+        "lead_days_p50",
+        "lead_days_p90",
+        "escaped_per_100",
+        "margin_per_month",
+        "margin_per_year",
+        "sure"
+      ],
+      "additionalProperties": false
+    },
+    "Payback": {
+      "type": "object",
+      "title": "Payback",
+      "properties": {
+        "months": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gain_per_month": {
+          "type": "number"
+        },
+        "words": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "months",
+        "gain_per_month",
+        "words"
+      ],
+      "additionalProperties": false
+    },
+    "ScenarioTakeaways": {
+      "type": "object",
+      "title": "ScenarioTakeaways",
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "steps": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "who": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "errors_room": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "errors_through": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "volume": {
+          "$ref": "#/$defs/Takeaway"
+        }
+      },
+      "required": [
+        "money",
+        "steps",
+        "who"
+      ],
+      "additionalProperties": false
+    },
+    "ScenarioOk": {
+      "type": "object",
+      "title": "ScenarioOk",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "today",
+            "lever",
+            "agents",
+            "mix",
+            "custom"
+          ]
+        },
+        "one_line": {
+          "type": "string"
+        },
+        "does": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "start_week": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "const": "ok"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "today",
+              "pick",
+              "cheapest",
+              "fastest",
+              "yours"
+            ]
+          }
+        },
+        "based_on": {
+          "type": "string"
+        },
+        "volume_x": {
+          "type": "number"
+        },
+        "build_cost": {
+          "type": "number"
+        },
+        "run_cost_month": {
+          "type": "number"
+        },
+        "summary": {
+          "$ref": "#/$defs/Summary"
+        },
+        "cost_by_bucket": {
+          "$ref": "#/$defs/CostByBucket"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepRow"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceLoad"
+          }
+        },
+        "vs_today": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VsToday"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "payback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Payback"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "qualifies": {
+          "type": "object",
+          "title": "Qualifies",
+          "properties": {
+            "ok": {
+              "type": "boolean"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "ok",
+            "reasons"
+          ],
+          "additionalProperties": false
+        },
+        "takeaways": {
+          "$ref": "#/$defs/ScenarioTakeaways"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "one_line",
+        "does",
+        "owner",
+        "start_week",
+        "status",
+        "tags",
+        "volume_x",
+        "build_cost",
+        "run_cost_month",
+        "summary",
+        "cost_by_bucket",
+        "steps",
+        "resources",
+        "vs_today",
+        "payback",
+        "qualifies",
+        "takeaways"
+      ],
+      "additionalProperties": false
+    },
+    "ScenarioFailed": {
+      "type": "object",
+      "title": "ScenarioFailed",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "today",
+            "lever",
+            "agents",
+            "mix",
+            "custom"
+          ]
+        },
+        "one_line": {
+          "type": "string"
+        },
+        "does": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "start_week": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "const": "failed"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "today",
+              "pick",
+              "cheapest",
+              "fastest",
+              "yours"
+            ]
+          }
+        },
+        "based_on": {
+          "type": "string"
+        },
+        "problem": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "one_line",
+        "does",
+        "owner",
+        "start_week",
+        "status",
+        "tags",
+        "problem"
+      ],
+      "additionalProperties": false
+    },
+    "Scenario": {
+      "title": "Scenario",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/ScenarioOk"
+        },
+        {
+          "$ref": "#/$defs/ScenarioFailed"
+        }
+      ]
+    },
+    "BreakEven": {
+      "type": "object",
+      "title": "BreakEven",
+      "properties": {
+        "scenario": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "agent",
+            "outsourced",
+            "overseas"
+          ]
+        },
+        "error_rate_now": {
+          "type": "number"
+        },
+        "break_even": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pays_under",
+            "always_pays",
+            "never_pays"
+          ]
+        },
+        "saves_per_job_now": {
+          "type": "number"
+        },
+        "tested_up_to": {
+          "type": "number"
+        },
+        "words": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario",
+        "step",
+        "resource",
+        "kind",
+        "error_rate_now",
+        "break_even",
+        "status",
+        "saves_per_job_now",
+        "tested_up_to",
+        "words"
+      ],
+      "additionalProperties": false
+    },
+    "SweepPoint": {
+      "type": "object",
+      "title": "SweepPoint",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "jobs_per_month": {
+          "type": "number"
+        },
+        "cost_per_job": {
+          "type": "number"
+        },
+        "lead_days_p50": {
+          "type": "number"
+        },
+        "lead_days_p90": {
+          "type": "number"
+        },
+        "busy": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "x",
+        "jobs_per_month",
+        "cost_per_job",
+        "lead_days_p50",
+        "lead_days_p90",
+        "busy"
+      ],
+      "additionalProperties": false
+    },
+    "SweepBreak": {
+      "type": "object",
+      "title": "SweepBreak",
+      "properties": {
+        "resource": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "at_x": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "at_jobs_per_month": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "resource",
+        "label",
+        "at_x",
+        "at_jobs_per_month"
+      ],
+      "additionalProperties": false
+    },
+    "SweepScenario": {
+      "type": "object",
+      "title": "SweepScenario",
+      "properties": {
+        "scenario": {
+          "type": "string"
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SweepPoint"
+          }
+        },
+        "breaks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SweepBreak"
+          }
+        }
+      },
+      "required": [
+        "scenario",
+        "points",
+        "breaks"
+      ],
+      "additionalProperties": false
+    },
+    "VolumeSweep": {
+      "type": "object",
+      "title": "VolumeSweep",
+      "properties": {
+        "xs": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "busy_limit": {
+          "type": "number"
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SweepScenario"
+          }
+        }
+      },
+      "required": [
+        "xs",
+        "busy_limit",
+        "scenarios"
+      ],
+      "additionalProperties": false
+    },
+    "AssumptionRow": {
+      "type": "object",
+      "title": "AssumptionRow",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "Money",
+            "People",
+            "Other ways to do the work",
+            "Changes",
+            "Step times"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "canvas",
+            "default",
+            "twin.yaml"
+          ]
+        },
+        "assumed": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "group",
+        "name",
+        "value",
+        "source",
+        "assumed",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "Assumptions": {
+      "type": "object",
+      "title": "Assumptions",
+      "properties": {
+        "assumed": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AssumptionRow"
+          }
+        }
+      },
+      "required": [
+        "assumed",
+        "total",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "ForecastJob": {
+      "type": "object",
+      "title": "ForecastJob",
+      "properties": {
+        "job": {
+          "type": "string"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_p50_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_p90_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_p50_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "finish_p90_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "late_chance": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "job",
+        "priority",
+        "due_days",
+        "due_date",
+        "finish_p50_days",
+        "finish_p90_days",
+        "finish_p50_date",
+        "finish_p90_date",
+        "late_chance"
+      ],
+      "additionalProperties": false
+    },
+    "QueueClear": {
+      "type": "object",
+      "title": "QueueClear",
+      "properties": {
+        "p50_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p90_days": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p50_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "p90_date": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "p50_days",
+        "p90_days",
+        "p50_date",
+        "p90_date"
+      ],
+      "additionalProperties": false
+    },
+    "Backlog": {
+      "type": "object",
+      "title": "Backlog",
+      "properties": {
+        "resource": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "resource",
+        "label",
+        "hours"
+      ],
+      "additionalProperties": false
+    },
+    "ForecastScenario": {
+      "type": "object",
+      "title": "ForecastScenario",
+      "properties": {
+        "scenario": {
+          "type": "string"
+        },
+        "open_jobs": {
+          "type": "integer"
+        },
+        "on_time": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "jobs_with_due": {
+          "type": "integer"
+        },
+        "queue_clear": {
+          "$ref": "#/$defs/QueueClear"
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ForecastJob"
+          }
+        },
+        "late": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "backlog": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Backlog"
+          }
+        },
+        "headline": {
+          "type": "string"
+        },
+        "sentence": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario",
+        "open_jobs",
+        "on_time",
+        "jobs_with_due",
+        "queue_clear",
+        "jobs",
+        "late",
+        "backlog",
+        "headline",
+        "sentence"
+      ],
+      "additionalProperties": false
+    },
+    "Forecast": {
+      "type": "object",
+      "title": "Forecast",
+      "properties": {
+        "as_of": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ForecastScenario"
+          }
+        }
+      },
+      "required": [
+        "as_of",
+        "scenarios"
+      ],
+      "additionalProperties": false,
+      "description": "Forecast from today's state (REQ-264). Days are working days from as_of; dates use the run calendar. Optional; null when the run started empty."
+    },
+    "SlimScenarioFailed": {
+      "type": "object",
+      "title": "SlimScenarioFailed",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "today",
+            "lever",
+            "agents",
+            "mix",
+            "custom"
+          ]
+        },
+        "status": {
+          "const": "failed"
+        },
+        "problem": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "status",
+        "problem"
+      ],
+      "additionalProperties": false
+    },
+    "ForecastScenarioSummary": {
+      "type": "object",
+      "title": "ForecastScenarioSummary",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "today",
+            "lever",
+            "agents",
+            "mix",
+            "custom"
+          ]
+        },
+        "status": {
+          "const": "ok"
+        },
+        "summary": {
+          "$ref": "#/$defs/Summary"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "status",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "AnalysisTakeaways": {
+      "type": "object",
+      "title": "AnalysisTakeaways",
+      "properties": {
+        "money": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "steps": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "who": {
+          "$ref": "#/$defs/Takeaway"
+        },
+        "volume": {
+          "$ref": "#/$defs/Takeaway"
+        }
+      },
+      "required": [
+        "money",
+        "steps",
+        "who"
+      ],
+      "additionalProperties": false
+    },
+    "AnalysisScenario": {
+      "type": "object",
+      "title": "AnalysisScenario",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "today",
+            "lever",
+            "agents",
+            "mix",
+            "custom"
+          ]
+        },
+        "status": {
+          "const": "ok"
+        },
+        "summary": {
+          "$ref": "#/$defs/Summary"
+        },
+        "cost_by_bucket": {
+          "$ref": "#/$defs/CostByBucket"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepRow"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceLoad"
+          }
+        },
+        "takeaways": {
+          "$ref": "#/$defs/AnalysisTakeaways"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "status",
+        "summary",
+        "cost_by_bucket",
+        "steps",
+        "resources",
+        "takeaways"
+      ],
+      "additionalProperties": false
+    },
+    "ForecastResults": {
+      "type": "object",
+      "title": "ForecastResults",
+      "description": "process-results.json for request `forecast`: finish dates, on-time, late list, queue clear, plus each scenario's summary.",
+      "properties": {
+        "view": {
+          "const": "process"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "request": {
+          "const": "forecast"
+        },
+        "about": {
+          "$ref": "#/$defs/About"
+        },
+        "economics": {
+          "$ref": "#/$defs/Economics"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepMeta"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceMeta"
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ForecastScenarioSummary"
+              },
+              {
+                "$ref": "#/$defs/SlimScenarioFailed"
+              }
+            ]
+          }
+        },
+        "forecast": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Forecast"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "agent_summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "ScenarioProblem",
+            "properties": {
+              "scenario": {
+                "type": "string"
+              },
+              "words": {
+                "type": "string"
+              },
+              "fix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "words"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "inputs": {
+          "$ref": "#/$defs/RunInputs"
+        },
+        "metrics": {
+          "$ref": "#/$defs/RunMetrics"
+        },
+        "headline": {
+          "type": "string",
+          "description": "One sentence for history rows."
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pill id for history rows."
+        },
+        "capacity_check": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapacityRow"
+          }
+        }
+      },
+      "required": [
+        "view",
+        "schema_version",
+        "request",
+        "about",
+        "economics",
+        "steps",
+        "resources",
+        "scenarios",
+        "forecast",
+        "agent_summary",
+        "warnings",
+        "problems"
+      ],
+      "additionalProperties": false
+    },
+    "AnalysisResults": {
+      "type": "object",
+      "title": "AnalysisResults",
+      "description": "process-results.json for request `analysis`: cost and time per step, resource load, errors, volume.",
+      "properties": {
+        "view": {
+          "const": "process"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "request": {
+          "const": "analysis"
+        },
+        "about": {
+          "$ref": "#/$defs/About"
+        },
+        "economics": {
+          "$ref": "#/$defs/Economics"
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "Phase",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepMeta"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ResourceMeta"
+          }
+        },
+        "buckets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BucketMeta"
+          }
+        },
+        "scenarios": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AnalysisScenario"
+              },
+              {
+                "$ref": "#/$defs/SlimScenarioFailed"
+              }
+            ]
+          }
+        },
+        "volume_sweep": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VolumeSweep"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "assumptions": {
+          "$ref": "#/$defs/Assumptions"
+        },
+        "agent_summary": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "title": "ScenarioProblem",
+            "properties": {
+              "scenario": {
+                "type": "string"
+              },
+              "words": {
+                "type": "string"
+              },
+              "fix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "words"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "inputs": {
+          "$ref": "#/$defs/RunInputs"
+        },
+        "metrics": {
+          "$ref": "#/$defs/RunMetrics"
+        },
+        "headline": {
+          "type": "string",
+          "description": "One sentence for history rows."
+        },
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The pill id for history rows."
+        },
+        "capacity_check": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapacityRow"
+          }
+        }
+      },
+      "required": [
+        "view",
+        "schema_version",
+        "request",
+        "about",
+        "economics",
+        "phases",
+        "steps",
+        "resources",
+        "buckets",
+        "scenarios",
+        "volume_sweep",
+        "assumptions",
+        "agent_summary",
+        "warnings",
+        "problems"
+      ],
+      "additionalProperties": false
+    },
+    "RunInputs": {
+      "type": "object",
+      "description": "What the run was made from (D-179, API-NEEDS A.1): project, config, state, what-if, settings.",
+      "properties": {
+        "project": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "config": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "state": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "whatif": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "settings": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "project",
+        "config",
+        "state",
+        "whatif",
+        "settings"
+      ]
+    },
+    "RunMetrics": {
+      "type": "object",
+      "description": "The common metrics block for history and compare (API-NEEDS A.3). Absent keys are not in this run.",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string",
+          "null"
+        ]
+      }
+    },
+    "CapacityRow": {
+      "type": "object",
+      "description": "Canvas hours a role needs for this work vs the hours it has (per week).",
+      "additionalProperties": false,
+      "properties": {
+        "lane": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "needed_hours_week": {
+          "type": "number"
+        },
+        "available_hours_week": {
+          "type": "number"
+        },
+        "load": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "near",
+            "over"
+          ]
+        },
+        "words": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lane",
+        "label",
+        "needed_hours_week",
+        "available_hours_week",
+        "load",
+        "status",
+        "words"
+      ]
+    },
+    "OptimizeNumbers": {
+      "type": "object",
+      "title": "OptimizeNumbers",
+      "description": "Mean numbers of one mix over its test runs; score is $ per job with lead time and escapes weighed in. Null when the mix did not run.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "cost_per_job": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lead_p90": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "escaped_per_100": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "cost_per_job",
+        "lead_p90",
+        "escaped_per_100",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "OptimizeScreened": {
+      "type": "object",
+      "title": "OptimizeScreened",
+      "description": "One mix from the screen (few test runs).",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "cost_per_job": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lead_p90": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "escaped_per_100": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "pareto": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "cost_per_job",
+        "lead_p90",
+        "escaped_per_100",
+        "score",
+        "ok",
+        "pareto"
+      ],
+      "additionalProperties": false
+    },
+    "OptimizeOption": {
+      "type": "object",
+      "title": "OptimizeOption",
+      "description": "One finalist from the race, paired with today run for run.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cost_per_job": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lead_p90": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "escaped_per_100": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "vs_today": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Stat"
+          }
+        },
+        "sure": {
+          "enum": [
+            "very_likely_better",
+            "maybe_better",
+            "maybe_worse",
+            "very_likely_worse",
+            null
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "runs": {
+          "type": "integer"
+        },
+        "wins": {
+          "type": "integer"
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptimizePeople"
+          }
+        },
+        "cautions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "rank",
+        "label",
+        "changes",
+        "cost_per_job",
+        "lead_p90",
+        "escaped_per_100",
+        "score",
+        "vs_today",
+        "sure",
+        "ok",
+        "reasons",
+        "runs",
+        "wins",
+        "people",
+        "cautions"
+      ],
+      "additionalProperties": false
+    },
+    "Optimize": {
+      "type": "object",
+      "title": "Optimize",
+      "description": "The optimizer over process mixes (TF-007 REQ-260): ranked options vs today, the cost vs lead time front, and the pick as a twin.yaml scenario block.",
+      "properties": {
+        "method": {
+          "enum": [
+            "grid",
+            "greedy"
+          ]
+        },
+        "budget": {
+          "type": "integer"
+        },
+        "runs_used": {
+          "type": "integer"
+        },
+        "screen_replications": {
+          "type": "integer"
+        },
+        "race_replications": {
+          "type": "integer"
+        },
+        "volume_x": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "weights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "space": {
+          "type": "object",
+          "properties": {
+            "size": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "levers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "lanes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "required": [
+            "size",
+            "steps",
+            "levers",
+            "lanes"
+          ],
+          "additionalProperties": false
+        },
+        "today": {
+          "$ref": "#/$defs/OptimizeNumbers"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptimizeOption"
+          }
+        },
+        "screened": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptimizeScreened"
+          }
+        },
+        "pareto": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptimizeNumbers"
+          }
+        },
+        "recommended": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "levers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "assign": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "twin_yaml": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "whatif": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "changes": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "required": [
+                "label",
+                "kind",
+                "changes"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "whatif_yaml": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "headline": {
+          "type": "string"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "method",
+        "budget",
+        "runs_used",
+        "screen_replications",
+        "race_replications",
+        "volume_x",
+        "unit",
+        "weights",
+        "limits",
+        "space",
+        "today",
+        "options",
+        "screened",
+        "pareto",
+        "recommended",
+        "scenario",
+        "twin_yaml",
+        "whatif",
+        "whatif_yaml",
+        "headline",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "OptimizePeople": {
+      "type": "object",
+      "title": "OptimizePeople",
+      "description": "One lane whose people count changes: process hours a week freed (negative: added) and pay saved a month (negative: costs more). Cash counts the process share of the week unless optimize.people_savings is full; a cut saves cash only if the freed hours go to other paid work.",
+      "properties": {
+        "lane": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "change": {
+          "type": "integer"
+        },
+        "freed_hours_per_week": {
+          "type": "number"
+        },
+        "cash_per_month": {
+          "type": "number"
+        },
+        "caution": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lane",
+        "label",
+        "change",
+        "freed_hours_per_week",
+        "cash_per_month",
+        "caution"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

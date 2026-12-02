@@ -8,16 +8,20 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test:browser": "playwright test",
-    "format:check": "prettier --check src/workspace src/decision src/report tests/browser scripts playwright.config.ts vite.config.ts vite.report.config.ts vitest.config.ts",
+    "format:check": "prettier --check src/workspace src/decision src/report src/process tests/browser scripts playwright.config.ts vite.config.ts vite.report.config.ts vite.process.config.ts vitest.config.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "tokens": "node scripts/export-tokens.mjs",
     "build:report": "vite build --config vite.report.config.ts && node scripts/inline-report.mjs",
     "check:report": "vite build --config vite.report.config.ts && node scripts/inline-report.mjs --check",
     "test:report": "playwright test tests/browser/report",
-    "format": "prettier --write src/decision src/report tests/browser/report scripts vite.report.config.ts vitest.config.ts",
+    "format": "prettier --write src/decision src/report src/process tests/browser/report tests/browser/process scripts vite.report.config.ts vite.process.config.ts vitest.config.ts",
     "gen:types": "node scripts/gen-types.mjs",
-    "test:views": "playwright test tests/browser/views"
+    "test:views": "playwright test tests/browser/views",
+    "build:process": "vite build --config vite.process.config.ts && node scripts/inline-report.mjs --entry process",
+    "check:process": "vite build --config vite.process.config.ts && node scripts/inline-report.mjs --entry process --check",
+    "test:process": "playwright test tests/browser/process",
+    "dev:process": "vite --open /process.html"
   },
   "dependencies": {
     "@tanstack/react-query": "5.102.8",

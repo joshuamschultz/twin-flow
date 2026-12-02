@@ -31,6 +31,9 @@ SCHEDULE_PATH = "/api/workspace/schedules"
 SCHEDULE_BODY_LIMIT_BYTES = 64 * 1024 * 1024
 _MCP_PATH = "/mcp"
 _ERP_PREFIX = "/api/workspace/erp/"
+# Project uploads (TF-007 T-305) carry a whole folder; the multipart framing adds a little.
+_PROJECTS_PREFIX = "/api/workspace/projects"
+PROJECT_FORM_OVERHEAD_BYTES = 1_048_576
 
 
 class _Refusal(Exception):  # noqa: N818 - internal control flow, never escapes the middleware
@@ -59,11 +62,13 @@ class ServiceBoundaryMiddleware:
         registry: TokenRegistry | None,
         max_request_bytes: int,
         max_mcp_request_bytes: int,
+        max_project_request_bytes: int | None = None,
     ) -> None:
         self.app = app
         self.registry = registry
         self.max_request_bytes = max_request_bytes
         self.max_mcp_request_bytes = max_mcp_request_bytes
+        self.max_project_request_bytes = max_project_request_bytes or max_request_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "lifespan":
@@ -112,6 +117,8 @@ class ServiceBoundaryMiddleware:
             return SCHEDULE_BODY_LIMIT_BYTES
         if path == _MCP_PATH or path.startswith(_MCP_PATH + "/") or path.startswith(_ERP_PREFIX):
             return self.max_mcp_request_bytes
+        if path == _PROJECTS_PREFIX or path.startswith(_PROJECTS_PREFIX + "/"):
+            return self.max_project_request_bytes
         return self.max_request_bytes
 
     async def _forward(

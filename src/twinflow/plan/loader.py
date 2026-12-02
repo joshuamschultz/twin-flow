@@ -40,6 +40,9 @@ class WorkOrder:
     """Rush priority (A4): a higher number jumps the dispatch queue at every work
     center. Optional `priority` plan column; absent or blank means 0 (normal)."""
     completed_good_qty: int = 0
+    wip_lot_id: str | None = None
+    """The job id the seeded WIP carries (default: `work_order_id`). Lets one job hold WIP
+    at several places at once, such as both branches of a fork in flight (TF-007)."""
 
     def __post_init__(self) -> None:
         if isinstance(self.qty, bool) or not isinstance(self.qty, int) or self.qty < 0:

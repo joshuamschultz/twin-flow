@@ -193,3 +193,17 @@ export function SectionLink(props: {
     </a>
   );
 }
+
+/** The page's main landmark: `main` in the offline file, a plain block inside the workspace,
+ * whose own page already has the one `main`. */
+export function MainLandmark(props: {
+  shell: string;
+  className: string;
+  children: ReactNode;
+}) {
+  return props.shell === "offline" ? (
+    <main className={props.className}>{props.children}</main>
+  ) : (
+    <div className={props.className}>{props.children}</div>
+  );
+}

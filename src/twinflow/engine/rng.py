@@ -37,6 +37,12 @@ SOURCE_KEYS: tuple[str, ...] = (
 # code, not data (D-033).
 _SOURCE_INDEX: dict[str, int] = {source: index for index, source in enumerate(SOURCE_KEYS)}
 
+# Stream sources added after SOURCE_KEYS was frozen. Their indexes follow on, so the
+# streams above keep their exact values (D-033). `defect` feeds the DES defect tag and
+# detection draws (D-166) in the default stream mode.
+SOURCE_DEFECT = "defect"
+_SOURCE_INDEX[SOURCE_DEFECT] = len(SOURCE_KEYS)
+
 # Keyed sources for `keyed_uniform` (D-095), disjoint from SOURCE_KEYS. The string values
 # feed the hash: renaming one changes every stored replication.
 SOURCE_RUN_FACTOR = "run_factor"
@@ -44,6 +50,12 @@ SOURCE_SETUP_FACTOR = "setup_factor"
 SOURCE_FAILURE = "failure"
 SOURCE_REPAIR = "repair"
 SOURCE_OUTAGE = "outage"
+# Keyed per-job sources for the DES `draws: keyed` mode (D-168): one per purpose, so a
+# job's time, gate branch, `next` edge, defect and detection draws never share a value.
+SOURCE_OP_TIME = "op_time"
+SOURCE_OP_GATE = "op_gate"
+SOURCE_OP_DEFECT = "op_defect"
+SOURCE_OP_DETECT = "op_detect"
 
 KEYED_SOURCES: tuple[str, ...] = (
     SOURCE_RUN_FACTOR,
@@ -52,6 +64,14 @@ KEYED_SOURCES: tuple[str, ...] = (
     SOURCE_REPAIR,
     SOURCE_OUTAGE,
 )
+
+OP_KEYED_SOURCES: tuple[str, ...] = (
+    SOURCE_OP_TIME,
+    SOURCE_OP_GATE,
+    SOURCE_OP_DEFECT,
+    SOURCE_OP_DETECT,
+)
+_ALL_KEYED = frozenset(KEYED_SOURCES + OP_KEYED_SOURCES)
 
 _FIELD_SEPARATOR = "\x1f"
 # Bits of the digest kept for the mantissa. With 52 bits, (n + 0.5) / 2**52 is exact in a
@@ -68,14 +88,31 @@ def keyed_uniform(base_seed: int, replication_index: int, source: str, key: str)
     `seed \\x1f rep \\x1f source \\x1f key` in UTF-8, top 52 bits, then
     `(n + 0.5) / 2**52`. The unit separator stops field collisions such as (1, 23)
     against (12, 3). `source` must be one of `KEYED_SOURCES`; anything else raises
-    `ValueError` (sources are code, keys are entity ids).
+    `ValueError` (sources are code, keys are entity ids). The DES op sources
+    (`OP_KEYED_SOURCES`, D-168) are accepted too.
     """
-    if source not in KEYED_SOURCES:
+    if source not in _ALL_KEYED:
         raise ValueError(f"unknown keyed RNG source: {source!r}")
     canonical = _FIELD_SEPARATOR.join((str(base_seed), str(replication_index), source, key))
     digest = hashlib.blake2b(canonical.encode("utf-8"), digest_size=8).digest()
     top_bits = int.from_bytes(digest, "big") >> (64 - _UNIFORM_BITS)
     return (top_bits + 0.5) / _UNIFORM_SCALE
+
+
+def keyed_generator(
+    base_seed: int, replication_index: int, source: str, key: str
+) -> np.random.Generator:
+    """A fresh numpy Generator seeded only by (seed, replication, source, key) (D-168).
+
+    The keyed counterpart of `RngRegistry.generator`: any distribution can draw from it,
+    and the values depend on the key, never on how many draws came before. Same hash
+    inputs as `keyed_uniform`, with a 16-byte digest as the SeedSequence entropy.
+    """
+    if source not in _ALL_KEYED:
+        raise ValueError(f"unknown keyed RNG source: {source!r}")
+    canonical = _FIELD_SEPARATOR.join((str(base_seed), str(replication_index), source, key))
+    digest = hashlib.blake2b(canonical.encode("utf-8"), digest_size=16).digest()
+    return np.random.default_rng(np.random.SeedSequence(int.from_bytes(digest, "big")))
 
 
 class RngRegistry:
@@ -91,6 +128,14 @@ class RngRegistry:
         self._base_seed = base_seed
         self._replication_index = replication_index
         self._generators: dict[str, np.random.Generator] = {}
+
+    @property
+    def base_seed(self) -> int:
+        return self._base_seed
+
+    @property
+    def replication_index(self) -> int:
+        return self._replication_index
 
     def generator(self, source: str) -> np.random.Generator:
         """Return the (cached) Generator for `source`, creating it on first use."""

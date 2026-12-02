@@ -1,0 +1,5 @@
+[
+  {"item_id": "SO-2001", "observed_date": "2026-02-17T00:00:00Z"},
+  {"item_id": "SO-2002", "observed_date": "2026-02-13T00:00:00Z"},
+  {"item_id": "SO-2003", "censored_at": "2026-02-20T00:00:00Z"}
+]

@@ -1,0 +1,5 @@
+label: The subledgers come late
+does: Tests the close if each subledger takes 1 to 3 days to land, not a few hours.
+kind: timing
+changes:
+  steps[pull-the-subledger].wait: [1, 2, 3]

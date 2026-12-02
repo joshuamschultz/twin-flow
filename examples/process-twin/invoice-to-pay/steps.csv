@@ -1,0 +1,8 @@
+step,who,minutes,wait_days,after,rate,right_first_time,share,outside_days,kind
+Receive the invoice,AP clerk,3-5-10,0.1-0.3-1,,31,,,,input
+Key the invoice,AP clerk,4-8-15,,,,93,,,database
+Match to PO and receipt,AP clerk,5-10-25,,,,88,,,process
+Fix a mismatch,AP lead,15-30-90,0.5-1-3,,45,,25,,process
+Approve the invoice,Department manager,2-4-10,0.5-1-3,Match to PO and receipt;Fix a mismatch,70,,,,decision
+Schedule the payment,AP clerk,2-4-8,,,,,,,database
+Release the payment,Controller,3-5-10,0.2-0.5-1,,85,,,,database

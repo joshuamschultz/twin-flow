@@ -1,0 +1,5 @@
+label: The overseas team asks more questions
+does: Tests the overseas desk if 4 orders in 10 come back with a question, not 2.
+kind: labor
+changes:
+  resources[overseas_desk].question_rate: 0.4

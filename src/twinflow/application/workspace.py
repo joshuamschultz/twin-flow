@@ -9,6 +9,7 @@ import json
 import logging
 import threading
 import uuid
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import IO, Any
 
 from twinflow.application import scenarios
 from twinflow.application.linear_draft import LinearDraft, compile_draft
+from twinflow.application.projects import ProjectError, ProjectLimits, ProjectStore
 from twinflow.application.repository import WorkspaceRepository
 from twinflow.application.schedule_intake import decode_upload, preview_mapping
 from twinflow.application.schedule_problem import (
@@ -53,6 +55,30 @@ def _dispatch_mode(result: dict[str, Any]) -> str:
     return "piece_dispatch" if "schedule_baseline" in result else "scenario_dispatch"
 
 
+_COMPARE_INTERPRETATION = (
+    "Candidate minus baseline; descriptive simulated differences, not a significance claim."
+)
+
+
+def _utc(moment: str) -> str:
+    """An ISO time as the UTC text jobs store, so text order is time order."""
+    parsed = datetime.fromisoformat(moment)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC).isoformat()
+
+
+def _job_labels(scenario: dict[str, Any]) -> dict[str, Any]:
+    """What run history filters on, fixed when the job is submitted (T-307)."""
+    capsule = scenario["capsule"]
+    request = capsule.get("experiment", {}).get("request")
+    return {
+        "project_id": scenario.get("project_id"),
+        "domain": str(capsule["model"].get("domain", "manufacturing")),
+        "request": request if isinstance(request, str) else None,
+    }
+
+
 class Workspace:
     """One trusted local workspace with immutable scenarios and bounded experiments."""
 
@@ -67,6 +93,7 @@ class Workspace:
         max_evidence_rows: int = 1_000,
         max_content_bytes: int = 5_242_880,
         deployment_mode: str = "local",
+        project_limits: ProjectLimits | None = None,
     ) -> None:
         workspace_root = Path(root).resolve()
         workspace_root.mkdir(parents=True, exist_ok=True)
@@ -92,6 +119,7 @@ class Workspace:
         self._canceled: set[str] = set()
         self._active: set[str] = set()
         self.repository.recover_jobs(_now())
+        self.projects = ProjectStore(self.repository, project_limits)
 
     def close(self) -> None:
         if self._closed:
@@ -137,7 +165,12 @@ class Workspace:
                 "max_active_jobs": self.max_active_jobs,
                 "max_wall_seconds": 120,
             },
-            "supported_profiles": ["manufacturing.basic", "office.basic", "supply_chain.basic"],
+            "supported_profiles": [
+                "manufacturing.basic",
+                "office.basic",
+                "process.basic",
+                "supply_chain.basic",
+            ],
             "agent_workflow": [
                 "discover schema",
                 "collect facts",
@@ -191,6 +224,7 @@ class Workspace:
         name: str,
         parent_id: str | None = None,
         draft_link: dict[str, Any] | None = None,
+        project_id: str | None = None,
     ) -> dict[str, Any]:
         if self.repository.count("scenarios") >= self.max_records_per_kind:
             raise ValueError("Scenario quota reached")
@@ -200,6 +234,7 @@ class Workspace:
             "name": name.strip() or "Untitled scenario",
             "digest": capsule.digest,
             "parent_id": parent_id,
+            "project_id": project_id,
             "created_at": _now(),
             "capsule": capsule.to_dict(),
             "summary": scenarios.describe(capsule),
@@ -211,12 +246,43 @@ class Workspace:
         self.repository.append_audit(_now(), "import", "scenario", record["id"], "created")
         return record
 
+    def import_project(
+        self, project_id: str, file: str | None = None, name: str | None = None
+    ) -> dict[str, Any]:
+        """Import a project's scenario capsule with its tables read from the project folder.
+
+        `file` names the `*.twin.yaml`; without it the project must hold exactly one.
+        KeyError when the project or the named file is missing; ValueError when the
+        capsule is not valid.
+        """
+        if file is None:
+            choices = self.projects.capsules(project_id)
+            if len(choices) != 1:
+                raise ProjectError(
+                    "This project has no .twin.yaml scenario file."
+                    if not choices
+                    else "Name the scenario file to import: " + ", ".join(choices) + "."
+                )
+            file = choices[0]
+        path = self.projects.resolve(project_id, file)
+        capsule = scenarios.load_capsule(path, self.projects.limits.max_file_bytes)
+        project = self.projects.get(project_id)
+        record = self.import_scenario(
+            json.dumps(capsule.to_dict(), allow_nan=False),
+            name or f"{project['name']} · {file.removesuffix('.twin.yaml')}",
+            project_id=project_id,
+        )
+        self.repository.append_audit(_now(), "project_import", "project", project_id, "imported")
+        return record
+
     def branch(self, scenario_id: str, name: str, content: str) -> dict[str, Any]:
         parent = self.repository.get("scenarios", scenario_id)
         # Explicit edited content is validated. Parent relationship is server-owned.
         child = scenarios.validate_content(content).to_dict()
         child["provenance"]["parent_digest"] = parent["digest"]
-        return self.import_scenario(json.dumps(child), name, scenario_id)
+        return self.import_scenario(
+            json.dumps(child), name, scenario_id, project_id=parent.get("project_id")
+        )
 
     def submit(self, scenario_id: str, reps: int, seed: int, key: str) -> dict[str, Any]:
         if (
@@ -233,6 +299,7 @@ class Workspace:
         proposed = {
             "id": uuid.uuid4().hex,
             "scenario_id": scenario_id,
+            **_job_labels(scenario),
             "status": "queued",
             "created_at": _now(),
             "reps": reps,
@@ -281,6 +348,7 @@ class Workspace:
         proposed = {
             "id": uuid.uuid4().hex,
             "scenario_id": scenario["id"],
+            **_job_labels(scenario),
             "schedule_snapshot_id": snapshot_id,
             "status": "queued",
             "created_at": _now(),
@@ -450,6 +518,71 @@ class Workspace:
                 self._active.discard(job_id)
                 self._canceled.discard(job_id)
 
+    def submit_work(
+        self,
+        key: str,
+        fingerprint: str,
+        proposed: dict[str, Any],
+        work: Callable[[str, Callable[[], bool]], dict[str, Any]],
+        operation: str,
+    ) -> dict[str, Any]:
+        """Claim a job record and run `work(job_id, cancelled)` on the pool (TF-007 T-310).
+
+        The same claim, queue bound, cancel and recovery path as `submit`; `work` returns
+        the result. A replayed key returns the first job without running anything.
+        """
+        if not key or len(key) > 200:
+            raise ValueError("Invalid request key")
+        with self._lock:
+            job_id, created = self.repository.claim_job(
+                key, fingerprint, proposed, self.max_active_jobs
+            )
+            if created:
+                self._active.add(job_id)
+                self._pool.submit(self._execute_work, job_id, work)
+                self.repository.append_audit(_now(), operation, "job", job_id, "queued")
+        return self.repository.get("jobs", job_id)
+
+    def _execute_work(
+        self, job_id: str, work: Callable[[str, Callable[[], bool]], dict[str, Any]]
+    ) -> None:
+        try:
+            started = self.repository.transition_job(job_id, ("queued",), {"status": "running"})
+            if self._is_canceled(job_id) or started is None:
+                raise InterruptedError("Run canceled")
+            result = work(job_id, lambda: self._is_canceled(job_id))
+            if self._is_canceled(job_id):
+                raise InterruptedError("Run canceled")
+            changes = {"status": "completed", "result": result, "finished_at": _now()}
+            if self.repository.transition_job(job_id, ("running",), changes) is None:
+                self._finish_cancellation(job_id)
+        except InterruptedError:
+            self.repository.transition_job(
+                job_id,
+                ("queued", "running", "cancel_requested"),
+                {"status": "canceled", "error": None, "finished_at": _now()},
+            )
+        except Exception as exc:
+            self._fail_work(job_id, exc)
+        finally:
+            with self._lock:
+                self._active.discard(job_id)
+                self._canceled.discard(job_id)
+
+    def _fail_work(self, job_id: str, exc: Exception) -> None:
+        """Record a failed run in plain words; an unexpected error is logged, not shown."""
+        if isinstance(exc, ValueError | TimeoutError | RuntimeError) and str(exc):
+            error = str(exc)
+        else:
+            log.exception("Workspace run failed: %s", job_id)
+            error = "The run failed; inspect the server log with this job ID"
+        changes: dict[str, Any] = {"status": "failed", "error": error, "finished_at": _now()}
+        problem = getattr(exc, "problem", None)
+        if isinstance(problem, dict):
+            changes["problem"] = problem
+        if self.repository.transition_job(job_id, ("running",), changes) is None:
+            self._finish_cancellation(job_id)
+
     def _finish_cancellation(self, job_id: str) -> None:
         self.repository.transition_job(
             job_id,
@@ -457,42 +590,133 @@ class Workspace:
             {"status": "canceled", "error": None, "finished_at": _now()},
         )
 
+    def history(
+        self,
+        *,
+        project: str | None = None,
+        scenario: str | None = None,
+        domain: str | None = None,
+        request: str | None = None,
+        status: str | None = None,
+        since: str | None = None,
+        cursor: str | None = None,
+        limit: int = 100,
+        as_of: str | None = None,
+        whatif: str | None = None,
+    ) -> tuple[list[dict[str, Any]], str | None]:
+        """Runs newest first, filtered, with the cursor of the next page (T-307).
+
+        A job written before T-307 has no `domain` label; its result's domain counts.
+        `as_of` and `whatif` take `none` for "a normal month" and "no change" (T-310).
+        """
+        if cursor is not None and not cursor.isdigit():
+            raise ValueError("Invalid cursor; use the X-Next-Cursor value of the last page")
+        filters: list[tuple[tuple[str, ...], str | None, str]] = []
+        for value, paths, default in (
+            (project, ("$.project_id",), None),
+            (scenario, ("$.scenario_id",), None),
+            (domain, ("$.domain", "$.result.domain"), "manufacturing"),
+            (request, ("$.request", "$.result.request"), None),
+            (status, ("$.status",), None),
+            (as_of, ("$.state_as_of",), "none"),
+            (whatif, ("$.whatif_id",), "none"),
+        ):
+            if value is not None:
+                filters.append((paths, default, value))
+        rows, next_cursor = self.repository.page(
+            "jobs",
+            filters=filters,
+            created_since=_utc(since) if since is not None else None,
+            before=int(cursor) if cursor is not None else None,
+            limit=limit,
+        )
+        return rows, None if next_cursor is None else str(next_cursor)
+
     def compare(self, baseline_id: str, candidate_id: str) -> dict[str, Any]:
+        """Strict pairwise compare: the first mismatch refuses (ValueError)."""
         a, b = (self.repository.get("jobs", i) for i in (baseline_id, candidate_id))
-        if any(j["status"] != "completed" for j in (a, b)):
-            raise ValueError("Both experiments must be completed")
-        if a["reps"] != b["reps"] or a["seed"] != b["seed"]:
-            raise ValueError("Compare requires matching replication count and seed")
-        sa, sb = (self.repository.get("scenarios", j["scenario_id"]) for j in (a, b))
-        snapshot_a = a["result"].get("snapshot", sa["capsule"]["snapshot"])
-        snapshot_b = b["result"].get("snapshot", sb["capsule"]["snapshot"])
-        if snapshot_a != snapshot_b:
-            raise ValueError("Compare requires the same operational snapshot")
-        if a["result"].get("domain", "manufacturing") != b["result"].get("domain", "manufacturing"):
-            raise ValueError("Compare requires the same domain")
-        if a["result"]["metrics"].keys() != b["result"]["metrics"].keys():
-            raise ValueError("Compare requires compatible metric contracts")
+        mismatches = self._mismatches(a, b)
+        if mismatches:
+            raise ValueError(mismatches[0])
+        compared, delta = self._pair(a, b)
         return {
             "baseline_id": baseline_id,
             "candidate_id": candidate_id,
-            "compared": {
-                "baseline_scenario": {"id": sa["id"], "digest": sa["digest"]},
-                "candidate_scenario": {"id": sb["id"], "digest": sb["digest"]},
-                "snapshot_id": snapshot_a.get("id"),
-                "snapshot_as_of": snapshot_a.get("as_of"),
-                "seed": a["seed"],
-                "replications": a["reps"],
-                "domain": a["result"].get("domain", "manufacturing"),
-                "metrics": sorted(a["result"]["metrics"]),
-                "baseline_mode": _dispatch_mode(a["result"]),
-                "candidate_mode": _dispatch_mode(b["result"]),
-            },
-            "delta": {k: b["result"]["metrics"][k] - v for k, v in a["result"]["metrics"].items()},
-            "interpretation": (
-                "Candidate minus baseline; descriptive simulated differences, "
-                "not a significance claim."
-            ),
+            "compared": compared,
+            "delta": delta,
+            "interpretation": _COMPARE_INTERPRETATION,
         }
+
+    def compare_many(self, baseline_id: str, candidate_ids: list[str]) -> dict[str, Any]:
+        """One baseline against N candidates; each candidate reports its own mismatches.
+
+        KeyError when the baseline is missing; ValueError when it is not completed.
+        """
+        a = self.repository.get("jobs", baseline_id)
+        if a["status"] != "completed":
+            raise ValueError("The baseline experiment must be completed")
+        rows = []
+        for candidate_id in candidate_ids:
+            row: dict[str, Any] = {
+                "candidate_id": candidate_id,
+                "comparable": False,
+                "mismatches": [],
+                "compared": None,
+                "delta": {},
+            }
+            try:
+                b = self.repository.get("jobs", candidate_id)
+                row["mismatches"] = self._mismatches(a, b)
+                if not row["mismatches"]:
+                    row["compared"], row["delta"] = self._pair(a, b)
+                    row["comparable"] = True
+            except KeyError:
+                row["mismatches"] = ["Candidate experiment not found"]
+            rows.append(row)
+        return {
+            "baseline_id": baseline_id,
+            "candidates": rows,
+            "interpretation": _COMPARE_INTERPRETATION,
+        }
+
+    def _mismatches(self, a: dict[str, Any], b: dict[str, Any]) -> list[str]:
+        """Every reason two experiments cannot be compared, in the strict order."""
+        if any(j["status"] != "completed" for j in (a, b)):
+            return ["Both experiments must be completed"]
+        found = []
+        if a["reps"] != b["reps"] or a["seed"] != b["seed"]:
+            found.append("Compare requires matching replication count and seed")
+        sa, sb = (self.repository.get("scenarios", j["scenario_id"]) for j in (a, b))
+        if a["result"].get("snapshot", sa["capsule"]["snapshot"]) != b["result"].get(
+            "snapshot", sb["capsule"]["snapshot"]
+        ):
+            found.append("Compare requires the same operational snapshot")
+        if a["result"].get("domain", "manufacturing") != b["result"].get("domain", "manufacturing"):
+            found.append("Compare requires the same domain")
+        if a["result"]["metrics"].keys() != b["result"]["metrics"].keys():
+            found.append("Compare requires compatible metric contracts")
+        return found
+
+    def _pair(
+        self, a: dict[str, Any], b: dict[str, Any]
+    ) -> tuple[dict[str, Any], dict[str, float]]:
+        """The comparison context and candidate-minus-baseline deltas of a valid pair."""
+        sa, sb = (self.repository.get("scenarios", j["scenario_id"]) for j in (a, b))
+        snapshot = a["result"].get("snapshot", sa["capsule"]["snapshot"])
+        compared = {
+            "baseline_scenario": {"id": sa["id"], "digest": sa["digest"]},
+            "candidate_scenario": {"id": sb["id"], "digest": sb["digest"]},
+            "snapshot_id": snapshot.get("id"),
+            "snapshot_as_of": snapshot.get("as_of"),
+            "seed": a["seed"],
+            "replications": a["reps"],
+            "domain": a["result"].get("domain", "manufacturing"),
+            "metrics": sorted(a["result"]["metrics"]),
+            "baseline_mode": _dispatch_mode(a["result"]),
+            "candidate_mode": _dispatch_mode(b["result"]),
+        }
+        delta = {k: b["result"]["metrics"][k] - v for k, v in a["result"]["metrics"].items()}
+        return compared, delta
 
     def save_draft(
         self, name: str, facts: dict[str, Any], answers: list[dict[str, str]]

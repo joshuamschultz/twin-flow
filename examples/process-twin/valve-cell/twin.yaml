@@ -1,0 +1,45 @@
+# twin.yaml: how twinflow runs the valve body cell canvas next to it.
+# Config only: machines, people, what they cost, and the options to compare.
+# Numbers marked `assumed: true` are starting guesses. Replace them with real ones.
+canvas: process.json  # the canvas file, next to this one
+seed: 11  # same seed, same answer
+replications: 10  # runs per scenario
+horizon_days: 130  # working days simulated after warm-up
+warmup_days: 20  # working days dropped at the start
+escape_cost: 900  # $ per bad lot that reaches the customer (return, retest, freight)
+
+# Who and what does the work. Lane resources come from the canvas lanes (same id).
+resources:
+  planner: {kind: staff, rate: 42, people: 1, hours_per_week: 40, available: 0.3}
+  operators: {kind: staff, rate: 30, people: 2, hours_per_week: 40, available: 0.85}
+  shipping: {kind: staff, rate: 28, people: 1, hours_per_week: 40, available: 0.3}
+  # Machines: cost an hour, how many, and hours open a week. Breakdowns:
+  # mtbf_hours is the average time between breakdowns on the clock (it runs day and night),
+  # repair_hours is the average time to fix one. Leave both out for a machine that never breaks.
+  saw: {kind: machine, rate: 25, count: 1, hours_per_week: 40, mtbf_hours: 160, repair_hours: 2}
+  lathe: {kind: machine, rate: 65, count: 1, hours_per_week: 80, mtbf_hours: 120, repair_hours: 4}
+  mill: {kind: machine, rate: 70, count: 1, hours_per_week: 40, mtbf_hours: 60, repair_hours: 6, assumed: true}
+  test-stand: {kind: machine, rate: 20, count: 1, hours_per_week: 40}
+  # Options: a second shift on the mill, or a deburr shop down the road.
+  mill_two_shifts: {kind: machine, rate: 70, count: 1, hours_per_week: 80, mtbf_hours: 60, repair_hours: 6, assumed: true}
+  deburr_shop:
+    kind: outsourced
+    price_per_hour: 45
+    turnaround: [1, 2, 4]
+    error_rate: 0.01
+    handoff_hours: 0.25
+    handoff_lane: shipping
+    assumed: true
+
+# Today: every step on its canvas lane.
+assign: {}
+
+# Options to compare against today.
+scenarios:
+  - {id: today}
+  - id: mill-second-shift
+    name: "Run the mill on two shifts"
+    assign: {mill-the-ports: mill_two_shifts}
+  - id: send-out-deburr
+    name: "Send deburr and wash to an outside shop"
+    assign: {deburr-and-wash: deburr_shop}

@@ -1,0 +1,260 @@
+{
+  "schema_version": 1,
+  "process": {
+    "id": "order-to-cash",
+    "name": "Order to cash",
+    "unit": "order",
+    "purpose": "Turn a customer purchase order into shipped valves and cash in the bank.",
+    "trigger": "A customer emails a purchase order.",
+    "output": "The order ships and the payment is posted."
+  },
+  "economics": {
+    "jobs_per_month": 240.0,
+    "hours_per_day": 8,
+    "workdays_per_month": 21.7,
+    "assumed": [
+      "workdays_per_month"
+    ],
+    "job_value": 3800,
+    "contribution_pct": 0.3,
+    "win_rate": 1
+  },
+  "phases": [
+    {
+      "id": "main",
+      "name": "Order to cash"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "order-desk",
+      "name": "Order desk",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 34.0
+    },
+    {
+      "id": "credit",
+      "name": "Credit",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 48.0
+    },
+    {
+      "id": "plant-and-carrier",
+      "name": "Plant and carrier",
+      "external": true
+    },
+    {
+      "id": "billing",
+      "name": "Billing",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 40.0
+    },
+    {
+      "id": "customer",
+      "name": "Customer",
+      "external": true
+    }
+  ],
+  "steps": [
+    {
+      "id": "start",
+      "name": "Start",
+      "lane": "order-desk",
+      "after": [],
+      "kind": "start",
+      "touch": 0,
+      "phase": "main"
+    },
+    {
+      "id": "enter-the-order",
+      "name": "Enter the order",
+      "lane": "order-desk",
+      "phase": "main",
+      "touch": [
+        0.13333333333333333,
+        0.25,
+        0.6666666666666666
+      ],
+      "after": [
+        "start"
+      ],
+      "wait": [
+        0.2,
+        0.5,
+        2.0
+      ],
+      "fpy": 0.92,
+      "kind": "input",
+      "work": "computer"
+    },
+    {
+      "id": "check-price",
+      "name": "Check price",
+      "lane": "order-desk",
+      "phase": "main",
+      "touch": [
+        0.08333333333333333,
+        0.16666666666666666,
+        0.4166666666666667
+      ],
+      "after": [
+        "enter-the-order"
+      ],
+      "fpy": 0.95,
+      "kind": "process",
+      "work": "computer"
+    },
+    {
+      "id": "check-credit",
+      "name": "Check credit",
+      "lane": "credit",
+      "phase": "main",
+      "touch": [
+        0.08333333333333333,
+        0.16666666666666666,
+        0.5
+      ],
+      "after": [
+        "check-price"
+      ],
+      "wait": [
+        0.5,
+        1.0,
+        3.0
+      ],
+      "share": 0.3,
+      "kind": "decision",
+      "work": "brain"
+    },
+    {
+      "id": "confirm-ship-date",
+      "name": "Confirm ship date",
+      "lane": "order-desk",
+      "phase": "main",
+      "touch": [
+        0.08333333333333333,
+        0.16666666666666666,
+        0.3333333333333333
+      ],
+      "after": [
+        "check-price",
+        "check-credit"
+      ],
+      "wait": [
+        0.2,
+        0.5,
+        2.0
+      ],
+      "kind": "process",
+      "work": "brain"
+    },
+    {
+      "id": "send-acknowledgment",
+      "name": "Send acknowledgment",
+      "lane": "order-desk",
+      "phase": "main",
+      "touch": [
+        0.05,
+        0.08333333333333333,
+        0.16666666666666666
+      ],
+      "after": [
+        "confirm-ship-date"
+      ],
+      "fpy": 0.98,
+      "kind": "document",
+      "work": "computer"
+    },
+    {
+      "id": "build-and-ship",
+      "name": "Build and ship",
+      "lane": "plant-and-carrier",
+      "phase": "main",
+      "touch": 0.0,
+      "after": [
+        "send-acknowledgment"
+      ],
+      "elapsed": [
+        3.0,
+        5.0,
+        10.0
+      ],
+      "kind": "outside"
+    },
+    {
+      "id": "send-invoice",
+      "name": "Send invoice",
+      "lane": "billing",
+      "phase": "main",
+      "touch": [
+        0.06666666666666667,
+        0.1,
+        0.25
+      ],
+      "after": [
+        "build-and-ship"
+      ],
+      "wait": [
+        0.2,
+        0.5,
+        1.0
+      ],
+      "fpy": 0.97,
+      "kind": "document",
+      "work": "computer"
+    },
+    {
+      "id": "customer-pays",
+      "name": "Customer pays",
+      "lane": "customer",
+      "phase": "main",
+      "touch": 0.0,
+      "after": [
+        "send-invoice"
+      ],
+      "elapsed": [
+        20.0,
+        30.0,
+        45.0
+      ],
+      "kind": "outside"
+    },
+    {
+      "id": "post-payment",
+      "name": "Post payment",
+      "lane": "billing",
+      "phase": "main",
+      "touch": [
+        0.05,
+        0.08333333333333333,
+        0.16666666666666666
+      ],
+      "after": [
+        "customer-pays"
+      ],
+      "kind": "database",
+      "work": "computer"
+    },
+    {
+      "id": "end",
+      "name": "Done",
+      "lane": "billing",
+      "after": [
+        "post-payment"
+      ],
+      "kind": "end",
+      "touch": 0,
+      "phase": "main"
+    }
+  ],
+  "client": "Harbor Valve Co."
+}

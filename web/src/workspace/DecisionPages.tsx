@@ -37,6 +37,8 @@ export type DecisionKind = {
   render: (model: unknown) => ReactNode;
   /** the command that makes one, for the empty list */
   make: string;
+  /** the API list name, when it is not `plural` */
+  list?: string;
 };
 
 export const DECISION_VIEWS: DecisionKind[] = [
@@ -87,8 +89,10 @@ export const DECISION_VIEWS: DecisionKind[] = [
   },
   {
     kind: "project",
-    plural: "projects",
-    label: "Projects",
+    // ?page=projects is the Projects page (DESIGN.md workspace-process 3, D-187)
+    plural: "checks",
+    list: "projects",
+    label: "Project checks",
     icon: "box",
     question: "Is the project ready to run?",
     render: (model) => <ProjectView model={model as ProjectViewModel} />,
@@ -107,7 +111,7 @@ export function findDecision(page: string): {
   return null;
 }
 
-const LEVEL: Record<
+export const LEVEL: Record<
   string,
   { label: string; kind: "ok" | "risk" | "late" } | undefined
 > = {
@@ -143,7 +147,7 @@ export function DecisionList(props: {
   const { spec, onOpen } = props;
   const rows = useQuery({
     queryKey: ["decision-list", spec.plural],
-    queryFn: () => decisionApi.list(spec.plural),
+    queryFn: () => decisionApi.list(spec.list ?? spec.plural),
   });
   return (
     <div className="tf-root">

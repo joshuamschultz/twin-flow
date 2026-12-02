@@ -98,6 +98,7 @@ def _build_parser() -> argparse.ArgumentParser:
     from twinflow.cli.improve import add_improve_subcommands
     from twinflow.cli.new import add_new_subcommands
     from twinflow.cli.policies import add_policies_subcommands
+    from twinflow.cli.process import add_process_subcommands
     from twinflow.cli.states import add_states_subcommands
 
     add_data_subcommands(subparsers)
@@ -105,6 +106,7 @@ def _build_parser() -> argparse.ArgumentParser:
     add_improve_subcommands(subparsers)
     add_new_subcommands(subparsers)
     add_policies_subcommands(subparsers)
+    add_process_subcommands(subparsers)
     add_states_subcommands(subparsers)
     for command in _DELEGATED_COMMANDS:
         delegated = subparsers.add_parser(command, add_help=False)
