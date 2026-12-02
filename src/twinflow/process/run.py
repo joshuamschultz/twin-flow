@@ -514,6 +514,57 @@ def _forecast_metrics(doc: Mapping[str, Any]) -> tuple[dict[str, Any], str, str]
     return {k: v for k, v in metrics.items() if v is not None}, str(fc.get("headline") or ""), level
 
 
+def capacity_check(
+    canvas: Canvas, overlay: Overlay, volume_x: float, near: float
+) -> list[dict[str, Any]]:
+    """Per in-house role: hours a week the canvas says this work needs (touch, changeover,
+    rework, `with` hours, share, quotes / win rate) against the hours the role has for it.
+    A load at or over 1 means work piles up whatever the twin does."""
+    econ = canvas.economics
+    win = econ.win_rate if econ.win_rate and econ.win_rate < 1 else 1.0
+    weeks_per_month = econ.workdays_per_month / 5
+    need: dict[str, float] = {}
+    for s in canvas.steps:
+        times = (1 / win if s.per_quote else 1.0) * (1.0 if s.share is None else s.share)
+        hours = (
+            s.touch.mean + s.changeover.mean / max(s.batch, 1e-9) + s.rework_chance * s.rework.mean
+        )
+        need[s.lane] = need.get(s.lane, 0.0) + hours * times
+        for helper, extra in s.with_hours.items():
+            need[helper] = need.get(helper, 0.0) + extra.mean * times
+    rows = []
+    for lane in canvas.internal_lanes:
+        r = overlay.resources.get(lane.id)
+        people = float(getattr(r, "people", lane.people) or 0)
+        per_week = float(getattr(r, "hours_per_week", lane.hours_per_week) or 0)
+        share = float(getattr(r, "available", lane.available) or 0)
+        has = people * per_week * share
+        needed = need.get(lane.id, 0.0) * econ.jobs_per_month * volume_x / weeks_per_month
+        load = needed / has if has else None
+        status = "over" if load is None or load >= 1 else "near" if load >= near else "ok"
+        if needed <= 0:
+            status = "ok"
+        if status == "over":
+            words = (
+                f"{lane.name} needs {needed:,.1f} hours a week for this work "
+                f"but has {has:,.1f}; work piles up."
+            )
+        else:
+            words = f"{lane.name} needs {needed:,.1f} of {has:,.1f} hours a week for this work."
+        rows.append(
+            {
+                "lane": lane.id,
+                "label": lane.name,
+                "needed_hours_week": round(needed, 2),
+                "available_hours_week": round(has, 2),
+                "load": None if load is None else round(load, 3),
+                "status": status,
+                "words": words,
+            }
+        )
+    return rows
+
+
 def _finish(
     doc: dict[str, Any],
     plan: _Plan,
@@ -528,6 +579,20 @@ def _finish(
     doc["request"] = request
     doc["inputs"] = _inputs(plan, today, labels or {})
     doc["metrics"] = metrics
+    capacity = capacity_check(
+        plan.applied.canvas,
+        plan.applied.overlay,
+        plan.applied.volume_x,
+        plan.project.settings.near_full,
+    )
+    over = sorted(
+        (r for r in capacity if r["status"] == "over"),
+        key=lambda r: -(r["load"] if r["load"] is not None else float("inf")),
+    )
+    if over:
+        headline = over[0]["words"]
+        doc["warnings"] = [r["words"] for r in over] + list(doc.get("warnings") or [])
+    doc["capacity_check"] = capacity
     doc["headline"] = headline
     doc["level"] = level
     if request != "forecast":

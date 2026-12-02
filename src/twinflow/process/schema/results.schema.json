@@ -173,6 +173,12 @@
         "null"
       ],
       "description": "The pill id for history rows."
+    },
+    "capacity_check": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CapacityRow"
+      }
     }
   },
   "required": [
@@ -2083,6 +2089,12 @@
             "null"
           ],
           "description": "The pill id for history rows."
+        },
+        "capacity_check": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapacityRow"
+          }
         }
       },
       "required": [
@@ -2235,6 +2247,12 @@
             "null"
           ],
           "description": "The pill id for history rows."
+        },
+        "capacity_check": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapacityRow"
+          }
         }
       },
       "required": [
@@ -2306,6 +2324,50 @@
           "null"
         ]
       }
+    },
+    "CapacityRow": {
+      "type": "object",
+      "description": "Canvas hours a role needs for this work vs the hours it has (per week).",
+      "additionalProperties": false,
+      "properties": {
+        "lane": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "needed_hours_week": {
+          "type": "number"
+        },
+        "available_hours_week": {
+          "type": "number"
+        },
+        "load": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "near",
+            "over"
+          ]
+        },
+        "words": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lane",
+        "label",
+        "needed_hours_week",
+        "available_hours_week",
+        "load",
+        "status",
+        "words"
+      ]
     }
   }
 }

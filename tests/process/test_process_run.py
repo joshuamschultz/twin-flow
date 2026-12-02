@@ -240,3 +240,31 @@ def test_window_fits_the_volume() -> None:
     raw["economics"]["win_rate"] = None
     _, horizon, note = fitted_window(parse_canvas(raw), 20, 130, 1.0, s)
     assert horizon == s.max_days and "few jobs" in (note or "")
+
+
+def test_an_overloaded_role_is_named_in_plain_words(project: Path) -> None:
+    import json
+
+    raw = json.loads((project / "process.json").read_text())
+    for lane in raw["lanes"]:
+        if lane["id"] == "cfo":
+            lane["available"] = 0.005
+    (project / "process.json").write_text(json.dumps(raw))
+    twin = (
+        (project / "twin.yaml")
+        .read_text()
+        .replace(
+            "cfo: {kind: staff, rate: 95, people: 1, hours_per_week: 45, available: 0.1,",
+            "cfo: {kind: staff, rate: 95, people: 1, hours_per_week: 45, available: 0.005,",
+        )
+    )
+    (project / "twin.yaml").write_text(twin)
+    doc = process.run_project(project, request="analysis", state=None, whatifs=[], runs=2, seed=7)
+    rows = {r["lane"]: r for r in doc["capacity_check"]}
+    assert rows["cfo"]["status"] == "over" and rows["cfo"]["load"] > 1
+    assert rows["engineer"]["status"] == "ok"
+    assert rows["cfo"]["needed_hours_week"] > rows["cfo"]["available_hours_week"]
+    assert doc["headline"].startswith("CFO needs ")
+    assert "work piles up" in doc["headline"]
+    assert any("work piles up" in w for w in doc["warnings"])
+    assert schema_errors(doc, "results") == []
