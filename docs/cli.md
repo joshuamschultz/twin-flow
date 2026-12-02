@@ -83,6 +83,49 @@ Each row is one item; numbers become numbers, a blank cell leaves the field out,
 header like `delay_risk.maximum_days` makes a nested field. Every file must be inside the
 capsule's folder. See [`examples/showcase/`](../examples/showcase/).
 
+Other flags: `--seed S` (default: the capsule's `experiment.seed`) and `--reps N` (default: the
+capsule's `experiment.replications`; allowed 1 to 50). `--out DIR` names the output folder. It
+must be new or empty. The default is `runs/<new id>/`. A capsule with an error prints each
+problem on stderr and exits 1.
+
+## `twinflow scenario import <model> <plan> --out FILE`
+
+Turn an old `model.yaml` and its plan file into one capsule (`*.twin.yaml`). The command
+prints the path it wrote.
+
+```bash
+twinflow scenario import examples/cnc-shop/model.yaml examples/cnc-shop/plan.csv --out cnc.twin.yaml
+twinflow scenario run cnc.twin.yaml --reps 5 --summary
+```
+
+## `twinflow scenario validate <capsule>`
+
+Check a capsule. `capsule` is a `.twin.yaml` file, or a folder that holds exactly one. Prints
+one line per problem, `error: <path>: <what is wrong> Fix: <how>`. Exit 0 means no errors.
+Warnings print too, and do not change the exit code.
+
+```bash
+twinflow scenario validate examples/molding-press/molding-press.twin.yaml
+```
+
+## `twinflow scenario export <capsule> --out FILE`
+
+Read a capsule and write a clean copy to `FILE`. The command prints the path. Use it to
+move a capsule that points at input files into one file.
+
+```bash
+twinflow scenario export examples/molding-press/molding-press.twin.yaml --out copy.twin.yaml
+```
+
+## `twinflow scenario schema`
+
+Print the JSON Schema of a capsule. The same text is at `GET /api/workspace/schema`. Use it
+to check a capsule in your own tools.
+
+```bash
+twinflow scenario schema > capsule.schema.json
+```
+
 ## `twinflow balance <model> --plan <plan> --sweep <sweep.json> --reps N`
 
 Run a declared lever grid and report every point side by side, fairly paired with
@@ -304,6 +347,293 @@ empty, and changes nothing. The `job-shop` template is a discrete-event twin: ru
 `twinflow scenario run`, then read it with `twinflow states`. `policies race` and
 `extensions check` are for make-to-stock and custom projects.
 
+## `twinflow process <command>`
+
+Model any business process: an office process, a floor routing, or a mix. The folder, the
+keys and the tables are in [process reference](process-reference.md). The ideas are in
+[the process twin](process-twin.md). Every `process` command takes a project folder.
+
+Exit codes for all nine commands: 0 ok, 1 a problem you can fix (the message names the file
+and the fix), 2 an internal failure. Each run saves `process-results.json` and `report.html`
+in `<project>/runs/<time>-<question>/`.
+
+| Command | What it does |
+|---|---|
+| `process new` | Start a project from a steps table or a few questions |
+| `process init` | Write a starting `twin.yaml` next to a `process.json` |
+| `process check` | Check a project and list what to fix |
+| `process run` | Ask one question: forecast, analysis or improve |
+| `process compare` | Put two or more runs side by side |
+| `process try` | Try one change of who does a step |
+| `process sweep` | Test more volume, or how many mistakes a helper can make |
+| `process portfolio` | Run every process of a client and add them up |
+| `process optimize` | Search for the best mix of who does what |
+
+### `twinflow process new <dir> (--steps FILE | --ask) [--name NAME] [--per-month N]`
+
+Make a new project folder with `process.json` and `twin.yaml`. Give a steps table
+(`--steps`, a CSV with `step`, `who` and `minutes`, and optional `wait_days`), or answer a few
+questions (`--ask`). The command lists every number it had to guess.
+
+| Flag | Meaning |
+|---|---|
+| `--steps FILE` | A CSV with `step, who, minutes` and optional `wait_days`. See the `steps` table in the [process reference](process-reference.md#the-five-table-kinds). |
+| `--ask` | Answer a few questions instead of giving a file. |
+| `--name NAME` | What you call the process. Default: the folder name. |
+| `--per-month N` | How many jobs you do in a month. Default: `start.jobs_per_month` in `process-defaults.yaml`. |
+
+```bash
+twinflow process new my-quotes --steps steps.csv --per-month 40
+```
+
+```text
+Made My Quotes: 2 steps.
+  Canvas: my-quotes/process.json
+  Setup:  my-quotes/twin.yaml
+Next: twinflow process run my-quotes --question analysis
+```
+
+Guide: [Model any process](how-to/model-any-process.md).
+
+### `twinflow process init <dir> [--force]`
+
+You have a `process.json` from the canvas tool but no `twin.yaml`. This writes a starting
+`twin.yaml`: one staff resource for each internal lane, and one scenario for each lever. It
+stops if `twin.yaml` is already there. Add `--force` to replace it.
+
+```bash
+twinflow process init my-process
+```
+
+Guide: [Model any process](how-to/model-any-process.md).
+
+### `twinflow process check <dir>`
+
+Read the whole folder and print what is wrong, what to check later, how many numbers are
+guesses, and the what-ifs it found. Exit 1 when there is a problem to fix first.
+
+```bash
+twinflow process check examples/process-twin/order-to-cash
+```
+
+```text
+Ready to run. Office process, counted in orders.
+3 things to check later:
+  - twin.yaml resources.order_agent: The numbers for order_agent are guesses. ...
+8 key numbers are guesses. Run setup in the workspace or edit twin.yaml.
+What-ifs: agent-mistakes, billing-firm-slow, billing-out, overseas-questions
+```
+
+Guide: [Model any process](how-to/model-any-process.md).
+
+### `twinflow process run <dir> --question forecast|analysis|improve [flags]`
+
+Ask one question. `--question` is required.
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--question` | (required) | `forecast`, `analysis` or `improve` |
+| `--state FILE` | `state.yaml` in the folder | The state file to start from. A forecast needs one. |
+| `--whatif FILE` | none | A what-if file, relative to the project folder. Give it more than once. Each file is its own run. |
+| `--together` | off | Stack every `--whatif` into one run instead. |
+| `--runs N` | `replications` in `twin.yaml` (30) | Test runs for each scenario |
+| `--seed S` | `seed` in `twin.yaml` (7) | Same seed, same answer |
+| `--days N` | `horizon_days` in `twin.yaml` (130) | Working days to play |
+
+```bash
+twinflow process run examples/process-twin/order-to-cash --question forecast \
+  --whatif whatifs/billing-out.yaml --runs 5
+```
+
+```text
+4 of 14 open orders may be late.
+  On time: 9 of 14
+  Likely late: 4
+  Queue clears about 2027-02-09
+  Most work waiting: order-desk
+  Saved: .../runs/20261201-224504-forecast-billing-out
+```
+
+Guides: [Load today's state and forecast](how-to/load-todays-state-and-forecast.md) and
+[Write a what-if](how-to/write-a-what-if.md).
+
+### `twinflow process compare <run> <run> [...]`
+
+Put two or more run folders side by side. Each folder must hold `process-results.json`.
+It prints the cheapest run, a table, and one line for each run.
+
+```bash
+twinflow process compare my-process/runs/20261201-224357-analysis my-process/runs/20261201-224156-forecast
+```
+
+Guide: [Compare runs](how-to/compare-runs.md).
+
+### `twinflow process try <dir> --set STEP=RESOURCE [--runs N] [--seed S] [--days N]`
+
+Try one change of who does a step, against today. `--set` is `step=resource`, or
+`step=kind:resource` (for example `quote=agent:order_agent`). Give `--set` more than once for
+more steps. It prints the cost, the time and the gain a month against today.
+
+```bash
+twinflow process try examples/process-twin/order-to-cash --set enter-the-order=order_agent
+```
+
+```text
+  Working days start to end: 42 (9 in 10 within 50)
+  Gain a month vs today: $1,141
+  Busiest: billing at 80%
+  Saved: .../runs/20261201-224609-try
+  The change: $38 per order, today $43.
+```
+
+Guide: [Optimize a process](how-to/optimize-a-process.md).
+
+### `twinflow process sweep <dir> (--volume | --errors) [--runs N] [--seed S]`
+
+Pick one of two tests:
+
+- `--volume`: more and more work a month. It finds the point where a role fills up.
+- `--errors`: how many mistakes a helper can make before it stops paying.
+
+```bash
+twinflow process sweep examples/process-twin/order-to-cash --volume --runs 3
+```
+
+```text
+Order desk fills up first, at about 240 orders a month (1 times today).
+  0.5x (120 a month): $42 per order, 42 days typical, 49 days for 9 in 10
+  ...
+  3x (720 a month): $42 per order, 59 days typical, 67 days for 9 in 10
+```
+
+The volume points (`0.5x` to `3x`) come from `analysis.sweep.volume_xs` in
+`process-defaults.yaml`. Guide: [Optimize a process](how-to/optimize-a-process.md).
+
+### `twinflow process portfolio <client_dir> [--write] [--out DIR] [--runs N] [--seed S] [--days N]`
+
+Run every process of a client and add them up. `client_dir` holds a `process-canvas/` folder
+with one folder for each process. It prints the one-line answer and the top changes, and writes
+`portfolio.json` and `portfolio.html`.
+
+| Flag | Meaning |
+|---|---|
+| `--write` | Also write each process report to `<canvas>/twin/`. |
+| `--out DIR` | Where `portfolio.json` and `portfolio.html` go. Default: `<client>/twin`. |
+| `--runs`, `--seed`, `--days` | The same as `process run`. |
+
+```bash
+twinflow process portfolio my-client --runs 10
+```
+
+A process that cannot run is listed with its reason. The others still run.
+
+### `twinflow process optimize <dir> [--budget N] [--seed S]`
+
+Search who does each step, which levers to pull and how many people, for the best mix. It
+screens many mixes with a few test runs, then races the best few against today. The settings
+(`optimize.*`) are in [process reference](process-reference.md#process-defaultsyaml).
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--budget N` | `optimize.budget` (60) | The most mixes to try |
+| `--seed S` | `seed` in `twin.yaml` | Same seed, same answer |
+
+```bash
+twinflow process optimize examples/process-twin/order-to-cash --budget 20
+```
+
+Guide: [Optimize a process](how-to/optimize-a-process.md).
+
+## `twinflow data import|events|snapshot|validate-forecasts`
+
+Operational data from your ERP. Events go into a SQLite file. A snapshot is what you knew at one
+moment. Every command prints JSON, and exits 0 on success or 1 on an error you can fix.
+The formats are in [data contracts](data.md) and [ERP schema](enterprise/ERP-SCHEMA.md).
+
+### `twinflow data import --db DB <input>`
+
+Load events from a JSON file (an array or one object) or a JSONL file into `DB`. Repeat
+events are skipped. It prints `{"inserted": N, "duplicates": M}`.
+
+```bash
+twinflow data import --db plant.sqlite events.jsonl
+```
+
+### `twinflow data events --db DB [--known-at TIME] [--occurred-through TIME]`
+
+Print the events in `DB`. `--known-at` keeps only what the system knew at that time.
+`--occurred-through` keeps only events that happened up to that time. Times are ISO 8601.
+
+```bash
+twinflow data events --db plant.sqlite --known-at 2026-12-01T08:00:00Z
+```
+
+### `twinflow data snapshot --db DB --known-at TIME [--occurred-through TIME] [--freshness-rules FILE] [--save]`
+
+Build the snapshot as known at `--known-at`. `--freshness-rules` is a JSON array of rules, each
+with `name` and `maximum_age_seconds`, and optional `source` and `entity_type`. Old data is
+flagged. `--save` also stores the snapshot in the database.
+
+```bash
+twinflow data snapshot --db plant.sqlite --known-at 2026-12-01T08:00:00Z --save
+```
+
+### `twinflow data validate-forecasts <forecasts> <actuals>`
+
+Score past forecasts against what happened (a backtest). Both files are JSON arrays.
+A forecast row has `item_id`, `decision_at`, `point_date`, and optional `quantiles`, `segment`
+and `baseline_date`. An actual row has `item_id` and `observed_date`, or `censored_at` when the
+item was not done yet.
+
+```bash
+twinflow data validate-forecasts forecasts.json actuals.json
+```
+
+## `twinflow schedule <request> [--solver NAME] [--time-limit SECONDS]`
+
+Solve one finite-capacity schedule. `request` is a `SolveRequest` JSON file with
+`schema_version` `2.0`. The command prints the result as JSON. It exits 0 when the plan is
+verified, and 1 when it is not or the request is bad.
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--solver NAME` | `baseline` | A registered solver name |
+| `--time-limit SECONDS` | the profile budget | At most 30 |
+
+```bash
+twinflow schedule examples/scheduling/problem.json --time-limit 10
+```
+
+The model and the issue codes are in the [RM-06 spec](enterprise/rm-06/SPEC.md). The sample
+files are in [`examples/scheduling/`](../examples/scheduling/README.md).
+
+## `twinflow admin <command>`
+
+Offline tools for the person who runs the service. They work on files, not on a running server.
+Exit 0 is ok, 1 is an error you can fix, 2 is a missing setting.
+
+| Command | What it does |
+|---|---|
+| `admin backup --workspace DIR --out FILE` | Pack a workspace folder into one archive. Prints JSON. |
+| `admin restore --workspace DIR <archive>` | Unpack an archive into a workspace folder. Prints JSON. |
+| `admin token new --caller NAME --scopes LIST [--days N \| --no-expiry] [--tokens-file FILE]` | Make a caller token. It prints the token once, and stores only its hash. |
+| `admin signing-key new --out FILE` | Write a new Ed25519 service key. It prints only the key id. |
+
+A workspace is a folder the service made. It holds the workspace database. `backup` stops with
+an error when the folder has none.
+
+`--scopes` is a comma list from `read`, `plan` and `admin`. `--days` defaults to 90.
+`--tokens-file` defaults to `$TWINFLOW_TOKENS_FILE`; the command exits 2 when neither is set.
+
+```bash
+twinflow admin backup --workspace .twinflow-workspace --out backup.tar
+twinflow admin restore --workspace restored-workspace backup.tar
+twinflow admin token new --caller planner --scopes read,plan --tokens-file tokens.json
+twinflow admin signing-key new --out service.key
+```
+
+Which scope can call which route is in [the REST API](api.md#who-may-call).
+
 ## `twinflow serve [--host --port --models-root --workspace-root]`
 
 Start the local REST API (needs the `api` extra). Defaults to `127.0.0.1:8000` and
@@ -313,14 +643,21 @@ serves the example floors under `examples/`.
 twinflow serve --port 8000
 ```
 
-`--workspace-root` is the folder the DECISIONS pages read. The default is
-`.twinflow-workspace`. Races published with `--workspace` or `TWINFLOW_WORKSPACE_ROOT` appear
-there.
+| Flag | Default | Meaning |
+|---|---|---|
+| `--host` | `127.0.0.1` | The address to listen on. Any other address needs `TWINFLOW_TOKENS_FILE` and a signing key. |
+| `--port` | 8000 | The port |
+| `--models-root` | `examples` | The folder of example floors the `/api/models` routes read |
+| `--workspace-root` | `.twinflow-workspace` | The folder the DECISIONS pages and the workspace read |
 
-See [api.md](api.md) for the endpoints and [frontend.md](frontend.md) for the UI.
+`--workspace-root` is the folder the DECISIONS pages read. Races published with `--workspace`
+or `TWINFLOW_WORKSPACE_ROOT` appear there.
 
-The workspace CLI also provides scenario capsule, snapshot/data, and verified scheduling
-commands, plus administration commands for local workspace operations. Their supported
-flows and boundaries are documented in the [workspace guide](enterprise/README.md) and
-[agent integration guide](enterprise/AGENT-GUIDE.md); they use workspace contracts,
-separate from the legacy `model.yaml` simulation commands above.
+These settings come from the environment, not from flags: `TWINFLOW_TOKENS_FILE` (caller
+tokens), `TWINFLOW_SIGNING_KEY_FILE` (the service key), `TWINFLOW_ALLOWED_HOSTS`,
+`TWINFLOW_CORS_ORIGINS`, `TWINFLOW_MCP_ALLOWED_ORIGINS` (comma lists), and
+`TWINFLOW_PROCESS_PORT`.
+
+See [api.md](api.md) for the endpoints and [frontend.md](frontend.md) for the UI. The
+workspace flows and limits are in the [workspace guide](enterprise/README.md) and the
+[agent integration guide](enterprise/AGENT-GUIDE.md).
