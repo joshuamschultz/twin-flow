@@ -1,0 +1,10 @@
+step,who,minutes,wait_days,after,rate,right_first_time,share,outside_days,kind
+Enter the order,Order desk,8-15-40,0.2-0.5-2,,34,92,,,input
+Check price,Order desk,5-10-25,,,,95,,,process
+Check credit,Credit,5-10-30,0.5-1-3,,48,,30,,decision
+Confirm ship date,Order desk,5-10-20,0.2-0.5-2,Check price;Check credit,,,,,process
+Send acknowledgment,Order desk,3-5-10,,,,98,,,document
+Build and ship,Plant and carrier,0,,,,,,3-5-10,outside
+Send invoice,Billing,4-6-15,0.2-0.5-1,,40,97,,,document
+Customer pays,Customer,0,,,,,,20-30-45,outside
+Post payment,Billing,3-5-10,,,,,,,database

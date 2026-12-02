@@ -10,7 +10,7 @@ Commands in these guides start with `twinflow`. If you work from a source checko
 
 ## The order to read the pages
 
-There are three tracks. Read "Plan the floor" first. It is the everyday use: build a twin of your shop, add jobs and people, and test bad days. "Tune the rules" is for improving how the plant decides what to make next. "Run a process in the web workspace" is for office and floor processes you keep as a project folder.
+There are three tracks. Read "Plan the floor" first. It is the everyday use: build a twin of your shop, add jobs and people, and test bad days. "Tune the rules" is for improving how the plant decides what to make next. "Run a process" is for office and floor processes you keep as a project folder.
 
 ### Plan the floor
 
@@ -49,12 +49,19 @@ The picture shows the path. Build the shop, measure today, test the bad days, th
 
 ![A loop of five steps: write a rule, check it, race the rules, read the report, test a new rule, then start again](../images/diagrams/write-race-improve-loop.svg)
 
-### Run a process in the web workspace
+### Run a process
 
-For office and floor processes kept as a project folder (setup, process map, open work).
+For office and floor processes kept as a project folder (setup, process map, open work), on the command line or in the web workspace.
 
-26. [Run a process in the workspace](run-a-process-in-the-workspace.md): upload the folder, import, ask a question, compare runs, and change the setup.
-27. [Optimize a process](optimize-a-process.md): let the twin find the best mix of who does each step, levers and people.
+First read [the process twin page](../process-twin.md): config, state and what-ifs, and what the numbers mean. The [floor example](../../examples/process-twin/valve-cell/README.md) runs the commands below.
+
+26. [Model any process](model-any-process.md): turn a steps table or a canvas into a project folder.
+27. [Load today's state and forecast](load-todays-state-and-forecast.md): which open jobs will be late?
+28. [Write a what-if](write-a-what-if.md): what if the mill is down two days?
+29. [Compare runs](compare-runs.md): put runs side by side.
+30. [Read the process report](read-the-process-report.md): read the page each run writes, top to bottom.
+31. [Run a process in the workspace](run-a-process-in-the-workspace.md): upload the folder, import, ask a question, compare runs, and change the setup.
+32. [Optimize a process](optimize-a-process.md): let the twin find the best mix of who does each step, levers and people.
 
 For every command and flag, see the [CLI reference](../cli.md).
 

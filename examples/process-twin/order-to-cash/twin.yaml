@@ -1,0 +1,68 @@
+# twin.yaml: how twinflow runs the order-to-cash canvas next to it.
+# Config only: who does the work, what it costs, and the options to compare.
+# Numbers marked `assumed: true` are starting guesses. Replace them with real ones.
+canvas: process.json  # the canvas file, next to this one
+seed: 7  # same seed, same answer
+replications: 10  # runs per scenario
+horizon_days: 130  # working days simulated after warm-up
+warmup_days: 20  # working days dropped at the start
+escape_cost: 180  # $ per wrong order found by the customer (credit memo, reship, phone time)
+
+# Who does the work. Lane resources come from the canvas lanes (same id).
+resources:
+  # Two people on the order desk. About two-thirds of their week goes to orders; the rest is phones and email.
+  order-desk: {kind: staff, rate: 34, people: 2, hours_per_week: 40, available: 0.65}
+  credit: {kind: staff, rate: 48, people: 1, hours_per_week: 40, available: 0.25}
+  billing: {kind: staff, rate: 40, people: 1, hours_per_week: 40, available: 0.4}
+  # An AI agent reads the PO email and keys the order. The order desk approves each one.
+  order_agent:
+    kind: agent
+    cost_per_run: 0.35
+    platform_month: 400
+    run_minutes: [0.5, 1, 4]
+    concurrency: 5
+    error_rate: 0.03
+    exception_rate: 0.15
+    exception_lane: order-desk
+    review: human_approves
+    review_hours: [0.03, 0.05, 0.15]
+    review_lane: order-desk
+    catch_rate: 0.85
+    assumed: true
+  # An order-entry team overseas, 10.5 hours ahead. Questions come back the next morning.
+  overseas_desk:
+    kind: overseas
+    rate: 11
+    people: 2
+    hours_per_week: 40
+    tz_offset_hours: 10.5
+    question_rate: 0.2
+    error_factor: 1.5
+    handoff_hours: 0.1
+    handoff_lane: order-desk
+    assumed: true
+  # An outside bookkeeping firm sends invoices and posts payments.
+  billing_firm:
+    kind: outsourced
+    price_per_hour: 55
+    turnaround: [0.5, 1, 3]
+    error_rate: 0.02
+    handoff_hours: 0.05
+    handoff_lane: billing
+    assumed: true
+
+# Today: every step on its canvas lane.
+assign: {}
+
+# Options to compare against today.
+scenarios:
+  - {id: today}
+  - id: agent-entry
+    name: "AI agent keys the order, the desk approves"
+    assign: {enter-the-order: order_agent, check-price: order_agent}
+  - id: overseas-entry
+    name: "Overseas team keys the order"
+    assign: {enter-the-order: overseas_desk, check-price: overseas_desk}
+  - id: outsourced-billing
+    name: "Outside firm does invoices and payments"
+    assign: {send-invoice: billing_firm, post-payment: billing_firm}

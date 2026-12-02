@@ -1,0 +1,5 @@
+# Where the orders stand this morning. Change this file every time you load new data.
+as_of: 2026-12-01
+open_jobs: data/open-jobs.csv  # exported from the ERP open-orders screen
+out:
+  - {lane: order-desk, people: 1, from: 2026-12-03, to: 2026-12-04}  # one desk person at a trade show

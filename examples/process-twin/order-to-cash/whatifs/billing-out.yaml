@@ -1,0 +1,5 @@
+label: The billing clerk is out two weeks
+does: Tests the open orders if nobody posts payments from January 11 to January 22.
+kind: labor
+changes:
+  out: [{lane: billing, people: 1, from: 2027-01-11, to: 2027-01-22}]

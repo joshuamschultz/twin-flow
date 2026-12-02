@@ -1,0 +1,5 @@
+label: The agent makes twice the mistakes
+does: Tests the AI agent if it keys 6 orders in 100 wrong, not 3.
+kind: quality
+changes:
+  resources[order_agent].error_rate: 0.06

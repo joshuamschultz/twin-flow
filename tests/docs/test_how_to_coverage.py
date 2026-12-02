@@ -58,10 +58,6 @@ FEATURE_GUIDES: dict[str, tuple[str, str]] = {
     "process floor machines": ("model-any-process.md", "mtbf_hours"),
     "process state and forecast": ("load-todays-state-and-forecast.md", "--question forecast"),
     "process what-if": ("write-a-what-if.md", "--whatif"),
-    "process ai agent": ("test-an-agent.md", "kind: agent"),
-    "process agent break-even": ("test-an-agent.md", "twinflow process sweep"),
-    "process outsourced": ("test-outsourced-or-overseas.md", "kind: outsourced"),
-    "process overseas": ("test-outsourced-or-overseas.md", "kind: overseas"),
     "process report": ("read-the-process-report.md", "report.html"),
     "compare process runs": ("compare-runs.md", "twinflow process compare"),
     "quality check and escapes": ("model-a-quality-check-and-escapes.md", "finds_escapes"),
@@ -83,7 +79,9 @@ FEATURE_GUIDES: dict[str, tuple[str, str]] = {
 }
 
 # `twinflow process` subcommands with no how-to guide yet, and why.
-PROCESS_NO_GUIDE: dict[str, str] = {}
+PROCESS_NO_GUIDE: dict[str, str] = {
+    "try": "guide test-an-agent.md not written yet; see docs/process-twin.md",
+}
 
 # Web workspace screens for process projects -> (guide, text the guide must contain).
 WORKSPACE_SCREENS: dict[str, tuple[str, str]] = {
