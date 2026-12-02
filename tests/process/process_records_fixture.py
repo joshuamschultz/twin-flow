@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from conftest import tiny_canvas
+from process_canvas_helpers import tiny_canvas
 
 from twinflow.process.canvas import Canvas, parse_canvas
 from twinflow.process.overlay import Overlay, parse_overlay, scenario_canvas

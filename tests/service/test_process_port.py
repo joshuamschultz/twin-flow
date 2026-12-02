@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import API, CANVAS, ROOT, STATE, imported
 from fastapi.testclient import TestClient
+from process_api_helpers import API, CANVAS, ROOT, STATE, imported
 from tests.fakes.process_port import FakeProcessPort
 
 from twinflow.application.process_port import (

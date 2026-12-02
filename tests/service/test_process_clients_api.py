@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from conftest import API, FILES, canvas_without_client, imported, run, upload, wait
 from fastapi.testclient import TestClient
+from process_api_helpers import API, FILES, canvas_without_client, imported, run, upload, wait
 
 
 def test_clients_group_projects_by_the_canvas_client(client: TestClient) -> None:

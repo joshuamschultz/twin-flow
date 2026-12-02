@@ -10,7 +10,7 @@ import json
 from typing import Any
 
 import pytest
-from conftest import fixture_canvas
+from process_canvas_helpers import fixture_canvas
 from process_records_fixture import run
 from process_synthetic import blanket_overlay_raw, synthetic_run
 from test_process_sweeps import rework_runner, volume_runner

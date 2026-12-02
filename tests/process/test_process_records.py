@@ -170,7 +170,7 @@ def test_fixed_month_is_platform_fees_of_helpers_used_plus_lever_run_cost() -> N
 
 
 def test_step_escape_cost_override_from_canvas_step() -> None:
-    from conftest import tiny_canvas
+    from process_canvas_helpers import tiny_canvas
     from process_records_fixture import canvas
 
     from twinflow.process.canvas import parse_canvas

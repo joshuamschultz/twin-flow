@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from conftest import API, OLDER_STATE, ROOT, imported, run, upload, wait
 from fastapi.testclient import TestClient
+from process_api_helpers import API, OLDER_STATE, ROOT, imported, run, upload, wait
 from tests.fakes.process_port import FakeProcessPort
 
 from twinflow.service.app import create_app
@@ -110,7 +110,8 @@ def test_runs_fan_out_one_job_per_whatif_with_progress(
     assert done["result"]["inputs"]["whatif"]["changes"][0]["path"] == "lanes[cfo].people"
     assert done["sentence"] == done["result"]["headline"]
     assert done["level"] == "very_likely_better"
-    assert port.calls[-1]["whatifs"][0].name == "cfo-covered.yaml"
+    # Jobs may finish in any order, so find the call that carried the what-if.
+    assert [c["whatifs"][0].name for c in port.calls if c["whatifs"]] == ["cfo-covered.yaml"]
     # The same key replays the same jobs.
     again = run(client, project["id"], "k1", whatifs=[None, "cfo-covered"])
     assert [j["id"] for j in again["jobs"]] == [first["id"], second["id"]]
@@ -334,7 +335,7 @@ NEWER_TABLE = b"id,step,due\nBO-2001,post,2026-12-30\n"
 
 
 def test_a_kept_state_keeps_the_tables_it_names(client: TestClient, port: FakeProcessPort) -> None:
-    from conftest import FILES, OPEN_JOBS
+    from process_api_helpers import FILES, OPEN_JOBS
 
     project = imported(client, {**FILES, "acme/state.yaml": TABLE_STATE})
     pid = project["id"]
