@@ -2543,6 +2543,18 @@
         },
         "wins": {
           "type": "integer"
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptimizePeople"
+          }
+        },
+        "cautions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -2559,7 +2571,9 @@
         "ok",
         "reasons",
         "runs",
-        "wins"
+        "wins",
+        "people",
+        "cautions"
       ],
       "additionalProperties": false
     },
@@ -2779,6 +2793,40 @@
         "whatif_yaml",
         "headline",
         "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "OptimizePeople": {
+      "type": "object",
+      "title": "OptimizePeople",
+      "description": "One lane whose people count changes: process hours a week freed (negative: added) and pay saved a month (negative: costs more). Cash counts the process share of the week unless optimize.people_savings is full; a cut saves cash only if the freed hours go to other paid work.",
+      "properties": {
+        "lane": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "change": {
+          "type": "integer"
+        },
+        "freed_hours_per_week": {
+          "type": "number"
+        },
+        "cash_per_month": {
+          "type": "number"
+        },
+        "caution": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "lane",
+        "label",
+        "change",
+        "freed_hours_per_week",
+        "cash_per_month",
+        "caution"
       ],
       "additionalProperties": false
     }

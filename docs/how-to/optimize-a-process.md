@@ -71,5 +71,5 @@ Each run writes a folder under `my-process/runs/`:
 - Every mix uses the same random draws, so the gaps come from the mix, not from luck.
 - The same seed gives the same answer. Change it with `--seed`.
 - An AI agent never takes hands work. Steps on an outside lane stay as they are.
-- Taking a person away saves their pay for their share of the week on this process. Adding one costs it. Turn this off with `people_cost: {charge: false}`.
+- Taking a person away counts only their pay for their share of the week on this process, and the answer says how many hours a week it frees. That saving is cash only if those hours go to other paid work, and the answer says so. Adding a person costs the same share. To count their whole pay, set `people_savings: full` under `optimize:`.
 - In the workspace, an Improve run with `optimize: true` adds the same answer to its results.

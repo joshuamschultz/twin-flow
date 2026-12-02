@@ -18,7 +18,9 @@ from twinflow.process.optimize import (
     Measured,
     Numbers,
     OptimizeSettings,
+    PeopleFacts,
     optimize_project,
+    people_changes,
     search,
 )
 
@@ -117,6 +119,46 @@ def test_people_change_is_a_whatif_and_names_need_no_care() -> None:
     assert any("what-if" in r for r in doc["reasons"])
 
 
+ENG = {"eng": PeopleFacts("Engineers", rate=50, hours_per_week=40, available=0.25)}
+
+
+def test_people_changes_split_cash_from_freed_hours() -> None:
+    s = _settings(weeks_per_month=4.33)
+    (cut,) = people_changes({"eng": 1}, {"eng": 2}, ENG, s)
+    assert cut.change == -1 and cut.freed_hours_per_week == 10
+    assert cut.cash_per_month == pytest.approx(2165)  # only the process share of the week
+    assert "Saves $2,165 a month only if Engineers's freed 10 hours a week" in cut.caution
+    (full,) = people_changes({"eng": 1}, {"eng": 2}, ENG, replace(s, people_savings="full"))
+    assert full.cash_per_month == pytest.approx(8660)  # the whole salary, only when asked
+    (add,) = people_changes({"eng": 3}, {"eng": 2}, ENG, s)
+    assert add.cash_per_month == pytest.approx(-2165) and add.freed_hours_per_week == -10
+    assert add.caution.startswith("Costs $2,165 a month")
+
+
+def test_an_option_that_cuts_people_says_so() -> None:
+    def fewer_is_cheaper(point: Mapping[str, Any], replications: int) -> Measured:
+        cost = 100 + 10 * (point["people:eng"] - 2)
+        return Measured({r: Numbers(cost + r, 50, 0) for r in range(replications)})
+
+    doc = search(SPACE, TODAY, fewer_is_cheaper, _settings(), lanes=ENG).to_json()
+    pick = doc["options"][0]
+    assert pick["id"] == doc["recommended"]
+    assert pick["people"] == [
+        {
+            "lane": "eng",
+            "label": "Engineers",
+            "change": -1,
+            "freed_hours_per_week": 10.0,
+            "cash_per_month": pytest.approx(2165.0),
+            "caution": pick["people"][0]["caution"],
+        }
+    ]
+    assert pick["cautions"] == [pick["people"][0]["caution"]]
+    assert pick["people"][0]["caution"] in doc["reasons"]
+    no_people = [o for o in doc["options"] if o["people"] == []]
+    assert all(o["cautions"] == [] for o in no_people)
+
+
 def test_limits_fail_in_plain_words() -> None:
     result = search(SPACE, TODAY, Fake(), _settings(method="grid", race_top=8))
     bad = {tuple(sorted(c.point.items())): c for c in result.screened}
@@ -165,6 +207,10 @@ def test_settings_come_from_the_defaults_file(tmp_path: Path) -> None:
     s = OptimizeSettings.load(None)
     assert s.budget == 60 and s.method == "auto" and s.race_top == 3
     assert s.slower_limit == 0.10 and s.escape_limit == 1.0  # the D-169 verdict limits
+    assert s.people_savings == "process_share"  # never the full salary unless asked
+    (tmp_path / "process-defaults.yaml").write_text("optimize:\n  people_savings: pay\n")
+    with pytest.raises(ValueError, match="optimize.people_savings"):
+        OptimizeSettings.load(tmp_path)
     (tmp_path / "process-defaults.yaml").write_text("optimize:\n  budget: 7\n")
     assert OptimizeSettings.load(tmp_path).budget == 7
     (tmp_path / "process-defaults.yaml").write_text("optimize:\n  budget: 0\n")

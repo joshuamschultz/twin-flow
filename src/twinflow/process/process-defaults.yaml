@@ -145,6 +145,8 @@ optimize:
     lanes: all                # all, none, or a list of lanes whose people the search may change
     people_change: 1          # people per lane: today's count, up or down by at most this
     people_min: 1             # never fewer people in a lane than this
+  people_savings: process_share  # pay counted for a person added or taken away: process_share
+                              # (rate x hours x share of week on this process) or full (whole pay).
+                              # A cut saves cash only if the freed hours go to other paid work.
   people_cost:
-    charge: true              # a person added or taken away changes pay (rate x hours x share of week)
     weeks_per_month: 4.33     # 52 weeks / 12

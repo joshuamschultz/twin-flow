@@ -43,6 +43,7 @@ STEP, LEVER, PEOPLE = "step:", "lever:", "people:"
 KEEP = ""  # a step keeps today's resource
 SCENARIO_ID = "optimized"
 METHODS = ("auto", "grid", "greedy")
+PEOPLE_SAVINGS = ("process_share", "full")
 
 Point = dict[str, Any]
 _PLAIN = re.compile(r"[A-Za-z][A-Za-z0-9_.-]*")  # a YAML word that needs no quotes
@@ -69,7 +70,7 @@ class OptimizeSettings:
     lanes: str | tuple[str, ...]
     people_change: int
     people_min: int
-    charge_people: bool
+    people_savings: str  # process_share | full
     weeks_per_month: float
     slower_limit: float
     escape_limit: float
@@ -128,8 +129,8 @@ class OptimizeSettings:
             lanes=pick("space.lanes"),
             people_change=count("space.people_change", 0),
             people_min=count("space.people_min", 0),
-            charge_people=bool(
-                get("people_cost.charge", lambda v: isinstance(v, bool), "true or false")
+            people_savings=str(
+                get("people_savings", lambda v: v in PEOPLE_SAVINGS, " or ".join(PEOPLE_SAVINGS))
             ),
             weeks_per_month=float(get("people_cost.weeks_per_month", lambda v: v > 0, "above 0")),
             slower_limit=analysis.slower_limit,
@@ -211,6 +212,74 @@ def describe(
         elif kind == "people":
             out.append(f"{value} people in {name(item)} (today {today.get(key)})")
     return out
+
+
+@dataclass(frozen=True)
+class PeopleFacts:
+    """One lane's pay facts: name, loaded rate an hour, hours a week, share on this process."""
+
+    label: str
+    rate: float
+    hours_per_week: float
+    available: float = 1.0
+
+
+@dataclass(frozen=True)
+class PeopleChange:
+    lane: str
+    label: str
+    change: int  # people, mix minus today
+    freed_hours_per_week: float  # process hours a week given up (negative: added)
+    cash_per_month: float  # pay saved a month by `people_savings` (negative: costs more)
+    caution: str
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "lane": self.lane,
+            "label": self.label,
+            "change": self.change,
+            "freed_hours_per_week": self.freed_hours_per_week,
+            "cash_per_month": self.cash_per_month,
+            "caution": self.caution,
+        }
+
+
+def people_changes(
+    people: Mapping[str, int],
+    today: Mapping[str, int],
+    lanes: Mapping[str, PeopleFacts],
+    settings: OptimizeSettings,
+) -> list[PeopleChange]:
+    """Cash and freed hours for each lane whose people count changes. Cash counts only the
+    process share of the week unless `people_savings` is `full`; freed hours are the
+    process share either way. A cut saves cash only if those hours go to other paid work."""
+    out = []
+    for lane, n in people.items():
+        facts = lanes.get(lane)
+        if facts is None:
+            continue
+        change = int(n) - int(today[lane])
+        share = 1.0 if settings.people_savings == "full" else facts.available
+        freed = -change * facts.hours_per_week * facts.available
+        cash = -change * facts.hours_per_week * share * facts.rate * settings.weeks_per_month
+        if change < 0:
+            caution = (
+                f"Saves {_money(cash)} a month only if {facts.label}'s freed {freed:g} hours "
+                "a week go to other paid work."
+            )
+        else:
+            caution = (
+                f"Costs {_money(cash)} a month: {-freed:g} more paid hours a week in {facts.label}."
+            )
+        out.append(PeopleChange(lane, facts.label, change, freed, cash, caution))
+    return out
+
+
+def people_cost_per_job(changes: Sequence[PeopleChange], jobs_per_month: float) -> float:
+    """The pay change spread over a month's jobs: what ranks a mix (added cost is positive)."""
+    if jobs_per_month <= 0:
+        return 0.0
+    return -sum(c.cash_per_month for c in changes) / jobs_per_month
 
 
 # --- the search ----------------------------------------------------------------------------------
@@ -314,9 +383,18 @@ class OptimizeResult:
     runs_used: int
     unit: str = "job"
     notes: tuple[str, ...] = field(default=())
+    lanes: Mapping[str, PeopleFacts] = field(default_factory=dict)
 
     def to_json(self) -> dict[str, Any]:
         return _result_json(self)
+
+    def people_of(self, c: Candidate) -> list[PeopleChange]:
+        """Pay and freed hours of a mix's people changes against today."""
+        people = scenario_parts(c.point, self.today.point)[2]
+        today = {
+            k[len(PEOPLE) :]: int(v) for k, v in self.today.point.items() if k.startswith(PEOPLE)
+        }
+        return people_changes(people, today, self.lanes, self.settings)
 
 
 def search(
@@ -327,6 +405,7 @@ def search(
     *,
     names: Mapping[str, str] | None = None,
     unit: str = "job",
+    lanes: Mapping[str, PeopleFacts] | None = None,
 ) -> OptimizeResult:
     """Screen the space, race the best few against today, pick one (or keep today)."""
     s = settings
@@ -386,6 +465,7 @@ def search(
         recommended=best,
         runs_used=used,
         unit=unit,
+        lanes=dict(lanes or {}),
     )
 
 
@@ -466,6 +546,7 @@ def _reasons(r: OptimizeResult, best: Candidate) -> list[str]:
         f"Escaped errors: {esc.mean:+.1f} in 100 {unit}s (limit +{s.escape_limit:g}).",
         f"Better than today in {best.wins} of {best.runs} paired runs.",
     ]
+    out += [c.caution for c in r.people_of(best)]
     if scenario_parts(best.point, r.today.point)[2]:
         out.append(
             "People per lane is not a twin.yaml scenario setting; save that part as the "
@@ -504,6 +585,8 @@ def _result_json(r: OptimizeResult) -> dict[str, Any]:
                 "reasons": list(c.reasons),
                 "runs": c.runs,
                 "wins": c.wins,
+                "people": [p.to_json() for p in r.people_of(c)],
+                "cautions": [p.caution for p in r.people_of(c)],
             }
         )
     best = r.recommended
@@ -624,6 +707,22 @@ def build_space(
     return domains, today
 
 
+def _lane_facts(canvas: Canvas, overlay: Overlay) -> dict[str, PeopleFacts]:
+    """Pay facts of every lane whose people the search may change (its staff resource)."""
+    out = {}
+    for lane in canvas.lanes:
+        r = overlay.resources.get(lane.id)
+        if r is None or lane.external:
+            continue
+        out[lane.id] = PeopleFacts(
+            lane.name,
+            float(getattr(r, "rate", 0.0) or 0.0),
+            float(getattr(r, "hours_per_week", 0.0) or 0.0),
+            float(getattr(r, "available", 1.0)),
+        )
+    return out
+
+
 def _names(canvas: Canvas, overlay: Overlay) -> dict[str, str]:
     names = {s.id: s.name for s in canvas.steps}
     names.update({lv.id: lv.name for lv in canvas.levers})
@@ -640,24 +739,19 @@ class _ProcessMeasure:
     """Runs one mix on the real engine: people as a what-if copy, levers and assignments as
     an extra scenario. Every mix uses the project seed, so run i shares its draws (CRN)."""
 
-    def __init__(self, plan: Any, settings: OptimizeSettings, today: Point) -> None:
+    def __init__(
+        self, plan: Any, settings: OptimizeSettings, today: Point, lanes: Mapping[str, PeopleFacts]
+    ) -> None:
         self.plan = plan
         self.settings = settings
         self.today = today
+        self.lanes = lanes
 
     def _people_cost(self, people: Mapping[str, int]) -> float:
-        s = self.settings
-        if not s.charge_people or not people:
-            return 0.0
-        overlay = self.plan.applied.overlay
-        per_month = 0.0
-        for lane, n in people.items():
-            r = overlay.resources[lane]
-            added = n - int(self.today[PEOPLE + lane])
-            share = float(getattr(r, "available", 1.0))
-            per_month += added * float(r.rate) * float(r.hours_per_week) * share * s.weeks_per_month
-        jobs = self.plan.applied.canvas.economics.jobs_per_month * s.volume_x
-        return per_month / jobs if jobs > 0 else 0.0
+        today = {k[len(PEOPLE) :]: int(v) for k, v in self.today.items() if k.startswith(PEOPLE)}
+        changes = people_changes(people, today, self.lanes, self.settings)
+        jobs = self.plan.applied.canvas.economics.jobs_per_month * self.settings.volume_x
+        return people_cost_per_job(changes, jobs)
 
     def __call__(self, point: Mapping[str, Any], replications: int) -> Measured:
         from twinflow.process.compile import CompileError
@@ -755,13 +849,15 @@ def optimize_project(
                 )
             ]
         )
+    lanes = _lane_facts(canvas, overlay)
     result = search(
         LeverSpace(domains),
         today,
-        _ProcessMeasure(plan, s, today),
+        _ProcessMeasure(plan, s, today, lanes),
         s,
         names=_names(canvas, overlay),
         unit=canvas.process.unit,
+        lanes=lanes,
     )
     best = result.recommended
     if best is not None:
@@ -782,8 +878,11 @@ __all__ = [
     "Numbers",
     "OptimizeResult",
     "OptimizeSettings",
+    "PeopleChange",
+    "PeopleFacts",
     "build_space",
     "optimize_project",
+    "people_changes",
     "scenario_parts",
     "search",
 ]

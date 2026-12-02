@@ -653,6 +653,22 @@ export interface OptimizeOption {
   reasons: string[];
   runs: number;
   wins: number;
+  people: OptimizePeople[];
+  cautions: string[];
+}
+/**
+ * One lane whose people count changes: process hours a week freed (negative: added) and pay saved a month (negative: costs more). Cash counts the process share of the week unless optimize.people_savings is full; a cut saves cash only if the freed hours go to other paid work.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "OptimizePeople".
+ */
+export interface OptimizePeople {
+  lane: string;
+  label: string;
+  change: number;
+  freed_hours_per_week: number;
+  cash_per_month: number;
+  caution: string;
 }
 /**
  * One mix from the screen (few test runs).
