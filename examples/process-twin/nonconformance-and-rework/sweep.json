@@ -1,0 +1,5 @@
+{"locations[inspect_a].quality_gate": [
+  {"branches": [{"prob": 1.0, "to": "assemble"}]},
+  {"branches": [{"prob": 1.0, "to": "assemble"}], "detect": {"tags": ["burr"], "catch_rate": 0.7, "route": "deburr"}},
+  {"branches": [{"prob": 1.0, "to": "assemble"}], "detect": {"tags": ["burr"], "catch_rate": 0.95, "route": "deburr"}}
+]}
