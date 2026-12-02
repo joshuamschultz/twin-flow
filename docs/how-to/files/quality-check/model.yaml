@@ -1,0 +1,67 @@
+# A small line with a quality check: make, inspect, fix, ship.
+defaults:
+  draws: keyed
+
+part_types:
+  - {name: req, uom: job, attributes: {}}
+  - {name: made, uom: job, attributes: {}}
+  - {name: checked, uom: job, attributes: {}}
+  - {name: job, uom: job, attributes: {}}
+
+machines:
+  - {name: make_m}
+  - {name: inspect_m}
+  - {name: fix_m}
+  - {name: ship_m}
+
+labor:
+  pools:
+    - {name: crew, headcount: 6, skills: [op]}
+
+locations:
+  - name: make
+    consumes: [{thing: req, qty: 1, uom: job}]
+    emits: [{thing: made, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 600}
+    machine: make_m
+    capacity: 2
+    labor_skill: op
+    defect: {rate: 0.10, tag: scratch}
+    next: [{to: inspect}]
+  - name: inspect
+    consumes: [{thing: made, qty: 1, uom: job}]
+    emits: [{thing: checked, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 120}
+    machine: inspect_m
+    capacity: 1
+    labor_skill: op
+    quality_gate:
+      branches: [{prob: 1.0, to: ship}]
+      detect: {tags: [scratch], catch_rate: 0.8, route: fix}
+  - name: fix
+    consumes: [{thing: checked, qty: 1, uom: job}]
+    emits: [{thing: checked, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 900}
+    machine: fix_m
+    capacity: 1
+    labor_skill: op
+    next: [{to: ship}]
+  - name: ship
+    consumes: [{thing: checked, qty: 1, uom: job}]
+    emits: [{thing: job, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 60}
+    machine: ship_m
+    capacity: 5
+    labor_skill: op
+    finds_escapes: true
+
+routing:
+  - {part: job, steps: [make, inspect, ship]}
+
+processes: []
+bom: []
+stocks: []
