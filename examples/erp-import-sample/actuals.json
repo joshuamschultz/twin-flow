@@ -1,0 +1,6 @@
+[
+  {"item_id":"MO-0001","observed_date":"2026-10-17T00:00:00Z"},
+  {"item_id":"MO-0003","observed_date":"2026-10-21T00:00:00Z"},
+  {"item_id":"MO-0007","observed_date":"2026-10-23T00:00:00Z"},
+  {"item_id":"MO-0008","censored_at":"2026-10-26T00:00:00Z"}
+]

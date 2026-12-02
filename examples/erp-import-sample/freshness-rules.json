@@ -1,0 +1,4 @@
+[
+  {"name":"erp orders","source":"ridgeview-erp","maximum_age_seconds":432000},
+  {"name":"MES progress","source":"ridgeview-mes","entity_type":"operation","maximum_age_seconds":86400}
+]
