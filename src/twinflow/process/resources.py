@@ -12,6 +12,7 @@ file of that name next to `twin.yaml` overrides by key. They are assumptions (D-
 
 from __future__ import annotations
 
+import difflib
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, fields
 from functools import cache
@@ -249,6 +250,32 @@ def _kind_fields(kind: str) -> list[str]:
     return [f.name for f in fields(CLASSES[kind]) if f.name not in ("id", "extra")]
 
 
+# Settings a kind reads beyond its dataclass fields (kept in `extra`): machine breakdowns
+# and setups, and how a role's `available` share works (D-167 revised). Name -> rule.
+EXTRA_FIELDS: dict[str, dict[str, str]] = {
+    "machine": {
+        "mtbf_hours": "positive",
+        "repair_hours": "non_negative",
+        "setup_minutes": "non_negative",
+    },
+    "staff": {"attention": "attention"},
+    "part_time": {"attention": "attention"},
+}
+_ATTENTION = ("rolling_budget", "daily_window")
+
+
+def _extra_problem(rule: str, value: Any) -> str | None:
+    if rule == "attention":
+        return None if value in _ATTENTION else f"must be one of {', '.join(_ATTENTION)}"
+    if not _is_number(value):
+        return "must be a number"
+    if rule == "positive" and value <= 0:
+        return "must be above 0"
+    if value < 0:
+        return "must be 0 or more"
+    return None
+
+
 def check_resource(
     resource_id: str,
     raw: Any,
@@ -276,17 +303,25 @@ def check_resource(
             )
         ]
     lanes = None if lane_ids is None else set(lane_ids)
+    extras = EXTRA_FIELDS.get(str(kind), {})
     known = set(_kind_fields(kind))
     issues: list[DomainIssue] = []
     for name, value in raw.items():
         if name == "kind":
             continue
+        if name in extras:
+            problem = _extra_problem(extras[name], value)
+            if problem:
+                issues.append(DomainIssue(f"{where}.{name}", f"{label}: {name} {problem}"))
+            continue
         if name not in known:
+            close = difflib.get_close_matches(str(name), [*known, *extras], n=1)
             issues.append(
                 DomainIssue(
                     f"{where}.{name}",
                     f"{label}: {name} is not a {kind} setting, so it is not used",
                     severity="warning",
+                    suggestion=f'Did you mean "{close[0]}"?' if close else None,
                 )
             )
             continue

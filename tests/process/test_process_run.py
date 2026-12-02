@@ -279,3 +279,29 @@ def test_a_note_says_when_the_canvas_lead_counts_rare_steps(project: Path) -> No
     assert "shipdirect" in rare or "qc" in rare
     doc = process.run_project(project, request="analysis", state=None, whatifs=[], runs=2, seed=7)
     assert any("slowest path" in w for w in doc["warnings"])
+
+
+def test_check_warns_on_unknown_resource_keys_with_a_suggestion(project: Path) -> None:
+    text = (
+        (project / "twin.yaml")
+        .read_text()
+        .replace(
+            "resources:\n",
+            "resources:\n"
+            "  saw: {kind: machine, rate: 50, count: 1, hours_per_week: 40, mtbf_hours: 30, "
+            "repair_hours: 2, setup_minutes: 5}\n"
+            "  press: {kind: machine, rate: 50, count: 1, hours_per_week: 40, mtbf_hour: 30}\n"
+            "  helper: {kind: staff, rate: 20, people: 1, hours_per_week: 40, "
+            "attention: daily_window, availble: 0.5}\n",
+            1,
+        )
+    )
+    (project / "twin.yaml").write_text(text)
+    warnings = [i for i in process.check_project(project)["issues"] if i["level"] == "warning"]
+    by_path = {i.get("path"): i for i in warnings}
+    assert "$.resources.press.mtbf_hour" in by_path
+    assert '"mtbf_hours"' in by_path["$.resources.press.mtbf_hour"]["fix"]
+    assert '"available"' in by_path["$.resources.helper.availble"]["fix"]
+    for known in ("mtbf_hours", "repair_hours", "setup_minutes"):
+        assert f"$.resources.saw.{known}" not in by_path
+    assert "$.resources.helper.attention" not in by_path

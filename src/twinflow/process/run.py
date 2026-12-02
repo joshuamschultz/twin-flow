@@ -37,6 +37,7 @@ from twinflow.process.overlay import (
     Overlay,
     OverlayError,
     Scenario,
+    check_overlay,
     init_overlay,
     parse_overlay,
     resolve_assignments,
@@ -830,10 +831,20 @@ def check_project(folder: Path) -> dict[str, Any]:
     except ProjectError as exc:
         issues += [_level(i) for i in exc.issues]
     if project is not None:
-        for sc in project.overlay.scenarios:
-            for i in resolve_assignments(project.canvas, project.overlay, sc.id)[1]:
-                if i.severity == "warning":
-                    issues.append(_level(_issue(i.message, file=TWIN_FILE, path=i.path), "warning"))
+        raw_twin = _yaml(root / TWIN_FILE) if project.has_twin else None
+        found = (
+            check_overlay(raw_twin, project.canvas, root)
+            if isinstance(raw_twin, Mapping)
+            else [
+                i
+                for sc in project.overlay.scenarios
+                for i in resolve_assignments(project.canvas, project.overlay, sc.id)[1]
+            ]
+        )
+        for i in found:
+            if i.severity == "warning":
+                issue = _issue(i.message, file=TWIN_FILE, path=i.path, fix=i.suggestion or "")
+                issues.append(_level(issue, "warning"))
         for rid, r in project.overlay.resources.items():
             if r.assumed:
                 issues.append(
