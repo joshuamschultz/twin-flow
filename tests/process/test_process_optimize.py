@@ -127,7 +127,7 @@ def test_people_changes_split_cash_from_freed_hours() -> None:
     (cut,) = people_changes({"eng": 1}, {"eng": 2}, ENG, s)
     assert cut.change == -1 and cut.freed_hours_per_week == 10
     assert cut.cash_per_month == pytest.approx(2165)  # only the process share of the week
-    assert "Saves $2,165 a month only if Engineers's freed 10 hours a week" in cut.caution
+    assert "only if the 10 freed hours a week in Engineers go to" in cut.caution
     (full,) = people_changes({"eng": 1}, {"eng": 2}, ENG, replace(s, people_savings="full"))
     assert full.cash_per_month == pytest.approx(8660)  # the whole salary, only when asked
     (add,) = people_changes({"eng": 3}, {"eng": 2}, ENG, s)

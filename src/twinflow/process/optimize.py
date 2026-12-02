@@ -264,8 +264,8 @@ def people_changes(
         cash = -change * facts.hours_per_week * share * facts.rate * settings.weeks_per_month
         if change < 0:
             caution = (
-                f"Saves {_money(cash)} a month only if {facts.label}'s freed {freed:g} hours "
-                "a week go to other paid work."
+                f"Saves {_money(cash)} a month only if the {freed:g} freed hours a week "
+                f"in {facts.label} go to other paid work."
             )
         else:
             caution = (
