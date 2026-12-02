@@ -15,7 +15,7 @@ model:
     - {id: finance_review, duration: 1800, role: analyst, prerequisites: [intake]}
     - {id: release, duration: 600, role: analyst, prerequisites: [legal_review, finance_review]}
 snapshot:
-  id: quote-2-analysts-snapshot
+  id: quote-snapshot
   as_of: '2026-12-01T08:00:00-05:00'
   model_revision: '1'
   cases:
@@ -32,7 +32,7 @@ snapshot:
     - {id: quote-011, start_time: 18000, data: {customer: acme}}
     - {id: quote-012, start_time: 19800, data: {customer: acme}}
 experiment:
-  id: quote-2-analysts
+  id: quote-office
   replications: 1
   seed: 0
 assumptions:
