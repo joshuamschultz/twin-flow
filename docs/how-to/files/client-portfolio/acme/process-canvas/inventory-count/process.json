@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "process": {
+    "id": "inventory-count",
+    "name": "Inventory count",
+    "unit": "job",
+    "purpose": "Count one stock location and fix the system when the count is off.",
+    "trigger": "A bin comes due on the cycle-count schedule.",
+    "output": "The system quantity matches the shelf."
+  },
+  "economics": {
+    "jobs_per_month": 400.0,
+    "hours_per_day": 8,
+    "workdays_per_month": 21.7,
+    "assumed": [
+      "workdays_per_month"
+    ]
+  },
+  "phases": [
+    {
+      "id": "main",
+      "name": "Inventory count"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "inventory-clerk",
+      "name": "Inventory clerk",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 30.0
+    },
+    {
+      "id": "counter",
+      "name": "Counter",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 24.0
+    },
+    {
+      "id": "inventory-lead",
+      "name": "Inventory lead",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 50.0
+    }
+  ],
+  "steps": [
+    {
+      "id": "start",
+      "name": "Start",
+      "lane": "inventory-clerk",
+      "after": [],
+      "kind": "start",
+      "touch": 0,
+      "phase": "main"
+    },
+    {
+      "id": "print-the-count-sheets",
+      "name": "Print the count sheets",
+      "lane": "inventory-clerk",
+      "phase": "main",
+      "touch": [
+        0.08333333333333333,
+        0.16666666666666666,
+        0.25
+      ],
+      "after": [
+        "start"
+      ],
+      "kind": "document",
+      "work": "computer"
+    },
+    {
+      "id": "count-the-bin",
+      "name": "Count the bin",
+      "lane": "counter",
+      "phase": "main",
+      "touch": [
+        0.06666666666666667,
+        0.13333333333333333,
+        0.3333333333333333
+      ],
+      "after": [
+        "print-the-count-sheets"
+      ],
+      "wait": [
+        0.1,
+        0.3,
+        1.0
+      ],
+      "fpy": 0.92,
+      "kind": "manual",
+      "work": "hands"
+    },
+    {
+      "id": "recount-the-bin",
+      "name": "Recount the bin",
+      "lane": "counter",
+      "phase": "main",
+      "touch": [
+        0.1,
+        0.16666666666666666,
+        0.4166666666666667
+      ],
+      "after": [
+        "count-the-bin"
+      ],
+      "share": 0.2,
+      "kind": "manual",
+      "work": "hands"
+    },
+    {
+      "id": "investigate-the-difference",
+      "name": "Investigate the difference",
+      "lane": "inventory-lead",
+      "phase": "main",
+      "touch": [
+        0.3333333333333333,
+        0.6666666666666666,
+        1.5
+      ],
+      "after": [
+        "recount-the-bin"
+      ],
+      "wait": [
+        0.5,
+        1.0,
+        3.0
+      ],
+      "share": 0.08,
+      "kind": "process",
+      "work": "brain"
+    },
+    {
+      "id": "adjust-the-system",
+      "name": "Adjust the system",
+      "lane": "inventory-clerk",
+      "phase": "main",
+      "touch": [
+        0.05,
+        0.08333333333333333,
+        0.16666666666666666
+      ],
+      "after": [
+        "count-the-bin",
+        "recount-the-bin",
+        "investigate-the-difference"
+      ],
+      "fpy": 0.98,
+      "kind": "database",
+      "work": "computer"
+    },
+    {
+      "id": "end",
+      "name": "Done",
+      "lane": "inventory-clerk",
+      "after": [
+        "adjust-the-system"
+      ],
+      "kind": "end",
+      "touch": 0,
+      "phase": "main"
+    }
+  ]
+}
