@@ -1,0 +1,111 @@
+# One order forks into a build lane and a paperwork lane, then both lanes join.
+defaults:
+  draws: keyed
+
+part_types:
+  - {name: req, uom: job, attributes: {}}
+  - {name: piece, uom: job, attributes: {}}
+  - {name: assembled, uom: job, attributes: {}}
+  - {name: job, uom: job, attributes: {}}
+
+machines:
+  - {name: intake_m}
+  - {name: build_m}
+  - {name: review_m}
+  - {name: paperwork_m}
+  - {name: wait_m}
+  - {name: assemble_m}
+  - {name: hand_off_m}
+  - {name: ship_m}
+
+labor:
+  pools:
+    - {name: crew, headcount: 4, skills: [op]}
+    - name: clerks
+      headcount: 2
+      skills: [clerk]
+      budget: {share: 0.5, period: 576000}   # half of their on-shift time
+
+locations:
+  - name: intake
+    consumes: [{thing: req, qty: 1, uom: job}]
+    emits: [{thing: piece, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 300}
+    machine: intake_m
+    capacity: 2
+    labor_skill: op
+    next:                                   # two edges with no prob: a fork
+      - {to: build}
+      - {to: paperwork}
+  - name: build
+    consumes: [{thing: piece, qty: 1, uom: job}]
+    emits: [{thing: piece, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 1800}
+    machine: build_m
+    capacity: 2
+    labor_skill: op
+    next:                                   # 30% of jobs go to review, the rest skip it
+      - {to: review, prob: 0.3, else: assemble}
+  - name: review
+    consumes: [{thing: piece, qty: 1, uom: job}]
+    emits: [{thing: piece, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 1200}
+    machine: review_m
+    capacity: 1
+    labor_skill: op
+    next: [{to: assemble}]
+  - name: paperwork
+    consumes: [{thing: piece, qty: 1, uom: job}]
+    emits: [{thing: piece, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 900}
+    machine: paperwork_m
+    capacity: 2
+    labor_skill: clerk
+    next: [{to: customer_wait}]
+  - name: customer_wait
+    consumes: [{thing: piece, qty: 1, uom: job}]
+    emits: [{thing: piece, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 7200}
+    machine: wait_m
+    capacity: 50
+    labor_skill: null                       # nobody works here; the clock just runs
+    next: [{to: assemble}]
+  - name: assemble
+    consumes: [{thing: piece, qty: 1, uom: job}]
+    emits: [{thing: assembled, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 600}
+    machine: assemble_m
+    capacity: 2
+    labor_skill: op
+    join: {inputs: 2, key: lot_id}          # wait for both lanes of the same order
+    next: [{to: hand_off}]
+  - name: hand_off
+    consumes: [{thing: assembled, qty: 1, uom: job}]
+    emits: [{thing: assembled, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 0}   # a pass-through
+    machine: hand_off_m
+    capacity: 50
+    labor_skill: null
+    next: [{to: ship}]
+  - name: ship
+    consumes: [{thing: assembled, qty: 1, uom: job}]
+    emits: [{thing: job, qty: 1, uom: job}]
+    setup_key: g
+    time_model: {kind: batch_hold, seconds: 120}
+    machine: ship_m
+    capacity: 5
+    labor_skill: op
+
+routing:
+  - {part: job, steps: [intake, assemble, ship]}
+
+processes: []
+bom: []
+stocks: []
