@@ -4,7 +4,8 @@
 
 A React + TypeScript + Vite app in `web/`. It has two parts. The first part is the report
 pages. `twinflow` writes each one as a single HTML file that works offline. The second part
-is the workspace app, which has the DECISIONS pages. Both parts show the same views.
+is the workspace app. It has the TWIN screens for process projects, the DECISIONS pages, and
+the scenario, data, scheduling and agent screens. Both parts show the same views.
 
 ## Run the workspace app (development)
 
@@ -81,10 +82,60 @@ twinflow policies race examples/molding-press --episodes 20
 twinflow serve --workspace-root .twinflow-workspace
 ```
 
+## The workspace app
+
+Start it as shown above. The left menu has three groups: TWIN, the scenario and data
+screens, and DECISIONS. Three TWIN screens open from links, not from the menu. Every screen
+has its own address, in the form `?page=<name>`, so you can bookmark it or send the link.
+
+| Group | Screens |
+|---|---|
+| TWIN | Projects, New run, Run history, Compare |
+| Reached by a link | One run, Setup editor, Client portfolio |
+| Scenarios and data | Scenario library, Build a twin, Operational data, Scheduling, Action review, Agent access |
+| DECISIONS | Rule races, Runs, Sweeps, States, Improve, Projects |
+
+The TWIN screens work on process projects. [Run a process in the workspace](how-to/run-a-process-in-the-workspace.md)
+walks through them in order. The routes they call are in [the REST API](api.md#process-projects-and-runs).
+
+| Screen | Address | What it answers |
+|---|---|---|
+| **Projects** | `?page=projects` and `&id=<project>` | Which projects do I have, and is this one ready? Drop a folder, a zip or one file. The page lists every file, says "What do I need to fix?", and has an **Import** button. An open project shows the setup in use and **Edit the setup**. |
+| **Setup editor** | `?page=setup&project=<id>` (`&view=file`) | What can I change in the setup? **Form** edits numbers. **Edit the file** edits `twin.yaml` text. Both change one draft. A table that sets numbers has **Replace**. The list "What changes in Setup 2" shows each edit. **Save as Setup 2** makes a new version. The versions list shows the changes of each one, and **Start from this one** begins a draft from it. |
+| **New run** | `?page=new-run&project=<id>` | What do I want to ask? Pick a question: **When will it be done?** (forecast), **Where do time and money go?** (analysis) or **What should we change?** (improve). Pick the state, tick what-ifs (each is its own run, or stack them), and open **More settings** for test runs, seed and days. A progress bar follows the run. |
+| **Run history** | `?page=history` (`&project=`, `&request=`, `&as_of=`, `&whatif=`, `&status=`, `&domain=`) | What did I run, and what did it say? One row for each run: when, the question, the setup, the what-if, and the answer in one sentence. Filters live in the address. Tick two to six rows and click **Compare**. |
+| **One run** | `?page=run-result&id=<run>` | What is the answer? The run's own report page, with links to history and **New run**. |
+| **Compare** | `?page=compare&ids=<a>,<b>&base=<a>` | How much better or worse is each run than the one I picked in **Compare with**? A table, bars and a sentence for each run. **Before you compare** lists runs that are not like for like, with a link that starts the run that fixes it. |
+| **Client portfolio** | `?page=client&id=<client>` | Where should this client start? It adds up every process of one client. **Refresh** runs the stale, the missing or all processes. **Export HTML** saves the page. A client with no runs shows **Run all N**. |
+
+## The process pages
+
+A process run writes `report.html`. The workspace shows the same page. The forecast, the
+portfolio and the live builder have their own pages.
+
+| Page | Written by | Sections |
+|---|---|---|
+| Process report (`analysis` or `improve`) | `twinflow process run` | **Decision**, **Money**, **Time and cost**, **Steps**, **Who does it**, **Mistakes**, **Getting busier**, **Guesses and method**. The page has one selected option. It drives every section and sits in the address under `with`. In the workspace, **Time and cost** comes second. |
+| Forecast | `twinflow process run --question forecast` | **Forecast** (with "Do this first"), **Orders**, **Backlog**, **Who is loaded**, **What-ifs**, **Details**. A timeline shows when each open job finishes, and a burn-down shows when the backlog clears. |
+| Portfolio | `twinflow process portfolio` | **Decision**, **Top changes**, **Each process**, **People's hours**, **Details** |
+
+How to read each one: [Read the process report](how-to/read-the-process-report.md).
+
+### Try your own mix
+
+The process report has a **Try your own mix** button. It opens a panel. Give the mix a name, pick
+what to **Start from**, set the volume a month, and pick who does each step. Press **Run**. The
+mix joins every chart. In the workspace it runs on the server (`/api/workspace/projects/{project_id}/live`).
+Mixes live in that browser tab only. Copy the ones you want to keep.
+
 ## Files
 
 - `web/src/api.ts`: the typed client for the API. See [API contract](api.md).
 - `web/src/decision/`: the report views, one per page, and the shared parts they use.
   `tokens.json` holds the shared colors and fonts.
-- `web/src/workspace/`: the workspace app. `DecisionPages.tsx` holds the DECISIONS tabs.
+- `web/src/workspace/`: the workspace app. `WorkspaceApp.tsx` holds the menu and the routes
+  (`routes.ts`). `DecisionPages.tsx` holds the DECISIONS tabs. The TWIN screens are in
+  `projects/`, `setup/`, `run/`, `history/`, `compare/` and `client/`.
+- `web/src/process/`: the process pages: the report (`ProcessView.tsx`), `forecast/`,
+  `portfolio/` and `live/` (the builder).
 - `web/src/components/`: the floor map (`FloorMap.tsx`) and its layout (`floorLayout.ts`).
