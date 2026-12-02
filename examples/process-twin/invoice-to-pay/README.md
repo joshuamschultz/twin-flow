@@ -47,15 +47,14 @@ The agent numbers are guesses. Replace them with the vendor quote and a real tes
 
 ```
 $ twinflow process run examples/process-twin/invoice-to-pay --question forecast --runs 3
-2 of 16 open jobs may be late.
-  On time: 14 of 16
-  Likely late: 2
+All 16 open jobs look on time.
+  On time: 16 of 16
+  Queue clears about 2026-12-08
   Most work waiting: ap-clerk
-  Note: Some jobs were not done when the run stopped.
-  Saved: examples/process-twin/invoice-to-pay/runs/20261201-225059-forecast
+  Saved: examples/process-twin/invoice-to-pay/runs/20261201-232201-forecast
 ```
 
-The AP clerk is the busy lane. Two of the 16 open invoices may miss their due date.
+All 16 open invoices look on time. The clerk is out December 2 to 4, but the due dates leave room.
 
 ## 3. What does one invoice cost?
 
@@ -67,7 +66,7 @@ One job costs $40 and takes 4 working days.
   Busiest: ap-clerk at 83%
   Note: The run looked at 30 working days so each run has enough jobs.
   Note: The canvas lead time (4 working days) is the slowest path, through steps only some jobs take (Fix a mismatch). Most jobs skip them, so the twin's typical job (4 days) can be faster.
-  Saved: examples/process-twin/invoice-to-pay/runs/20261201-225122-analysis
+  Saved: examples/process-twin/invoice-to-pay/runs/20261201-232211-analysis
 ```
 
 ## 4. Is the agent worth it?
@@ -80,23 +79,20 @@ Keep today's process: no change adds money and passes both checks.
   Gain a month vs today: $0
   Busiest: ap-clerk at 84%
   Note: The canvas lead time (4 working days) is the slowest path, through steps only some jobs take (Fix a mismatch). Most jobs skip them, so the twin's typical job (4 days) can be faster.
-  Saved: examples/process-twin/invoice-to-pay/runs/20261201-225325-improve
+  Saved: examples/process-twin/invoice-to-pay/runs/20261201-232231-improve
 ```
 
-The answer today is no. At 4 mistakes in 100 the agent adds no money and lets about 1 more
-wrong payment in 100 get through. The $500 a month does not come back. The twin also says
-where the line is:
+The answer today is no. At 4 mistakes in 100 the agent adds no money and lets more wrong payments through. The $500 a month does not come back. The twin also says where the line is:
 
 ```
-$ twinflow process sweep examples/process-twin/invoice-to-pay --errors --runs 3
+$ twinflow process sweep examples/process-twin/invoice-to-pay --errors --runs 2
 2 helper steps tested.
-  agent-keys-and-matches: key-the-invoice by invoice_agent still pays with up to 0% mistakes (now 4%).
-  agent-keys-and-matches: match-to-po-and-receipt by invoice_agent still pays with up to 3% mistakes (now 4%).
-  Saved: examples/process-twin/invoice-to-pay/runs/20261201-225605-sweep-errors
+  agent-keys-and-matches: key-the-invoice by invoice_agent still pays with up to 1% mistakes (now 4%).
+  agent-keys-and-matches: match-to-po-and-receipt by invoice_agent still pays with up to 2% mistakes (now 4%).
+  Saved: examples/process-twin/invoice-to-pay/runs/20261201-232250-sweep-errors
 ```
 
-Read one line for each step. Keying only pays if the agent is almost never wrong. The match
-step pays up to about 3 mistakes in 100. The agent is at 4 today.
+Keying pays only if the agent makes about 1 mistake in 100 or fewer. The match step pays up to about 2 in 100. The agent is at 4 today.
 
 ## 5. What if the agent gets better?
 
@@ -110,11 +106,10 @@ Use AI agent keys and matches, the clerk reviews: $1.26 less per job, 0.1 days f
   Gain a month vs today: $287
   Busiest: ap-lead at 89%
   Note: The canvas lead time (4 working days) is the slowest path, through steps only some jobs take (Fix a mismatch). Most jobs skip them, so the twin's typical job (4 days) can be faster.
-  Saved: examples/process-twin/invoice-to-pay/runs/20261201-225925-improve-agent-gets-better
+  Saved: examples/process-twin/invoice-to-pay/runs/20261201-232309-improve-agent-gets-better
 ```
 
-Now the agent adds money and passes both checks. The agent's mistake rate is the number to
-measure first.
+Now the agent adds $287 a month and passes both checks. The agent's mistake rate is the number to measure first.
 
 ## 6. What if the clerk is out next week?
 
@@ -123,26 +118,26 @@ against the same state, then put the two forecasts side by side.
 
 ```
 $ twinflow process run examples/process-twin/invoice-to-pay --question forecast --runs 3 --whatif whatifs/clerk-out.yaml
-8 of 16 open jobs may be late.
-  On time: 8 of 16
-  Likely late: 8
+6 of 16 open jobs may be late.
+  On time: 10 of 16
+  Likely late: 6
+  Queue clears about 2026-12-15
   Most work waiting: ap-clerk
-  Note: Some jobs were not done when the run stopped.
-  Saved: examples/process-twin/invoice-to-pay/runs/20261201-225951-forecast-clerk-out
+  Saved: examples/process-twin/invoice-to-pay/runs/20261201-232312-forecast-clerk-out
 ```
 
 ```
 $ twinflow process compare examples/process-twin/invoice-to-pay/runs/*-forecast examples/process-twin/invoice-to-pay/runs/*-forecast-clerk-out
-20261201-225059-forecast has the fewest likely late: 2.
-         20261201-225059-forecast            20261201-225951-forecast-clerk-out  
-         forecast                            forecast                            
-On time  88%                                 50%                                 
-  20261201-225059-forecast: 2 of 16 open jobs may be late.
-  20261201-225951-forecast-clerk-out: 8 of 16 open jobs may be late.
+20261201-232201-forecast has the fewest likely late: 0.
+                    20261201-232201-forecast            20261201-232312-forecast-clerk-out  
+                    forecast                            forecast                            
+On time             100%                                62%                                 
+Queue clears, days  5                                   10                                  
+  20261201-232201-forecast: All 16 open jobs look on time.
+  20261201-232312-forecast-clerk-out: 6 of 16 open jobs may be late.
 ```
 
-One week without the clerk takes the on-time share from 88% to 50%. A back-up person, or the
-agent, is worth planning for.
+One week without the clerk takes the on-time share from 100% to 62%. A back-up person, or the agent, is worth planning for.
 
 ## Try your own
 

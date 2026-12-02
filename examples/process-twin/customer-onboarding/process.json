@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "process": {
+    "id": "customer-onboarding",
+    "name": "Customer onboarding",
+    "unit": "job",
+    "purpose": "Take a new customer from signed order to a working system.",
+    "trigger": "A customer signs an order.",
+    "output": "The customer is live and trained."
+  },
+  "economics": {
+    "jobs_per_month": 40.0,
+    "hours_per_day": 8,
+    "workdays_per_month": 21.7,
+    "assumed": [
+      "workdays_per_month"
+    ],
+    "job_value": 14000,
+    "contribution_pct": 0.4
+  },
+  "phases": [
+    {
+      "id": "main",
+      "name": "Customer onboarding"
+    }
+  ],
+  "lanes": [
+    {
+      "id": "success-manager",
+      "name": "Success manager",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 48.0
+    },
+    {
+      "id": "customer",
+      "name": "Customer",
+      "external": true
+    },
+    {
+      "id": "onboarding-team",
+      "name": "Onboarding team",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 34.0
+    },
+    {
+      "id": "solutions-engineer",
+      "name": "Solutions engineer",
+      "people": 1,
+      "hours_per_week": 40,
+      "available": 1,
+      "assumed": true,
+      "rate": 62.0
+    }
+  ],
+  "steps": [
+    {
+      "id": "start",
+      "name": "Start",
+      "lane": "success-manager",
+      "after": [],
+      "kind": "start",
+      "touch": 0,
+      "phase": "main"
+    },
+    {
+      "id": "kickoff-call",
+      "name": "Kickoff call",
+      "lane": "success-manager",
+      "phase": "main",
+      "touch": [
+        0.5,
+        0.75,
+        1.5
+      ],
+      "after": [
+        "start"
+      ],
+      "wait": [
+        0.5,
+        1.0,
+        2.0
+      ],
+      "kind": "process",
+      "work": "brain"
+    },
+    {
+      "id": "customer-sends-their-data",
+      "name": "Customer sends their data",
+      "lane": "customer",
+      "phase": "main",
+      "touch": 0.0,
+      "after": [
+        "kickoff-call"
+      ],
+      "elapsed": [
+        2.0,
+        4.0,
+        8.0
+      ],
+      "kind": "outside"
+    },
+    {
+      "id": "set-up-the-account",
+      "name": "Set up the account",
+      "lane": "onboarding-team",
+      "phase": "main",
+      "touch": [
+        1.0,
+        2.0,
+        4.0
+      ],
+      "after": [
+        "customer-sends-their-data"
+      ],
+      "wait": [
+        0.2,
+        0.5,
+        1.0
+      ],
+      "fpy": 0.9,
+      "kind": "database",
+      "work": "computer"
+    },
+    {
+      "id": "configure-the-devices",
+      "name": "Configure the devices",
+      "lane": "solutions-engineer",
+      "phase": "main",
+      "touch": [
+        0.75,
+        1.5,
+        3.0
+      ],
+      "after": [
+        "set-up-the-account"
+      ],
+      "wait": [
+        0.5,
+        1.0,
+        2.0
+      ],
+      "fpy": 0.92,
+      "kind": "process",
+      "work": "mixed"
+    },
+    {
+      "id": "train-the-customer",
+      "name": "Train the customer",
+      "lane": "success-manager",
+      "phase": "main",
+      "touch": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "after": [
+        "configure-the-devices"
+      ],
+      "wait": [
+        0.5,
+        1.0,
+        3.0
+      ],
+      "kind": "process",
+      "work": "brain"
+    },
+    {
+      "id": "go-live-check",
+      "name": "Go-live check",
+      "lane": "success-manager",
+      "phase": "main",
+      "touch": [
+        0.25,
+        0.5,
+        0.75
+      ],
+      "after": [
+        "train-the-customer"
+      ],
+      "kind": "decision",
+      "work": "brain"
+    },
+    {
+      "id": "end",
+      "name": "Done",
+      "lane": "success-manager",
+      "after": [
+        "go-live-check"
+      ],
+      "kind": "end",
+      "touch": 0,
+      "phase": "main"
+    }
+  ]
+}

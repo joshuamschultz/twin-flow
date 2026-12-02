@@ -1,0 +1,6 @@
+step,who,minutes,wait_days,after,rate,right_first_time,share,outside_days,kind
+Pull the subledger,Staff accountant,15-30-60,0.1-0.3-1,,36,,,,database
+Reconcile the account,Staff accountant,45-90-180,,,,90,,,process
+Post an adjusting entry,Staff accountant,15-30-60,,,,95,40,,database
+Review the reconciliation,Senior accountant,20-30-60,0.2-0.5-1,Reconcile the account;Post an adjusting entry,52,,,,decision
+Sign off,Controller,5-10-20,0.2-0.5-1,,88,,,,decision
