@@ -69,6 +69,7 @@ export interface ProcessResults {
    */
   level?: string | null;
   capacity_check?: CapacityRow[];
+  optimize?: Optimize | null;
 }
 /**
  * This interface was referenced by `ProcessResults`'s JSON-Schema
@@ -555,6 +556,118 @@ export interface CapacityRow {
   load: number | null;
   status: "ok" | "near" | "over";
   words: string;
+}
+/**
+ * The optimizer over process mixes (TF-007 REQ-260): ranked options vs today, the cost vs lead time front, and the pick as a twin.yaml scenario block.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "Optimize".
+ */
+export interface Optimize {
+  method: "grid" | "greedy";
+  budget: number;
+  runs_used: number;
+  screen_replications: number;
+  race_replications: number;
+  volume_x: number;
+  unit: string;
+  weights: {
+    [k: string]: number;
+  };
+  limits: {
+    [k: string]: number;
+  };
+  space: {
+    size: number;
+    steps: {
+      [k: string]: string[];
+    };
+    levers: string[];
+    lanes: {
+      [k: string]: number[];
+    };
+  };
+  today: OptimizeNumbers;
+  options: OptimizeOption[];
+  screened: OptimizeScreened[];
+  pareto: OptimizeNumbers[];
+  recommended: string | null;
+  scenario: {
+    id: string;
+    name: string;
+    levers?: string[];
+    assign?: {
+      [k: string]: string;
+    };
+  } | null;
+  twin_yaml: string | null;
+  whatif: {
+    label: string;
+    kind: string;
+    changes: {
+      [k: string]: number;
+    };
+  } | null;
+  whatif_yaml: string | null;
+  headline: string;
+  reasons: string[];
+}
+/**
+ * Mean numbers of one mix over its test runs; score is $ per job with lead time and escapes weighed in. Null when the mix did not run.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "OptimizeNumbers".
+ */
+export interface OptimizeNumbers {
+  label?: string;
+  cost_per_job: number | null;
+  lead_p90: number | null;
+  escaped_per_100: number | null;
+  score: number | null;
+}
+/**
+ * One finalist from the race, paired with today run for run.
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "OptimizeOption".
+ */
+export interface OptimizeOption {
+  id: string;
+  rank: number;
+  label: string;
+  changes: string[];
+  cost_per_job: number | null;
+  lead_p90: number | null;
+  escaped_per_100: number | null;
+  score: number | null;
+  vs_today: {
+    [k: string]: Stat;
+  };
+  sure:
+    | "very_likely_better"
+    | "maybe_better"
+    | "maybe_worse"
+    | "very_likely_worse"
+    | null;
+  ok: boolean;
+  reasons: string[];
+  runs: number;
+  wins: number;
+}
+/**
+ * One mix from the screen (few test runs).
+ *
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "OptimizeScreened".
+ */
+export interface OptimizeScreened {
+  label: string;
+  cost_per_job: number | null;
+  lead_p90: number | null;
+  escaped_per_100: number | null;
+  score: number | null;
+  ok: boolean;
+  pareto: boolean;
 }
 /**
  * This interface was referenced by `ProcessResults`'s JSON-Schema

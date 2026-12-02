@@ -179,6 +179,16 @@
       "items": {
         "$ref": "#/$defs/CapacityRow"
       }
+    },
+    "optimize": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Optimize"
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [
@@ -2368,6 +2378,409 @@
         "status",
         "words"
       ]
+    },
+    "OptimizeNumbers": {
+      "type": "object",
+      "title": "OptimizeNumbers",
+      "description": "Mean numbers of one mix over its test runs; score is $ per job with lead time and escapes weighed in. Null when the mix did not run.",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "cost_per_job": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lead_p90": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "escaped_per_100": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "cost_per_job",
+        "lead_p90",
+        "escaped_per_100",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "OptimizeScreened": {
+      "type": "object",
+      "title": "OptimizeScreened",
+      "description": "One mix from the screen (few test runs).",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "cost_per_job": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lead_p90": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "escaped_per_100": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "pareto": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "label",
+        "cost_per_job",
+        "lead_p90",
+        "escaped_per_100",
+        "score",
+        "ok",
+        "pareto"
+      ],
+      "additionalProperties": false
+    },
+    "OptimizeOption": {
+      "type": "object",
+      "title": "OptimizeOption",
+      "description": "One finalist from the race, paired with today run for run.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        },
+        "label": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cost_per_job": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lead_p90": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "escaped_per_100": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "vs_today": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Stat"
+          }
+        },
+        "sure": {
+          "enum": [
+            "very_likely_better",
+            "maybe_better",
+            "maybe_worse",
+            "very_likely_worse",
+            null
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "runs": {
+          "type": "integer"
+        },
+        "wins": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "rank",
+        "label",
+        "changes",
+        "cost_per_job",
+        "lead_p90",
+        "escaped_per_100",
+        "score",
+        "vs_today",
+        "sure",
+        "ok",
+        "reasons",
+        "runs",
+        "wins"
+      ],
+      "additionalProperties": false
+    },
+    "Optimize": {
+      "type": "object",
+      "title": "Optimize",
+      "description": "The optimizer over process mixes (TF-007 REQ-260): ranked options vs today, the cost vs lead time front, and the pick as a twin.yaml scenario block.",
+      "properties": {
+        "method": {
+          "enum": [
+            "grid",
+            "greedy"
+          ]
+        },
+        "budget": {
+          "type": "integer"
+        },
+        "runs_used": {
+          "type": "integer"
+        },
+        "screen_replications": {
+          "type": "integer"
+        },
+        "race_replications": {
+          "type": "integer"
+        },
+        "volume_x": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "weights": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "space": {
+          "type": "object",
+          "properties": {
+            "size": {
+              "type": "integer"
+            },
+            "steps": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "levers": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "lanes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "required": [
+            "size",
+            "steps",
+            "levers",
+            "lanes"
+          ],
+          "additionalProperties": false
+        },
+        "today": {
+          "$ref": "#/$defs/OptimizeNumbers"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptimizeOption"
+          }
+        },
+        "screened": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptimizeScreened"
+          }
+        },
+        "pareto": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OptimizeNumbers"
+          }
+        },
+        "recommended": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scenario": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "levers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "assign": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "twin_yaml": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "whatif": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "changes": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "required": [
+                "label",
+                "kind",
+                "changes"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "whatif_yaml": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "headline": {
+          "type": "string"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "method",
+        "budget",
+        "runs_used",
+        "screen_replications",
+        "race_replications",
+        "volume_x",
+        "unit",
+        "weights",
+        "limits",
+        "space",
+        "today",
+        "options",
+        "screened",
+        "pareto",
+        "recommended",
+        "scenario",
+        "twin_yaml",
+        "whatif",
+        "whatif_yaml",
+        "headline",
+        "reasons"
+      ],
+      "additionalProperties": false
     }
   }
 }

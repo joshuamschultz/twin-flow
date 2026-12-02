@@ -166,7 +166,7 @@ class ProcessAdapter:
 
     domain = PROCESS_DOMAIN
     capabilities = frozenset({"process.basic"})
-    experiment_keys = frozenset({"request", "whatifs", "runs", "horizon_days"})
+    experiment_keys = frozenset({"request", "whatifs", "runs", "horizon_days", "optimize"})
 
     def validate(self, model: Mapping[str, Any], snapshot: Mapping[str, Any]) -> list[DomainIssue]:
         from twinflow.process.run import check_project
@@ -198,6 +198,17 @@ class ProcessAdapter:
         runs = experiment.get("runs")
         if runs is not None and (isinstance(runs, bool) or not isinstance(runs, int) or runs < 1):
             issues.append(DomainIssue("$.experiment.runs", "runs must be a whole number from 1"))
+        optimize = experiment.get("optimize", False)
+        if not isinstance(optimize, bool):
+            issues.append(DomainIssue("$.experiment.optimize", "optimize must be true or false"))
+        elif optimize and request != "improve":
+            issues.append(
+                DomainIssue(
+                    "$.experiment.optimize",
+                    "optimize goes with the improve request",
+                    suggestion="Set request to improve, or leave optimize out.",
+                )
+            )
         return issues
 
     def describe(self, model: Mapping[str, Any], snapshot: Mapping[str, Any]) -> dict[str, object]:
@@ -267,6 +278,10 @@ class ProcessAdapter:
                     seed=seed,
                     horizon_days=settings.get("horizon_days"),
                 )
+                if settings.get("optimize"):
+                    from twinflow.process.optimize import optimize_project
+
+                    doc = {**doc, "optimize": optimize_project(folder, seed=seed)}
         except _ModelError as exc:
             return {"status": "invalid", "issues": [exc.issue.__dict__]}
         except ProjectError as exc:

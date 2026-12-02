@@ -54,6 +54,7 @@ The picture shows the path. Build the shop, measure today, test the bad days, th
 For office and floor processes kept as a project folder (setup, process map, open work).
 
 26. [Run a process in the workspace](run-a-process-in-the-workspace.md): upload the folder, import, ask a question, compare runs, and change the setup.
+27. [Optimize a process](optimize-a-process.md): let the twin find the best mix of who does each step, levers and people.
 
 For every command and flag, see the [CLI reference](../cli.md).
 

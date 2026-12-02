@@ -127,3 +127,20 @@ def test_workspace_graph_has_steps_and_flows(root: Path) -> None:
     graph = registry.describe_graph("process", model, snapshot, description)
     assert graph["nodes"] and graph["edges"]
     assert {e["label"] for e in graph["edges"]} == {"then"}
+
+
+def test_improve_can_carry_the_optimizer(root: Path) -> None:
+    (root / "blanket-orders" / "process-defaults.yaml").write_text(
+        "optimize:\n  budget: 2\n  screen_replications: 2\n  race_top: 1\n  race_replications: 2\n"
+    )
+    model = {"domain": "process", "project": "blanket-orders"}
+    capsule = _capsule(model, request="improve", runs=2, horizon_days=30, optimize=True)
+    assert [i for i in capsule.validate() if i.severity == "error"] == []
+    result = capsule.evaluate(seed=7)
+    assert isinstance(result, dict) and result["status"] == "completed", result
+    block = result["results"]["optimize"]
+    assert block["runs_used"] == 2 and block["headline"]
+    issues = _capsule(model, request="analysis", optimize=True).validate()
+    assert any(i.path == "$.experiment.optimize" for i in issues)
+    issues = _capsule(model, request="improve", optimize="yes").validate()
+    assert any(i.path == "$.experiment.optimize" for i in issues)

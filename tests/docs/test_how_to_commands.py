@@ -57,7 +57,13 @@ def _make_candidate(folder: Path) -> None:
     (folder / "my_rule.py").write_text(text, encoding="utf-8")
 
 
+def _copy_process(folder: Path) -> None:
+    """The guide's process project: the test fixture, as a reader's own folder."""
+    shutil.copytree(ROOT / "tests" / "process" / "fixtures" / "project", folder / "my-process")
+
+
 PREREQUISITES: dict[str, list[Step]] = {
+    "optimize-a-process.md": [_copy_process],
     "check-your-twin.md": [MAKE_PLANT],
     "race-your-policies.md": [MAKE_PLANT],
     "write-a-policy.md": [MAKE_PLANT],

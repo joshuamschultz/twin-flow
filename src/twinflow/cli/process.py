@@ -35,6 +35,7 @@ _HELP = {
     "try": "Try one change (who does a step) against today.",
     "sweep": "Test more volume, or how many mistakes a helper can make.",
     "portfolio": "Run every process of a client and add them up.",
+    "optimize": "Search who does each step, levers and people for the best mix.",
 }
 
 
@@ -112,6 +113,11 @@ def add_process_subcommands(subparsers: argparse._SubParsersAction[ParserT]) -> 
     )
     folio.add_argument("--out", help="where portfolio.json and .html go (default <client>/twin)")
     _run_settings(folio)
+
+    best = command("optimize", _handle_optimize)
+    best.add_argument("dir", help="the project folder")
+    best.add_argument("--budget", type=int, help="most mixes to try (default from the defaults)")
+    best.add_argument("--seed", type=int, help="same seed, same answer (default from twin.yaml)")
 
 
 def _run_settings(parser: argparse.ArgumentParser, *, horizon: bool = True) -> None:
@@ -587,6 +593,43 @@ def _handle_sweep(args: argparse.Namespace) -> int:
     (run_dir / "sweep.json").write_text(
         json.dumps(out, indent=1, default=str) + "\n", encoding="utf-8"
     )
+    print(f"  Saved: {run_dir}")
+    return 0
+
+
+# --- optimize ------------------------------------------------------------------------------
+
+
+def _handle_optimize(args: argparse.Namespace) -> int:
+    from twinflow.process.optimize import optimize_project
+
+    folder = _folder(args.dir)
+    if args.budget is not None and args.budget < 1:
+        raise _UserError("--budget must be 1 or more.")
+    doc = optimize_project(folder, budget=args.budget, seed=args.seed)
+    unit = doc["unit"]
+    print(doc["headline"])
+    raced = len(doc["options"])
+    print(f"  Tried {doc['runs_used']} mixes ({doc['method']}); raced the best {raced}.")
+    for option in doc["options"]:
+        cost = option["vs_today"]["cost_per_job"]["mean"]
+        word = "less" if cost < 0 else "more"
+        print(f"  {option['rank']}. {option['label']}: {_money(abs(cost))} {word} per {unit}")
+    for reason in doc["reasons"]:
+        print(f"  {reason}")
+    run_dir = _run_id(folder, "optimize")
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "optimize.json").write_text(
+        json.dumps(doc, indent=1, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    if doc["twin_yaml"]:
+        text = "# Paste under `scenarios:` in twin.yaml.\n" + doc["twin_yaml"]
+        if doc["whatif_yaml"]:
+            text += "\n# Save as whatifs/optimized-people.yaml (people per lane).\n"
+            text += doc["whatif_yaml"]
+        (run_dir / "scenario.yaml").write_text(text, encoding="utf-8")
+        print("  Add it to twin.yaml under scenarios:")
+        print("    " + doc["twin_yaml"].rstrip().replace("\n", "\n    "))
     print(f"  Saved: {run_dir}")
     return 0
 

@@ -183,3 +183,21 @@ def test_portfolio_rolls_up_a_client(tmp_path: Path, capsys: pytest.CaptureFixtu
     assert out.splitlines()[0].startswith(("Start with", "Keep every process"))
     assert (client / "twin" / "portfolio.html").is_file()
     assert main(["process", "portfolio", str(tmp_path / "empty-client")]) == 1
+
+
+def test_optimize_writes_the_pick_and_says_it_first(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (project / "process-defaults.yaml").write_text(
+        "optimize:\n  screen_replications: 2\n  race_top: 2\n  race_replications: 2\n"
+    )
+    assert main(["process", "optimize", str(project), "--budget", "3", "--seed", "7"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith(("Use ", "Keep today")) and "Tried 3 mixes (greedy)" in out
+    (run,) = _runs(project)
+    assert run.name.endswith("-optimize")
+    doc = json.loads((run / "optimize.json").read_text())
+    assert doc["runs_used"] == 3 and doc["headline"] == out.splitlines()[0]
+    if doc["twin_yaml"]:
+        assert "- {id: optimized" in (run / "scenario.yaml").read_text()
+    assert main(["process", "optimize", str(project), "--budget", "0"]) == 1

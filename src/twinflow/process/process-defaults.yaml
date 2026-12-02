@@ -125,3 +125,26 @@ compile:
   attention:                  # how a role's `available` share works (D-167 revised)
     mode: rolling_budget      # rolling_budget: full speed while a rolling share lasts; daily_window: one block a day
     period_days: 20           # working days the rolling budget looks back over
+
+# Search for the best mix of who does each step, levers and people (`optimize.py`, REQ-260).
+# The pass limits (lead time, escaped errors) are the verdict's: `analysis.verdict` (D-169).
+optimize:
+  budget: 60                  # most candidate model runs in the screen (today and the race not counted)
+  method: auto                # auto: every mix when they fit the budget, else greedy steps from today; grid; greedy
+  screen_replications: 3      # test runs per candidate in the screen, the same draws for all (CRN)
+  race_top: 3                 # the best few from the screen go on to the race
+  race_replications: 10       # test runs per finalist in the race, paired with today run for run
+  volume_x: 1.0               # search at this multiple of today's jobs a month (a volume target)
+  weights:                    # the score is $ per won job; these turn the other goals into $
+    lead_p90_day: 5.0         # $ per job for each working day on a slow job (9 in 10 finish within)
+    escaped_per_100: 2.5      # $ per job for each escaped error in 100 jobs, on top of escape_cost
+  space:
+    resource_kinds: [agent, outsourced, overseas, part_time, system]  # who else may take a step
+    steps: {}                 # step id -> resource ids it may take (overrides resource_kinds there)
+    levers: all               # all, none, or a list of canvas lever ids to try on and off
+    lanes: all                # all, none, or a list of lanes whose people the search may change
+    people_change: 1          # people per lane: today's count, up or down by at most this
+    people_min: 1             # never fewer people in a lane than this
+  people_cost:
+    charge: true              # a person added or taken away changes pay (rate x hours x share of week)
+    weeks_per_month: 4.33     # 52 weeks / 12
