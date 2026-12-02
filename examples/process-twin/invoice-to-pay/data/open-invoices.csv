@@ -1,0 +1,17 @@
+job_id,step,left_hours,done_share,due_date,priority
+INV-40210,receive-the-invoice,0.26,,2026-12-11,1
+INV-40211,receive-the-invoice,0.37,,2026-12-13,2
+INV-40212,receive-the-invoice,0.25,,2026-12-18,3
+INV-40213,key-the-invoice,0.37,,2026-12-08,2
+INV-40214,key-the-invoice,0.24,,2026-12-12,1
+INV-40215,key-the-invoice,0.21,,2026-12-19,3
+INV-40216,match-to-po-and-receipt,0.19,,2026-12-15,1
+INV-40217,match-to-po-and-receipt,0.27,,2026-12-11,3
+INV-40218,match-to-po-and-receipt,0.31,,2026-12-14,3
+INV-40219,fix-a-mismatch,0.07,,2026-12-20,3
+INV-40220,fix-a-mismatch,0.16,,2026-12-08,1
+INV-40221,approve-the-invoice,0.35,,2026-12-21,2
+INV-40222,approve-the-invoice,0.3,,2026-12-17,2
+INV-40223,approve-the-invoice,0.33,,2026-12-19,2
+INV-40224,schedule-the-payment,0.3,,2026-12-14,3
+INV-40225,release-the-payment,0.39,,2026-12-15,1

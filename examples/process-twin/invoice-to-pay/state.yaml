@@ -1,0 +1,5 @@
+# Where the invoices stand this morning. Change this file every time you load new data.
+as_of: 2026-12-01
+open_jobs: data/open-invoices.csv  # exported from the AP open-items screen
+out:
+  - {lane: ap-clerk, people: 1, from: 2026-12-02, to: 2026-12-04}  # the clerk is out for a three-day course

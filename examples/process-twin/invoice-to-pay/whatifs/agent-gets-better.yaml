@@ -1,0 +1,5 @@
+label: The agent makes fewer mistakes
+does: Tests the AI agent if it gets 1 invoice in 100 wrong, not 4.
+kind: quality
+changes:
+  resources[invoice_agent].error_rate: 0.01
