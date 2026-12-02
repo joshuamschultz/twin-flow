@@ -62,6 +62,23 @@ First read [the process twin page](../process-twin.md): config, state and what-i
 30. [Read the process report](read-the-process-report.md): read the page each run writes, top to bottom.
 31. [Run a process in the workspace](run-a-process-in-the-workspace.md): upload the folder, import, ask a question, compare runs, and change the setup.
 32. [Optimize a process](optimize-a-process.md): let the twin find the best mix of who does each step, levers and people.
+33. [Sweep a process](sweep-a-process.md): what happens at more volume, or a higher error rate?
+34. [Run a client portfolio](run-a-client-portfolio.md): run every process for one client and add them up.
+35. [Build an office process capsule](build-an-office-process-capsule.md): the older office case model, and when to use a process project instead.
+
+### Model the floor in more detail
+
+36. [Route and join jobs](route-and-join-jobs.md): split work into paths, skip steps by chance, and join it back by job.
+37. [Model a quality check and its escapes](model-a-quality-check-and-escapes.md): defects that travel, checks that catch them, and what escapes.
+38. [Schedule with the solver](schedule-with-the-solver.md): build a schedule and compare it to today.
+39. [Build a supply-chain twin](build-a-supply-chain-twin.md): reorder points, lead times, and stock levels.
+
+### Connect and run
+
+40. [Import your ERP data](import-your-erp-data.md): load orders and events from your ERP and check them.
+41. [Connect an agent](connect-an-agent.md): let an AI agent run the twin through MCP.
+42. [Use the Python SDK](use-the-python-sdk.md): drive the workspace from Python.
+43. [Back up and restore](back-up-and-restore.md): save the workspace and bring it back.
 
 For every command and flag, see the [CLI reference](../cli.md).
 
