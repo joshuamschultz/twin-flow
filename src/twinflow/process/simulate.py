@@ -16,10 +16,14 @@ in working time, the same for every scenario of a replication. Draws are keyed b
 
 from __future__ import annotations
 
+import hashlib
 import math
+import multiprocessing
+import os
 import tempfile
 from collections import defaultdict
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -43,6 +47,7 @@ from twinflow.process.compile import (
     LOST,
     CompiledProcess,
     CompileOptions,
+    CompileSettings,
     NodeInfo,
     compile_process,
     set_engine_path,
@@ -475,6 +480,136 @@ def run_replication(
     return ops, jobs, any(j.finished_h is None for j in jobs)
 
 
+def fitted_window(
+    canvas: Canvas, warmup: float, horizon: float, volume_x: float, s: CompileSettings
+) -> tuple[float, float, str | None]:
+    """Warm-up and window (working days) sized to the volume: long enough that a run
+    finishes about `min_won_jobs` won jobs (up to `max_days`), short enough that a busy
+    process sees about `max_jobs` new jobs. Returns a plain note when it changed them."""
+    econ = canvas.economics
+    win = econ.win_rate if econ.win_rate and econ.win_rate < 1 else 1.0
+    won_per_day = econ.jobs_per_month * volume_x / econ.workdays_per_month
+    if won_per_day <= 0:
+        return warmup, horizon, None
+    jobs_per_day = won_per_day / win
+    need = s.min_won_jobs / won_per_day
+    cap = max(s.max_jobs / jobs_per_day, need)
+    new_horizon = min(max(min(horizon, cap), need), s.max_days)
+    new_warmup = min(warmup, s.max_jobs / jobs_per_day)
+    if (new_warmup, new_horizon) == (warmup, horizon):
+        return warmup, horizon, None
+    note = f"The run looked at {new_horizon:,.0f} working days so each run has enough jobs."
+    if need > s.max_days:
+        expect = won_per_day * s.max_days
+        note = (
+            f"This process runs about {expect:.0f} times in {s.max_days:,.0f} working days, "
+            "so the numbers rest on few jobs."
+        )
+    return new_warmup, new_horizon, note
+
+
+@dataclass(frozen=True)
+class _RepTask:
+    compiled: CompiledProcess
+    seed: int
+    days: float
+    scenario_id: str
+    volume_x: float
+    start: RunStart
+
+
+RepResult = tuple[list[OpRecord], list[JobRecord], bool]
+_ENGINES: dict[str, tuple[EngineModel, Path]] = {}  # per worker: model digest -> engine
+_POOL: ProcessPoolExecutor | None = None
+_POOL_SIZE = 0
+
+
+def _engine_for(compiled: CompiledProcess) -> tuple[EngineModel, Path]:
+    text = dump_document(compiled.model)
+    key = hashlib.sha256(text.encode()).hexdigest()
+    if key not in _ENGINES:
+        if len(_ENGINES) > 16:
+            _ENGINES.clear()
+        folder = Path(tempfile.mkdtemp(prefix="twinflow-process-"))
+        _ENGINES[key] = (load_engine(compiled, folder), folder)
+    return _ENGINES[key]
+
+
+def _one_rep(task: _RepTask, rep: int, workdir: str | None) -> RepResult:
+    engine, folder = _engine_for(task.compiled)
+    with tempfile.TemporaryDirectory(prefix="rep-", dir=workdir or folder) as tmp:
+        return run_replication(
+            engine,
+            seed=task.seed,
+            replication=rep,
+            days=task.days,
+            drain_days=task.compiled.settings.drain_days,
+            scenario_id=task.scenario_id,
+            volume_x=task.volume_x,
+            start=task.start,
+            workdir=Path(tmp),
+        )
+
+
+def _workers(task: _RepTask, reps: int) -> int:
+    s = task.compiled.settings
+    if reps < 2 or s.workers == 1:
+        return 1
+    econ = task.compiled.canvas.economics
+    win = econ.win_rate if econ.win_rate and econ.win_rate < 1 else 1.0
+    jobs = econ.jobs_per_month * task.volume_x / win / econ.workdays_per_month * task.days
+    if jobs + len(task.start.jobs) < s.parallel_min_jobs:
+        return 1
+    return min(reps, s.workers or os.cpu_count() or 1)
+
+
+def _pool(size: int) -> ProcessPoolExecutor:
+    global _POOL, _POOL_SIZE
+    if _POOL is None or _POOL_SIZE < size:
+        if _POOL is not None:
+            _POOL.shutdown(cancel_futures=True)
+        _POOL = ProcessPoolExecutor(size, mp_context=multiprocessing.get_context("spawn"))
+        _POOL_SIZE = size
+    return _POOL
+
+
+def _run_reps(
+    task: _RepTask,
+    reps: int,
+    progress: Callable[[int], None] | None,
+    cancelled: Callable[[], bool] | None,
+    workdir: str | Path | None,
+) -> list[RepResult]:
+    """Every replication, in order. Side by side when big enough; same numbers either way."""
+    folder = None if workdir is None else str(workdir)
+    size = _workers(task, reps)
+    out: dict[int, RepResult] = {}
+    if size == 1:
+        for rep in range(reps):
+            if cancelled is not None and cancelled():
+                raise InterruptedError("The run was cancelled.")
+            out[rep] = _one_rep(task, rep, folder)
+            if progress is not None:
+                progress(rep + 1)
+        return [out[r] for r in range(reps)]
+    if cancelled is not None and cancelled():
+        raise InterruptedError("The run was cancelled.")
+    pool = _pool(size)
+    futures = {pool.submit(_one_rep, task, rep, folder): rep for rep in range(reps)}
+    pending = set(futures)
+    while pending:
+        done, pending = wait(pending, timeout=0.5, return_when=FIRST_COMPLETED)
+        for f in done:
+            out[futures[f]] = f.result()
+            if progress is not None:
+                progress(len(out))
+        if pending and cancelled is not None and cancelled():
+            for f in pending:
+                f.cancel()
+            raise InterruptedError("The run was cancelled.")
+    return [out[r] for r in range(reps)]
+
+
 def simulate(
     canvas: Canvas,
     overlay: Overlay,
@@ -495,9 +630,12 @@ def simulate(
     progress: Callable[[int], None] | None = None,
     cancelled: Callable[[], bool] | None = None,
     workdir: str | Path | None = None,
+    fit_window: bool = False,
 ) -> ScenarioRun:
     """Compile one scenario and run it for every replication. Raises InterruptedError
-    when `cancelled()` turns true between replications."""
+    when `cancelled()` turns true. `fit_window` sizes the window to the volume
+    (`fitted_window`). Replications run side by side in worker processes when they are
+    big enough; each has its own seed stream, so the numbers are the same either way."""
     start = start or RunStart()
     compiled = compile_process(
         canvas,
@@ -517,31 +655,19 @@ def simulate(
     warmup = overlay.warmup_days if warmup_days is None else warmup_days
     if start.as_of is not None and warmup_days is None:
         warmup = 0.0  # a state file is the warm start (D-179)
-    ops: list[OpRecord] = []
-    jobs: list[JobRecord] = []
-    incomplete = False
-    with tempfile.TemporaryDirectory(prefix="twinflow-process-", dir=workdir) as tmp:
-        engine = load_engine(compiled, Path(tmp))
-        for rep in range(reps):
-            if cancelled is not None and cancelled():
-                raise InterruptedError("The run was cancelled.")
-            o, j, cut = run_replication(
-                engine,
-                seed=seed,
-                replication=rep,
-                days=warmup + horizon,
-                drain_days=compiled.settings.drain_days,
-                scenario_id=scenario_id,
-                volume_x=volume_x,
-                start=start,
-                workdir=Path(tmp) / f"rep-{rep}",
-            )
-            ops += o
-            jobs += j
-            incomplete = incomplete or cut
-            if progress is not None:
-                progress(rep + 1)
+    window_note = None
+    if fit_window:
+        warmup, horizon, window_note = fitted_window(
+            compiled.canvas, warmup, horizon, volume_x, compiled.settings
+        )
+    task = _RepTask(compiled, seed, warmup + horizon, scenario_id, volume_x, start)
+    results = _run_reps(task, reps, progress, cancelled, workdir)
+    ops: list[OpRecord] = [o for r in results for o in r[0]]
+    jobs: list[JobRecord] = [j for r in results for j in r[1]]
+    incomplete = any(r[2] for r in results)
     notes = list(compiled.warnings)
+    if window_note:
+        notes.append(window_note)
     if incomplete:
         notes.append("Some jobs were not done when the run stopped.")
     facts = RunFacts(

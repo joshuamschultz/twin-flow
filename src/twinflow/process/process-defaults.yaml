@@ -116,3 +116,9 @@ compile:
   vendor_day_start: "08:00"   # an overseas team's day opens at this time, their clock
   origin: "2026-01-05"        # a Monday: day 0 of a run that starts with no state file
   drain_days: 260             # working days after the last arrival for open work to finish
+  window:                     # how long an analysis run looks, so every run has enough jobs
+    min_won_jobs: 30          # each run should finish at least this many won jobs
+    max_jobs: 300             # a busy process stops the window at about this many new jobs
+    max_days: 1300            # never look further than this many working days (5 years)
+  workers: 0                  # processes for test runs side by side; 0 = one per CPU, 1 = none
+  parallel_min_jobs: 150      # side by side only when one test run has at least this many jobs

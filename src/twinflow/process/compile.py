@@ -92,6 +92,11 @@ class CompileSettings:
     vendor_day_start_h: float
     origin: date
     drain_days: float
+    min_won_jobs: int = 30
+    max_jobs: int = 300
+    max_days: float = 1300.0
+    workers: int = 0
+    parallel_min_jobs: int = 150
 
     @classmethod
     def load(cls, project_dir: str | Path | None = None) -> CompileSettings:
@@ -103,8 +108,13 @@ class CompileSettings:
                 vendor_day_start_h=_clock_hours(str(block["vendor_day_start"])),
                 origin=date.fromisoformat(str(block["origin"])),
                 drain_days=float(block["drain_days"]),
+                min_won_jobs=int(block["window"]["min_won_jobs"]),
+                max_jobs=int(block["window"]["max_jobs"]),
+                max_days=float(block["window"]["max_days"]),
+                workers=int(block["workers"]),
+                parallel_min_jobs=int(block["parallel_min_jobs"]),
             )
-        except (KeyError, ValueError) as exc:
+        except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"process-defaults.yaml compile block is not right: {exc}") from exc
 
 

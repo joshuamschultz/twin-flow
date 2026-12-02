@@ -179,6 +179,7 @@ class _Plan:
     runs: int
     seed: int
     horizon_days: float
+    fit: bool = True  # size the window to the volume (analysis, improve, sweeps)
 
 
 def _plan(
@@ -240,6 +241,7 @@ def make_run_fn(
             whatif_id=plan.whatif.id if plan.whatif else None,
             engine_changes=plan.applied.engine,
             cancelled=cancelled,
+            fit_window=plan.fit,
         )
         if tick is not None:
             tick(reps)
@@ -302,6 +304,7 @@ def run_project(
     plan = _plan(
         root, state=state, whatifs=whatifs, runs=runs, seed=seed, horizon_days=horizon_days
     )
+    plan = replace(plan, fit=request != "forecast")
     settings = plan.project.settings
     ids = _scenario_ids(plan, request)
     sweep_reps = min(settings.sweep_replications, runs)
@@ -328,14 +331,22 @@ def run_project(
                 )
             )
         ticker.add(runs)
+    from twinflow.process.analysis import analyze
+
     breaks = []
     sweeps = []
-    if request != "forecast":
+    try:
+        analyze(done[0])
+        today_ok = True
+    except ValueError:
+        today_ok = False  # build_results says why in plain words
+    if request != "forecast" and today_ok:
         sweep_fn = make_run_fn(plan, cancelled=cancelled, tick=lambda n: ticker.add(n))
-        sweeps.append(volume_sweep(sweep_fn, TODAY, replications=sweep_reps, settings=settings))
-    if request == "improve":
-        from twinflow.process.analysis import analyze
-
+        try:
+            sweeps.append(volume_sweep(sweep_fn, TODAY, replications=sweep_reps, settings=settings))
+        except ValueError:
+            pass  # a volume point with no finished job; the sweep is left out
+    if request == "improve" and today_ok:
         stats = {}
         for r in done:
             try:

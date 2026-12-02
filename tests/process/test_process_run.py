@@ -205,3 +205,38 @@ def test_every_real_canvas_compiles_and_runs_analysis() -> None:
         print(f"  {seconds:6.1f}s  {name}")
     print(f"  total {sum(timings.values()):.1f}s")
     assert not failures, failures
+
+
+def test_a_yearly_process_runs_without_crashing(project: Path) -> None:
+    import json
+
+    raw = json.loads((project / "process.json").read_text())
+    raw["economics"]["jobs_per_month"] = 1 / 12
+    raw["economics"]["win_rate"] = None
+    for step in raw["steps"]:
+        step.pop("per_quote", None)
+    (project / "process.json").write_text(json.dumps(raw))
+    doc = process.run_project(project, request="analysis", state=None, whatifs=[], runs=2, seed=7)
+    assert doc["request"] == "analysis"
+    assert results_problems(doc) == []
+
+
+def test_window_fits_the_volume() -> None:
+    from tests.process.conftest import fixture_canvas
+
+    from twinflow.process.canvas import parse_canvas
+    from twinflow.process.compile import CompileSettings
+    from twinflow.process.simulate import fitted_window
+
+    s = CompileSettings.load()
+    raw = fixture_canvas()
+    raw["economics"]["jobs_per_month"] = 800
+    busy = parse_canvas(raw)
+    warmup, horizon, note = fitted_window(busy, 20, 130, 1.0, s)
+    jobs_per_day = 800 / 0.5 / 21.7
+    assert horizon * jobs_per_day == pytest.approx(s.max_jobs, rel=0.01)
+    assert note and warmup < 20
+    raw["economics"]["jobs_per_month"] = 1 / 12
+    raw["economics"]["win_rate"] = None
+    _, horizon, note = fitted_window(parse_canvas(raw), 20, 130, 1.0, s)
+    assert horizon == s.max_days and "few jobs" in (note or "")
