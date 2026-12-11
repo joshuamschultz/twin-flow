@@ -1,0 +1,11 @@
+id,name,yieldQuantity,yieldLabel,sellPrice,isComponent,isActive,maxDaysEarly,description,internalNotes
+cmx8zj3qi00mgo445up2kagqa,Cinnamon Sugar,4.00,loaf,15.00,f,t,1,"",""
+cmwfe49rv00b0o545dlsjhu1d,Apple Cinnamon,4.00,loaf,15.00,f,f,1,"",""
+cmv9gfv0x004lnx45s8b7hjfl,"Chili Crunch, Cheddar, Scallions",4.00,loaf,15.00,f,f,2,"",""
+cmuswwg690001of45i0fd6p5h,Sourdough Starter,300.00,g,,t,t,2,"",""
+cmusadz430001r445kk5paxks,Original,6.00,loaf,12.00,f,t,0,"",""
+cmusafzkh0007r445iuoof9ag,Roasted Garlic Rosemary,4.00,loaf,13.00,f,t,2,"",""
+cmvs0wpfv00mppx45ych6osjo,Honey & Oat,1.00,loaf,,f,t,1,"",""
+cmusaenxq0003r445xhfww8fj,Blueberry Lemon,4.00,loaf,14.00,f,f,2,"",""
+cmvbe10a9000pmx45b815ym73,Jalapeño Cheddar,1.00,loaf,,f,t,2,"",""
+cmusafk0j0005r44595y0nnxh,Pumpkin Cinnamon Sugar,4.00,loaf,15.00,f,f,2,"",""

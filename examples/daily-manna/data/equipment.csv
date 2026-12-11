@@ -1,0 +1,5 @@
+id,name,kind,purchaseCost,purchaseDate,usefulLifeYears,expectedHoursPerYear,powerKw,capacity,capacityUnit,count,holdsDuringWait,isActive,notes
+cmusbcfpd0001p145xhyr5rzk,GE Cafe 1,OVEN,4000.00,2021-02-01,8.0,500,10.000,,BATCHES,1,f,t,""
+cmusbcyta0003p145t7ol9w5h,GE Cafe 2,OVEN,4000.00,2021-02-01,8.0,500,10.000,,BATCHES,1,f,t,""
+cmusbhqad0005p145d82wpyub,Garage Fridge,FRIDGE,1800.00,2025-10-01,10.0,1000,1.000,,BATCHES,1,f,t,""
+cmusxugz8000gkz45na8gvkoq,Food Bin,OTHER,11.75,2026-08-01,1.0,1500,0.000,,BATCHES,1,f,t,""

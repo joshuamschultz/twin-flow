@@ -1,0 +1,1987 @@
+# WHAT-IF oven-6-second-baker: 3 per oven and a second baker. Everything else as model.yaml.
+defaults:
+  cycle_time_cv: 0.1
+stocks:
+- name: starter
+  uom: g
+  initial: 6000
+  reorder_point: 2000
+  refill_to: 6000
+  lead_time: 36000
+machines:
+- name: bench_m
+- name: tub_m
+- name: rest_m
+- name: fridge_m
+- name: score_m
+- name: oven_m
+- name: rack_m
+- name: pack_m
+labor:
+  pools:
+  - name: bakers
+    headcount: 2
+    skills:
+    - bake
+    calendar:
+      timezone: America/Chicago
+      origin: '2026-09-28T04:00:00-05:00'
+      weekly:
+      - days: &id001
+        - mon
+        - tue
+        - wed
+        - thu
+        - fri
+        - sat
+        start: 04:00
+        end: '11:00'
+      - days: *id001
+        start: '13:00'
+        end: '15:00'
+      - days: *id001
+        start: '18:00'
+        end: '20:00'
+part_types:
+- name: starter
+  uom: g
+  attributes: {}
+- name: order_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: mix_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: bulk_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: preshape_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: rest_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: shape_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: proof_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: score_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: bake_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: cool_cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: cinnamon_sugar
+  uom: loaf
+  attributes: {}
+- name: order_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: mix_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: bulk_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: preshape_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: rest_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: shape_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: proof_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: score_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: bake_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: cool_apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: apple_cinnamon
+  uom: loaf
+  attributes: {}
+- name: order_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: mix_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: bulk_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: preshape_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: rest_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: shape_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: proof_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: score_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: bake_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: cool_chili_crunch
+  uom: loaf
+  attributes: {}
+- name: chili_crunch
+  uom: loaf
+  attributes: {}
+- name: order_original
+  uom: loaf
+  attributes: {}
+- name: mix_original
+  uom: loaf
+  attributes: {}
+- name: bulk_original
+  uom: loaf
+  attributes: {}
+- name: preshape_original
+  uom: loaf
+  attributes: {}
+- name: rest_original
+  uom: loaf
+  attributes: {}
+- name: shape_original
+  uom: loaf
+  attributes: {}
+- name: proof_original
+  uom: loaf
+  attributes: {}
+- name: score_original
+  uom: loaf
+  attributes: {}
+- name: bake_original
+  uom: loaf
+  attributes: {}
+- name: cool_original
+  uom: loaf
+  attributes: {}
+- name: original
+  uom: loaf
+  attributes: {}
+- name: order_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: mix_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: bulk_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: preshape_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: rest_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: shape_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: proof_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: score_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: bake_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: cool_garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: garlic_rosemary
+  uom: loaf
+  attributes: {}
+- name: order_honey_oat
+  uom: loaf
+  attributes: {}
+- name: mix_honey_oat
+  uom: loaf
+  attributes: {}
+- name: bulk_honey_oat
+  uom: loaf
+  attributes: {}
+- name: preshape_honey_oat
+  uom: loaf
+  attributes: {}
+- name: rest_honey_oat
+  uom: loaf
+  attributes: {}
+- name: shape_honey_oat
+  uom: loaf
+  attributes: {}
+- name: proof_honey_oat
+  uom: loaf
+  attributes: {}
+- name: score_honey_oat
+  uom: loaf
+  attributes: {}
+- name: bake_honey_oat
+  uom: loaf
+  attributes: {}
+- name: cool_honey_oat
+  uom: loaf
+  attributes: {}
+- name: honey_oat
+  uom: loaf
+  attributes: {}
+- name: order_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: mix_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: bulk_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: preshape_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: rest_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: shape_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: proof_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: score_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: bake_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: cool_blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: blueberry_lemon
+  uom: loaf
+  attributes: {}
+- name: order_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: mix_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: bulk_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: preshape_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: rest_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: shape_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: proof_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: score_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: bake_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: cool_jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: jalapeno_cheddar
+  uom: loaf
+  attributes: {}
+- name: order_pumpkin
+  uom: loaf
+  attributes: {}
+- name: mix_pumpkin
+  uom: loaf
+  attributes: {}
+- name: bulk_pumpkin
+  uom: loaf
+  attributes: {}
+- name: preshape_pumpkin
+  uom: loaf
+  attributes: {}
+- name: rest_pumpkin
+  uom: loaf
+  attributes: {}
+- name: shape_pumpkin
+  uom: loaf
+  attributes: {}
+- name: proof_pumpkin
+  uom: loaf
+  attributes: {}
+- name: score_pumpkin
+  uom: loaf
+  attributes: {}
+- name: bake_pumpkin
+  uom: loaf
+  attributes: {}
+- name: cool_pumpkin
+  uom: loaf
+  attributes: {}
+- name: pumpkin
+  uom: loaf
+  attributes: {}
+locations:
+- name: mix_cinnamon_sugar
+  consumes:
+  - thing: order_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 400
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_cinnamon_sugar
+  consumes:
+  - thing: mix_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_cinnamon_sugar
+  consumes:
+  - thing: bulk_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_cinnamon_sugar
+  consumes:
+  - thing: preshape_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_cinnamon_sugar
+  consumes:
+  - thing: rest_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_cinnamon_sugar
+  consumes:
+  - thing: shape_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_cinnamon_sugar
+  consumes:
+  - thing: proof_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_cinnamon_sugar
+  consumes:
+  - thing: score_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_cinnamon_sugar
+  consumes:
+  - thing: bake_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_cinnamon_sugar
+  consumes:
+  - thing: cool_cinnamon_sugar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cinnamon_sugar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: mix_apple_cinnamon
+  consumes:
+  - thing: order_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 400
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_apple_cinnamon
+  consumes:
+  - thing: mix_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_apple_cinnamon
+  consumes:
+  - thing: bulk_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_apple_cinnamon
+  consumes:
+  - thing: preshape_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_apple_cinnamon
+  consumes:
+  - thing: rest_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_apple_cinnamon
+  consumes:
+  - thing: shape_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_apple_cinnamon
+  consumes:
+  - thing: proof_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_apple_cinnamon
+  consumes:
+  - thing: score_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_apple_cinnamon
+  consumes:
+  - thing: bake_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_apple_cinnamon
+  consumes:
+  - thing: cool_apple_cinnamon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: apple_cinnamon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: mix_chili_crunch
+  consumes:
+  - thing: order_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 200
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_chili_crunch
+  consumes:
+  - thing: mix_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_chili_crunch
+  consumes:
+  - thing: bulk_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_chili_crunch
+  consumes:
+  - thing: preshape_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_chili_crunch
+  consumes:
+  - thing: rest_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_chili_crunch
+  consumes:
+  - thing: shape_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_chili_crunch
+  consumes:
+  - thing: proof_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_chili_crunch
+  consumes:
+  - thing: score_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_chili_crunch
+  consumes:
+  - thing: bake_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_chili_crunch
+  consumes:
+  - thing: cool_chili_crunch
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: chili_crunch
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: mix_original
+  consumes:
+  - thing: order_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 600
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_original
+  consumes:
+  - thing: mix_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_original
+  consumes:
+  - thing: bulk_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_original
+  consumes:
+  - thing: preshape_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_original
+  consumes:
+  - thing: rest_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_original
+  consumes:
+  - thing: shape_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_original
+  consumes:
+  - thing: proof_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_original
+  consumes:
+  - thing: score_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_original
+  consumes:
+  - thing: bake_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_original
+  consumes:
+  - thing: cool_original
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: original
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: mix_garlic_rosemary
+  consumes:
+  - thing: order_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 600
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_garlic_rosemary
+  consumes:
+  - thing: mix_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_garlic_rosemary
+  consumes:
+  - thing: bulk_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_garlic_rosemary
+  consumes:
+  - thing: preshape_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_garlic_rosemary
+  consumes:
+  - thing: rest_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_garlic_rosemary
+  consumes:
+  - thing: shape_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_garlic_rosemary
+  consumes:
+  - thing: proof_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_garlic_rosemary
+  consumes:
+  - thing: score_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_garlic_rosemary
+  consumes:
+  - thing: bake_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_garlic_rosemary
+  consumes:
+  - thing: cool_garlic_rosemary
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: garlic_rosemary
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: mix_honey_oat
+  consumes:
+  - thing: order_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 400
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_honey_oat
+  consumes:
+  - thing: mix_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_honey_oat
+  consumes:
+  - thing: bulk_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_honey_oat
+  consumes:
+  - thing: preshape_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_honey_oat
+  consumes:
+  - thing: rest_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_honey_oat
+  consumes:
+  - thing: shape_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_honey_oat
+  consumes:
+  - thing: proof_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_honey_oat
+  consumes:
+  - thing: score_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_honey_oat
+  consumes:
+  - thing: bake_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_honey_oat
+  consumes:
+  - thing: cool_honey_oat
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: honey_oat
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: mix_blueberry_lemon
+  consumes:
+  - thing: order_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 300
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_blueberry_lemon
+  consumes:
+  - thing: mix_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_blueberry_lemon
+  consumes:
+  - thing: bulk_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_blueberry_lemon
+  consumes:
+  - thing: preshape_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_blueberry_lemon
+  consumes:
+  - thing: rest_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_blueberry_lemon
+  consumes:
+  - thing: shape_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_blueberry_lemon
+  consumes:
+  - thing: proof_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_blueberry_lemon
+  consumes:
+  - thing: score_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_blueberry_lemon
+  consumes:
+  - thing: bake_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_blueberry_lemon
+  consumes:
+  - thing: cool_blueberry_lemon
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: blueberry_lemon
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: mix_jalapeno_cheddar
+  consumes:
+  - thing: order_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 200
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_jalapeno_cheddar
+  consumes:
+  - thing: mix_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_jalapeno_cheddar
+  consumes:
+  - thing: bulk_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_jalapeno_cheddar
+  consumes:
+  - thing: preshape_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_jalapeno_cheddar
+  consumes:
+  - thing: rest_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_jalapeno_cheddar
+  consumes:
+  - thing: shape_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_jalapeno_cheddar
+  consumes:
+  - thing: proof_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_jalapeno_cheddar
+  consumes:
+  - thing: score_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_jalapeno_cheddar
+  consumes:
+  - thing: bake_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_jalapeno_cheddar
+  consumes:
+  - thing: cool_jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: jalapeno_cheddar
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: mix_pumpkin
+  consumes:
+  - thing: order_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: mix_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 960
+  machine: bench_m
+  setup_key: grp_bench
+  material:
+    stock: starter
+    qty: 400
+    uom: g
+  labor_skill: bake
+  shift_crossing: pause
+- name: bulk_pumpkin
+  consumes:
+  - thing: mix_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bulk_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 54000
+  machine: tub_m
+  capacity: 14
+  setup_key: grp_tub
+  labor_skill: null
+- name: preshape_pumpkin
+  consumes:
+  - thing: bulk_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: preshape_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: rest_pumpkin
+  consumes:
+  - thing: preshape_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: rest_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 1800
+  machine: rest_m
+  capacity: 30
+  setup_key: grp_rest
+  labor_skill: null
+- name: shape_pumpkin
+  consumes:
+  - thing: rest_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: shape_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.01
+  machine: bench_m
+  setup_key: grp_bench
+  dispatch: edd
+  split_output: true
+  labor_skill: bake
+  shift_crossing: pause
+- name: proof_pumpkin
+  consumes:
+  - thing: shape_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: proof_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 43200
+  machine: fridge_m
+  capacity: 48
+  setup_key: grp_fridge
+  labor_skill: null
+- name: score_pumpkin
+  consumes:
+  - thing: proof_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: score_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 60
+  machine: score_m
+  setup_key: grp_score
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+- name: bake_pumpkin
+  consumes:
+  - thing: score_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: bake_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 2100
+  machine: oven_m
+  capacity: 6
+  setup_key: grp_oven
+  dispatch: edd
+  labor_skill: null
+- name: cool_pumpkin
+  consumes:
+  - thing: bake_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: cool_pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: batch_hold
+    seconds: 7200
+  machine: rack_m
+  capacity: 60
+  setup_key: grp_rack
+  labor_skill: null
+- name: pack_pumpkin
+  consumes:
+  - thing: cool_pumpkin
+    qty: 1
+    uom: loaf
+  emits:
+  - thing: pumpkin
+    qty: 1
+    uom: loaf
+  time_model:
+    kind: rate_based
+    rate: 0.02
+  machine: pack_m
+  setup_key: grp_pack
+  dispatch: edd
+  labor_skill: bake
+  shift_crossing: pause
+routing:
+- part: cinnamon_sugar
+  steps:
+  - mix_cinnamon_sugar
+  - bulk_cinnamon_sugar
+  - preshape_cinnamon_sugar
+  - rest_cinnamon_sugar
+  - shape_cinnamon_sugar
+  - proof_cinnamon_sugar
+  - score_cinnamon_sugar
+  - bake_cinnamon_sugar
+  - cool_cinnamon_sugar
+  - pack_cinnamon_sugar
+- part: apple_cinnamon
+  steps:
+  - mix_apple_cinnamon
+  - bulk_apple_cinnamon
+  - preshape_apple_cinnamon
+  - rest_apple_cinnamon
+  - shape_apple_cinnamon
+  - proof_apple_cinnamon
+  - score_apple_cinnamon
+  - bake_apple_cinnamon
+  - cool_apple_cinnamon
+  - pack_apple_cinnamon
+- part: chili_crunch
+  steps:
+  - mix_chili_crunch
+  - bulk_chili_crunch
+  - preshape_chili_crunch
+  - rest_chili_crunch
+  - shape_chili_crunch
+  - proof_chili_crunch
+  - score_chili_crunch
+  - bake_chili_crunch
+  - cool_chili_crunch
+  - pack_chili_crunch
+- part: original
+  steps:
+  - mix_original
+  - bulk_original
+  - preshape_original
+  - rest_original
+  - shape_original
+  - proof_original
+  - score_original
+  - bake_original
+  - cool_original
+  - pack_original
+- part: garlic_rosemary
+  steps:
+  - mix_garlic_rosemary
+  - bulk_garlic_rosemary
+  - preshape_garlic_rosemary
+  - rest_garlic_rosemary
+  - shape_garlic_rosemary
+  - proof_garlic_rosemary
+  - score_garlic_rosemary
+  - bake_garlic_rosemary
+  - cool_garlic_rosemary
+  - pack_garlic_rosemary
+- part: honey_oat
+  steps:
+  - mix_honey_oat
+  - bulk_honey_oat
+  - preshape_honey_oat
+  - rest_honey_oat
+  - shape_honey_oat
+  - proof_honey_oat
+  - score_honey_oat
+  - bake_honey_oat
+  - cool_honey_oat
+  - pack_honey_oat
+- part: blueberry_lemon
+  steps:
+  - mix_blueberry_lemon
+  - bulk_blueberry_lemon
+  - preshape_blueberry_lemon
+  - rest_blueberry_lemon
+  - shape_blueberry_lemon
+  - proof_blueberry_lemon
+  - score_blueberry_lemon
+  - bake_blueberry_lemon
+  - cool_blueberry_lemon
+  - pack_blueberry_lemon
+- part: jalapeno_cheddar
+  steps:
+  - mix_jalapeno_cheddar
+  - bulk_jalapeno_cheddar
+  - preshape_jalapeno_cheddar
+  - rest_jalapeno_cheddar
+  - shape_jalapeno_cheddar
+  - proof_jalapeno_cheddar
+  - score_jalapeno_cheddar
+  - bake_jalapeno_cheddar
+  - cool_jalapeno_cheddar
+  - pack_jalapeno_cheddar
+- part: pumpkin
+  steps:
+  - mix_pumpkin
+  - bulk_pumpkin
+  - preshape_pumpkin
+  - rest_pumpkin
+  - shape_pumpkin
+  - proof_pumpkin
+  - score_pumpkin
+  - bake_pumpkin
+  - cool_pumpkin
+  - pack_pumpkin
+processes: []
+bom: []

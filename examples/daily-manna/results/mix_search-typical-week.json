@@ -1,0 +1,240 @@
+{
+ "best": {
+  "Mon": "18:00 three days before",
+  "Tue": "18:00 two days before",
+  "Wed": "13:00 two days before",
+  "Fri": "13:00 two days before",
+  "Sat": "13:00 two days before"
+ },
+ "combined": {
+  "loaves": 49,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 98.5,
+  "late_loaves_avg": 0.8,
+  "late_loaves_worst": 6,
+  "hours_late_median": 0.3,
+  "baker_hours_per_week": 8.9,
+  "wait_h": {
+   "baker": 62.1,
+   "oven": 0.9,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 12.4,
+  "stale_pct": 1.9
+ },
+ "tried": [
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "04:00 three days before",
+   "on_time_pct": 100.0,
+   "stale_pct": 30.8
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "18:00 three days before",
+   "on_time_pct": 100.0,
+   "stale_pct": 20.3
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "04:00 two days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "13:00 two days before",
+   "on_time_pct": 87.8,
+   "stale_pct": 16.4
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "18:00 two days before",
+   "on_time_pct": 87.8,
+   "stale_pct": 16.7
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "04:00 the day before",
+   "on_time_pct": 87.8,
+   "stale_pct": 14.3
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "04:00 three days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 29.3
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "18:00 three days before",
+   "on_time_pct": 94.1,
+   "stale_pct": 28.3
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "04:00 two days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "13:00 two days before",
+   "on_time_pct": 93.7,
+   "stale_pct": 10.1
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "18:00 two days before",
+   "on_time_pct": 93.7,
+   "stale_pct": 9.5
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "04:00 the day before",
+   "on_time_pct": 77.3,
+   "stale_pct": 8.7
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "04:00 three days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "18:00 three days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "04:00 two days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "13:00 two days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 11.3
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "18:00 two days before",
+   "on_time_pct": 85.8,
+   "stale_pct": 11.5
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "04:00 the day before",
+   "on_time_pct": 69.3,
+   "stale_pct": 11.0
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "04:00 three days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 25.7
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "18:00 three days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 24.9
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "04:00 two days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "13:00 two days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 14.1
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "18:00 two days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 15.4
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "04:00 the day before",
+   "on_time_pct": 83.7,
+   "stale_pct": 12.6
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "04:00 three days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 51.1
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "18:00 three days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 50.5
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "04:00 two days before",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "13:00 two days before",
+   "on_time_pct": 91.9,
+   "stale_pct": 14.9
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "18:00 two days before",
+   "on_time_pct": 59.0,
+   "stale_pct": 14.9
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "04:00 the day before",
+   "on_time_pct": 56.7,
+   "stale_pct": 14.9
+  }
+ ]
+}

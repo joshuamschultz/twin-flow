@@ -1,0 +1,537 @@
+{
+ "scenarios": [
+  {
+   "scenario": "replay: real Oct-Dec",
+   "loaves": 416,
+   "weeks": 10.31,
+   "on_time_loaves_pct": 82.0,
+   "late_loaves_avg": 74.8,
+   "late_loaves_worst": 91,
+   "hours_late_median": 6.5,
+   "baker_hours_per_week": 6.7,
+   "wait_h": {
+    "baker": 147.9,
+    "oven": 2.1,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 13.3,
+   "stale_pct": 24.4
+  },
+  {
+   "scenario": "replay: app hours only (04-09)",
+   "loaves": 416,
+   "weeks": 10.31,
+   "on_time_loaves_pct": 31.6,
+   "late_loaves_avg": 284.5,
+   "late_loaves_worst": 291,
+   "hours_late_median": 45.0,
+   "baker_hours_per_week": 6.7,
+   "wait_h": {
+    "baker": 349.7,
+    "oven": 3.5,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 1.6,
+   "stale_pct": 13.2
+  },
+  {
+   "scenario": "replay, mix at 1pm",
+   "loaves": 416,
+   "weeks": 10.26,
+   "on_time_loaves_pct": 71.9,
+   "late_loaves_avg": 116.9,
+   "late_loaves_worst": 136,
+   "hours_late_median": 19.6,
+   "baker_hours_per_week": 6.7,
+   "wait_h": {
+    "baker": 153.8,
+    "oven": 2.8,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 11.7,
+   "stale_pct": 13.5
+  },
+  {
+   "scenario": "replay, mix at 6pm",
+   "loaves": 416,
+   "weeks": 10.23,
+   "on_time_loaves_pct": 40.1,
+   "late_loaves_avg": 249.1,
+   "late_loaves_worst": 262,
+   "hours_late_median": 3.1,
+   "baker_hours_per_week": 6.7,
+   "wait_h": {
+    "baker": 126.5,
+    "oven": 3.7,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 2.1,
+   "stale_pct": 13.3
+  },
+  {
+   "scenario": "replay, mix 6pm 3 days out",
+   "loaves": 416,
+   "weeks": 10.37,
+   "on_time_loaves_pct": 95.0,
+   "late_loaves_avg": 20.8,
+   "late_loaves_worst": 32,
+   "hours_late_median": 0.9,
+   "baker_hours_per_week": 6.6,
+   "wait_h": {
+    "baker": 145.4,
+    "oven": 3.3,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 25.2,
+   "stale_pct": 63.7
+  },
+  {
+   "scenario": "typical week, mix at 1pm",
+   "loaves": 49,
+   "weeks": 1.0,
+   "on_time_loaves_pct": 86.2,
+   "late_loaves_avg": 6.8,
+   "late_loaves_worst": 12,
+   "hours_late_median": 19.7,
+   "baker_hours_per_week": 9.5,
+   "wait_h": {
+    "baker": 69.2,
+    "oven": 1.2,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 12.4,
+   "stale_pct": 0.0
+  },
+  {
+   "scenario": "typical week, mix at 6pm",
+   "loaves": 49,
+   "weeks": 1.0,
+   "on_time_loaves_pct": 51.5,
+   "late_loaves_avg": 23.8,
+   "late_loaves_worst": 26,
+   "hours_late_median": 1.7,
+   "baker_hours_per_week": 9.4,
+   "wait_h": {
+    "baker": 55.2,
+    "oven": 1.6,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 2.7,
+   "stale_pct": 0.0
+  },
+  {
+   "scenario": "typical, mix 6pm 3 days out",
+   "loaves": 49,
+   "weeks": 1.08,
+   "on_time_loaves_pct": 99.4,
+   "late_loaves_avg": 0.3,
+   "late_loaves_worst": 2,
+   "hours_late_median": 0.0,
+   "baker_hours_per_week": 8.7,
+   "wait_h": {
+    "baker": 65.2,
+    "oven": 1.3,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 25.4,
+   "stale_pct": 72.3
+  },
+  {
+   "scenario": "busy real week (Nov 9)",
+   "loaves": 70,
+   "weeks": 1.0,
+   "on_time_loaves_pct": 99.3,
+   "late_loaves_avg": 0.5,
+   "late_loaves_worst": 10,
+   "hours_late_median": 0.2,
+   "baker_hours_per_week": 10.7,
+   "wait_h": {
+    "baker": 71.0,
+    "oven": 1.9,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 12.3,
+   "stale_pct": 17.4
+  },
+  {
+   "scenario": "typical week",
+   "loaves": 49,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 93.5,
+   "late_loaves_avg": 3.2,
+   "late_loaves_worst": 6,
+   "hours_late_median": 19.8,
+   "baker_hours_per_week": 9.3,
+   "wait_h": {
+    "baker": 75.3,
+    "oven": 0.7,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 13.4,
+   "stale_pct": 17.4
+  },
+  {
+   "scenario": "typical week, no evening window",
+   "loaves": 49,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 38.3,
+   "late_loaves_avg": 30.2,
+   "late_loaves_worst": 35,
+   "hours_late_median": 1.4,
+   "baker_hours_per_week": 9.2,
+   "wait_h": {
+    "baker": 118.9,
+    "oven": 1.7,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 2.3,
+   "stale_pct": 0.0
+  },
+  {
+   "scenario": "typical week, 1 loaf per oven",
+   "loaves": 49,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 93.1,
+   "late_loaves_avg": 3.4,
+   "late_loaves_worst": 6,
+   "hours_late_median": 19.8,
+   "baker_hours_per_week": 9.2,
+   "wait_h": {
+    "baker": 73.0,
+    "oven": 2.3,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 12.9,
+   "stale_pct": 16.1
+  },
+  {
+   "scenario": "growth 1.5x",
+   "loaves": 78,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 92.5,
+   "late_loaves_avg": 5.8,
+   "late_loaves_worst": 9,
+   "hours_late_median": 20.0,
+   "baker_hours_per_week": 12.0,
+   "wait_h": {
+    "baker": 73.9,
+    "oven": 1.5,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 13.2,
+   "stale_pct": 16.0
+  },
+  {
+   "scenario": "growth 1.5x, 3 per oven",
+   "loaves": 78,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 92.5,
+   "late_loaves_avg": 5.8,
+   "late_loaves_worst": 9,
+   "hours_late_median": 19.9,
+   "baker_hours_per_week": 12.0,
+   "wait_h": {
+    "baker": 74.1,
+    "oven": 0.7,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 13.3,
+   "stale_pct": 16.3
+  },
+  {
+   "scenario": "growth 1.5x, second baker",
+   "loaves": 78,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 93.7,
+   "late_loaves_avg": 5.0,
+   "late_loaves_worst": 9,
+   "hours_late_median": 19.6,
+   "baker_hours_per_week": 12.1,
+   "wait_h": {
+    "baker": 73.9,
+    "oven": 1.8,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 12.9,
+   "stale_pct": 14.4
+  },
+  {
+   "scenario": "growth 2x",
+   "loaves": 98,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 90.5,
+   "late_loaves_avg": 9.3,
+   "late_loaves_worst": 18,
+   "hours_late_median": 20.1,
+   "baker_hours_per_week": 14.4,
+   "wait_h": {
+    "baker": 76.9,
+    "oven": 2.2,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 12.4,
+   "stale_pct": 10.3
+  },
+  {
+   "scenario": "growth 2x, 3 per oven",
+   "loaves": 98,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 91.1,
+   "late_loaves_avg": 8.7,
+   "late_loaves_worst": 18,
+   "hours_late_median": 20.1,
+   "baker_hours_per_week": 14.3,
+   "wait_h": {
+    "baker": 78.1,
+    "oven": 1.0,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 13.0,
+   "stale_pct": 10.7
+  },
+  {
+   "scenario": "growth 2x, third oven (8 slots)",
+   "loaves": 98,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 90.9,
+   "late_loaves_avg": 8.9,
+   "late_loaves_worst": 18,
+   "hours_late_median": 20.1,
+   "baker_hours_per_week": 14.3,
+   "wait_h": {
+    "baker": 78.7,
+    "oven": 0.6,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 13.2,
+   "stale_pct": 10.6
+  },
+  {
+   "scenario": "growth 2x, second baker",
+   "loaves": 98,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 93.3,
+   "late_loaves_avg": 6.6,
+   "late_loaves_worst": 12,
+   "hours_late_median": 19.7,
+   "baker_hours_per_week": 14.1,
+   "wait_h": {
+    "baker": 73.1,
+    "oven": 2.3,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 12.5,
+   "stale_pct": 12.4
+  },
+  {
+   "scenario": "growth 2x, 3 per oven + 2nd baker",
+   "loaves": 98,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 93.1,
+   "late_loaves_avg": 6.8,
+   "late_loaves_worst": 12,
+   "hours_late_median": 19.7,
+   "baker_hours_per_week": 14.1,
+   "wait_h": {
+    "baker": 74.7,
+    "oven": 1.2,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "fridge": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 12.8,
+   "stale_pct": 12.4
+  },
+  {
+   "scenario": "growth 2x, fridge 24",
+   "loaves": 98,
+   "weeks": 1.02,
+   "on_time_loaves_pct": 84.7,
+   "late_loaves_avg": 15,
+   "late_loaves_worst": 30,
+   "hours_late_median": 2.1,
+   "baker_hours_per_week": 14.4,
+   "wait_h": {
+    "baker": 76.5,
+    "fridge": 1.8,
+    "oven": 1.7,
+    "tubs": 0.0,
+    "bench space": 0.0,
+    "rack": 0.0
+   },
+   "baked_h_before_due_median": 12.4,
+   "stale_pct": 10.3
+  }
+ ],
+ "economics": {
+  "labor_per_loaf": 3.8,
+  "power_per_loaf": 0.17,
+  "oven_wear_per_loaf": 0.38,
+  "card_fee_per_retail_loaf": 0.53,
+  "labor_rate": 20.0,
+  "breads": {
+   "Cinnamon Sugar": {
+    "ingredients": 2.3000000000000003,
+    "cost_before_labor": 2.85,
+    "cost_with_labor": 6.64,
+    "retail_price": 15.0,
+    "retail_margin": 7.83,
+    "wholesale_price": 12.0,
+    "wholesale_margin": 5.36
+   },
+   "Apple Cinnamon": {
+    "ingredients": 3.47,
+    "cost_before_labor": 4.02,
+    "cost_with_labor": 7.81,
+    "retail_price": 15.0,
+    "retail_margin": 6.66,
+    "wholesale_price": 12.0,
+    "wholesale_margin": 4.19
+   },
+   "Chili Crunch, Cheddar, Scallions": {
+    "ingredients": 1.37,
+    "cost_before_labor": 1.92,
+    "cost_with_labor": 5.71,
+    "retail_price": 15.0,
+    "retail_margin": 8.76,
+    "wholesale_price": 12.0,
+    "wholesale_margin": 6.29
+   },
+   "Original": {
+    "ingredients": 1.35,
+    "cost_before_labor": 1.9,
+    "cost_with_labor": 5.69,
+    "retail_price": 12.0,
+    "retail_margin": 5.78,
+    "wholesale_price": 10.0,
+    "wholesale_margin": 4.31
+   },
+   "Roasted Garlic Rosemary": {
+    "ingredients": 2.26,
+    "cost_before_labor": 2.81,
+    "cost_with_labor": 6.6,
+    "retail_price": 13.0,
+    "retail_margin": 5.87,
+    "wholesale_price": 12.0,
+    "wholesale_margin": 5.4
+   },
+   "Honey & Oat": {
+    "ingredients": 4.949999999999999,
+    "cost_before_labor": 5.5,
+    "cost_with_labor": 9.29,
+    "retail_price": 12.0,
+    "retail_margin": 2.18,
+    "wholesale_price": 12.0,
+    "wholesale_margin": 2.71
+   },
+   "Blueberry Lemon": {
+    "ingredients": 1.96,
+    "cost_before_labor": 2.51,
+    "cost_with_labor": 6.3,
+    "retail_price": 14.0,
+    "retail_margin": 7.17,
+    "wholesale_price": 12.0,
+    "wholesale_margin": 5.7
+   },
+   "Jalape\u00f1o Cheddar": {
+    "ingredients": 4.89,
+    "cost_before_labor": 5.44,
+    "cost_with_labor": 9.23,
+    "retail_price": 12.0,
+    "retail_margin": 2.24,
+    "wholesale_price": 12.0,
+    "wholesale_margin": 2.77
+   },
+   "Pumpkin Cinnamon Sugar": {
+    "ingredients": 3.48,
+    "cost_before_labor": 4.03,
+    "cost_with_labor": 7.82,
+    "retail_price": 15.0,
+    "retail_margin": 6.65,
+    "wholesale_price": 12.0,
+    "wholesale_margin": 4.18
+   }
+  },
+  "history": {
+   "retail_loaves": 105,
+   "retail_revenue": 1390.0,
+   "retail_orders": 51,
+   "wholesale_loaves": 337,
+   "wholesale_revenue": 3670.0,
+   "wholesale_by_account": {
+    "Milk + Honey": 207,
+    "The Henry Coffee": 130
+   },
+   "loaves_by_bread": {
+    "Original": 197,
+    "Roasted Garlic Rosemary": 79,
+    "Pumpkin Cinnamon Sugar": 62,
+    "Jalape\u00f1o Cheddar": 43,
+    "Apple Cinnamon": 28,
+    "Blueberry Lemon": 14,
+    "Cinnamon Sugar": 10,
+    "Chili Crunch, Cheddar, Scallions": 7,
+    "Honey & Oat": 2
+   },
+   "purchases_total": 859.19
+  }
+ }
+}

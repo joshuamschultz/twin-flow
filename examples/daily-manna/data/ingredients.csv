@@ -1,0 +1,23 @@
+id,name,category,baseUnit,onHand,avgCost,reorderPoint,preferredVendor,shelfLifeDays,isActive
+cmv2tc3g7000qs0455b5ylnd7,Rosemary,ADD_IN,GRAM,80.000,-0.068192,3.000,"",,t
+cmusw9uov0001o345q17lbtvq,King Arthur Bread Flour,FLOUR,GRAM,-8807.226,0.009363,5443.000,Costco,,t
+cmusxkly60004kz45mrem8rv2,Water,ADD_IN,GRAM,-89518.677,0.000000,,"",,t
+cmuswkao0000jo3452fesp1ds,Bread Cover,OTHER,EACH,130.000,0.057692,20.000,Amazon,,t
+cmuswdwow0007o345f0sbqbfe,French Grey Sea Salt,SALT,GRAM,-230.695,0.013639,60.000,"",,t
+cmv72w5kh003snx45864038l1,Lemons,ADD_IN,GRAM,30.000,0.166333,10.000,"HEB, Costco",,t
+cmv9ggfyd004rnx45kdrgzlne,Sharp Cheddar Cheese,ADD_IN,GRAM,-3606.000,-0.033932,200.000,"",,t
+cmvcaof8k0039mx456sz7ocs9,Jalapeno,ADD_IN,GRAM,-750.000,0.005446,40.000,"",,t
+cmuswhfkg000do3454a3mr3jj,Bread Bag,PACKAGING,EACH,-55.000,0.050466,20.000,Amazon,,t
+cmuvjx9qv001bo3457f0lvobb,Blueberries,ADD_IN,EACH,2.000,8.990000,0.500,"HEB, Wholefoods",,t
+cmv0w7sml000hmn4533qz73t6,Maple Syrup,SWEETENER,GRAM,258.569,-0.004073,200.000,"",,t
+cmv0w4tw5000bmn45fhm134ru,Pumpkin Puree,OTHER,EACH,0.000,0.000000,,"",,t
+cmve7b5nl0071mx45hs9tj2zk,Organic Pumpkin Puree,OTHER,GRAM,500.000,0.013700,100.000,Costco,,t
+cmwaouz1i007no545yh0v6fy1,Apples,OTHER,GRAM,1948.739,0.003577,400.000,"",,t
+cmwaorji9007ho545vagym8c7,Apple Cider,OTHER,GRAM,478.739,0.003301,650.000,"",,t
+cmv0w72o9000fmn452bawoai5,Ground Cinnamon,ADD_IN,GRAM,-160.750,0.019802,,"",,t
+cmv0w6hjq000dmn45ksjgsjvs,Coconut Sugar,SWEETENER,GRAM,-1660.111,0.000570,60.000,"",,t
+cmvs0ymc500n1px45suasm6dn,Honey,OTHER,GRAM,440.000,0.023196,50.000,"",,t
+cmvs0x41k00mvpx456oe8k0tf,Rolled Oats,OTHER,GRAM,860.000,0.009980,100.000,"",,t
+cmuswmz3k000po345eoyir71b,Bannenton Liner,OTHER,EACH,136.000,0.150000,20.000,Amazon,,t
+cmve76hsu006vmx45kp5d516p,Pumpkin Spice,ADD_IN,GRAM,-68.750,0.013950,20.000,"",,t
+cmv2tbhdk000os045q6sit2a5,Garlic,ADD_IN,GRAM,130.000,0.005898,20.000,"",,t
