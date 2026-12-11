@@ -1,117 +1,83 @@
 {
+ "typical-week.csv model.yaml": {
+  "loaves": 49,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 96.9,
+  "late_loaves_avg": 1.5,
+  "late_loaves_worst": 11,
+  "hours_late_median": 0.2,
+  "baker_hours_per_week": 8.7,
+  "wait_h": {
+   "baker": 62.5,
+   "oven": 1.0,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 11.9,
+  "stale_pct": 9.4,
+  "overferment_pct": 10.2
+ },
  "growth-1.5x.csv model.yaml": {
   "loaves": 78,
   "weeks": 1.08,
-  "on_time_loaves_pct": 98.7,
-  "late_loaves_avg": 1.1,
-  "late_loaves_worst": 6,
-  "hours_late_median": 0.3,
-  "baker_hours_per_week": 11.4,
+  "on_time_loaves_pct": 96.9,
+  "late_loaves_avg": 2.4,
+  "late_loaves_worst": 12,
+  "hours_late_median": 0.4,
+  "baker_hours_per_week": 11.3,
   "wait_h": {
-   "baker": 60.0,
-   "oven": 2.1,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 12.2,
-  "stale_pct": 1.9
- },
- "growth-2x.csv model.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 89.2,
-  "late_loaves_avg": 10.6,
-  "late_loaves_worst": 18,
-  "hours_late_median": 0.7,
-  "baker_hours_per_week": 13.4,
-  "wait_h": {
-   "baker": 64.0,
-   "oven": 2.6,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 11.0,
-  "stale_pct": 1.8
- },
- "growth-2x.csv variants/fridge-24.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 84.8,
-  "late_loaves_avg": 14.9,
-  "late_loaves_worst": 20,
-  "hours_late_median": 1.6,
-  "baker_hours_per_week": 13.4,
-  "wait_h": {
-   "baker": 62.3,
-   "fridge": 2.9,
-   "oven": 2.1,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 11.0,
-  "stale_pct": 1.8
- },
- "growth-2x.csv variants/no-evening.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 10.3,
-  "late_loaves_avg": 87.9,
-  "late_loaves_worst": 92,
-  "hours_late_median": 5.7,
-  "baker_hours_per_week": 13.4,
-  "wait_h": {
-   "baker": 107.5,
-   "oven": 5.4,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": -0.6,
-  "stale_pct": 0.0
- },
- "typical-week.csv variants/no-evening.yaml": {
-  "loaves": 49,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 19.7,
-  "late_loaves_avg": 39.4,
-  "late_loaves_worst": 43,
-  "hours_late_median": 22.1,
-  "baker_hours_per_week": 8.7,
-  "wait_h": {
-   "baker": 107.6,
-   "oven": 2.4,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 1.5,
-  "stale_pct": 0.0
- },
- "growth-2x.csv variants/oven-6-slots.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 90.8,
-  "late_loaves_avg": 9,
-  "late_loaves_worst": 16,
-  "hours_late_median": 2.7,
-  "baker_hours_per_week": 13.4,
-  "wait_h": {
-   "baker": 65.0,
-   "oven": 1.2,
+   "baker": 60.9,
+   "oven": 2.3,
    "tubs": 0.0,
    "bench space": 0.0,
    "fridge": 0.0,
    "rack": 0.0
   },
   "baked_h_before_due_median": 11.7,
-  "stale_pct": 1.8
+  "stale_pct": 8.7,
+  "overferment_pct": 9.5
+ },
+ "growth-2x.csv model.yaml": {
+  "loaves": 98,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 87.6,
+  "late_loaves_avg": 12.2,
+  "late_loaves_worst": 22,
+  "hours_late_median": 1.0,
+  "baker_hours_per_week": 13.3,
+  "wait_h": {
+   "baker": 63.5,
+   "oven": 2.8,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 11.1,
+  "stale_pct": 8.3,
+  "overferment_pct": 10.9
+ },
+ "growth-2x.csv variants/oven-6-slots.yaml": {
+  "loaves": 98,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 90.2,
+  "late_loaves_avg": 9.6,
+  "late_loaves_worst": 20,
+  "hours_late_median": 2.8,
+  "baker_hours_per_week": 13.3,
+  "wait_h": {
+   "baker": 64.6,
+   "oven": 1.4,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 11.7,
+  "stale_pct": 8.3,
+  "overferment_pct": 10.9
  },
  "growth-2x.csv variants/oven-8-slots.yaml": {
   "loaves": 98,
@@ -119,112 +85,158 @@
   "on_time_loaves_pct": 90.6,
   "late_loaves_avg": 9.2,
   "late_loaves_worst": 16,
-  "hours_late_median": 2.6,
-  "baker_hours_per_week": 13.5,
-  "wait_h": {
-   "baker": 65.7,
-   "oven": 0.6,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 11.8,
-  "stale_pct": 1.8
- },
- "growth-2x.csv variants/second-baker.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 90.6,
-  "late_loaves_avg": 9.2,
-  "late_loaves_worst": 16,
-  "hours_late_median": 2.4,
+  "hours_late_median": 2.9,
   "baker_hours_per_week": 13.4,
   "wait_h": {
-   "baker": 61.5,
-   "oven": 2.6,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 11.8,
-  "stale_pct": 1.8
- },
- "growth-2x.csv variants/oven-6-second-baker.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 92.2,
-  "late_loaves_avg": 7.6,
-  "late_loaves_worst": 16,
-  "hours_late_median": 4.8,
-  "baker_hours_per_week": 13.4,
-  "wait_h": {
-   "baker": 62.8,
-   "oven": 1.3,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 12.3,
-  "stale_pct": 1.8
- },
- "growth-2x.csv variants/afternoon-13-17.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 90.4,
-  "late_loaves_avg": 9.4,
-  "late_loaves_worst": 18,
-  "hours_late_median": 1.4,
-  "baker_hours_per_week": 13.4,
-  "wait_h": {
-   "baker": 55.8,
-   "oven": 1.0,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 12.0,
-  "stale_pct": 1.8
- },
- "growth-2x.csv variants/evening-17-21.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 92.8,
-  "late_loaves_avg": 7.1,
-  "late_loaves_worst": 16,
-  "hours_late_median": 3.3,
-  "baker_hours_per_week": 13.4,
-  "wait_h": {
-   "baker": 49.2,
-   "oven": 1.6,
-   "tubs": 0.0,
-   "bench space": 0.0,
-   "fridge": 0.0,
-   "rack": 0.0
-  },
-  "baked_h_before_due_median": 12.3,
-  "stale_pct": 6.1
- },
- "growth-2x.csv variants/straight-04-20.yaml": {
-  "loaves": 98,
-  "weeks": 1.08,
-  "on_time_loaves_pct": 92.3,
-  "late_loaves_avg": 7.5,
-  "late_loaves_worst": 16,
-  "hours_late_median": 2.5,
-  "baker_hours_per_week": 13.5,
-  "wait_h": {
-   "baker": 51.6,
+   "baker": 65.1,
    "oven": 0.7,
    "tubs": 0.0,
    "bench space": 0.0,
    "fridge": 0.0,
    "rack": 0.0
   },
-  "baked_h_before_due_median": 12.9,
-  "stale_pct": 3.9
+  "baked_h_before_due_median": 11.8,
+  "stale_pct": 8.3,
+  "overferment_pct": 10.9
+ },
+ "growth-2x.csv variants/second-baker.yaml": {
+  "loaves": 98,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 88.9,
+  "late_loaves_avg": 10.9,
+  "late_loaves_worst": 22,
+  "hours_late_median": 1.4,
+  "baker_hours_per_week": 13.4,
+  "wait_h": {
+   "baker": 62.7,
+   "oven": 2.9,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 11.2,
+  "stale_pct": 8.4,
+  "overferment_pct": 10.7
+ },
+ "growth-2x.csv variants/straight-04-20.yaml": {
+  "loaves": 98,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 91.2,
+  "late_loaves_avg": 8.6,
+  "late_loaves_worst": 16,
+  "hours_late_median": 2.1,
+  "baker_hours_per_week": 13.5,
+  "wait_h": {
+   "baker": 52.8,
+   "oven": 1.1,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 13.0,
+  "stale_pct": 9.6,
+  "overferment_pct": 19.1
+ },
+ "growth-2x.csv variants/sunday-evening.yaml": {
+  "loaves": 98,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 89.6,
+  "late_loaves_avg": 10.2,
+  "late_loaves_worst": 22,
+  "hours_late_median": 2.9,
+  "baker_hours_per_week": 13.3,
+  "wait_h": {
+   "baker": 53.5,
+   "oven": 2.8,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 11.8,
+  "stale_pct": 16.2,
+  "overferment_pct": 10.9
+ },
+ "growth-2x.csv variants/fridge-24.yaml": {
+  "loaves": 98,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 82.6,
+  "late_loaves_avg": 17.1,
+  "late_loaves_worst": 26,
+  "hours_late_median": 1.4,
+  "baker_hours_per_week": 13.3,
+  "wait_h": {
+   "baker": 61.7,
+   "fridge": 2.7,
+   "oven": 2.4,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 11.1,
+  "stale_pct": 8.3,
+  "overferment_pct": 10.9
+ },
+ "growth-2x.csv variants/no-evening.yaml": {
+  "loaves": 98,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 8.7,
+  "late_loaves_avg": 89.5,
+  "late_loaves_worst": 94,
+  "hours_late_median": 6.1,
+  "baker_hours_per_week": 13.5,
+  "wait_h": {
+   "baker": 114.1,
+   "oven": 6.2,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": -0.1,
+  "stale_pct": 0.0,
+  "overferment_pct": 54.1
+ },
+ "typical-week.csv variants/no-evening.yaml": {
+  "loaves": 49,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 37.9,
+  "late_loaves_avg": 30.4,
+  "late_loaves_worst": 34,
+  "hours_late_median": 22.1,
+  "baker_hours_per_week": 8.9,
+  "wait_h": {
+   "baker": 114.6,
+   "oven": 2.9,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 1.3,
+  "stale_pct": 0.0,
+  "overferment_pct": 56.5
+ },
+ "typical-week.csv variants/sunday-evening.yaml": {
+  "loaves": 49,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 96.9,
+  "late_loaves_avg": 1.5,
+  "late_loaves_worst": 11,
+  "hours_late_median": 0.2,
+  "baker_hours_per_week": 8.7,
+  "wait_h": {
+   "baker": 53.1,
+   "oven": 1.0,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 12.5,
+  "stale_pct": 16.8,
+  "overferment_pct": 10.0
  }
 }

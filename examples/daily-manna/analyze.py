@@ -75,11 +75,37 @@ def freshness(run_dir: Path, plan: Path) -> dict:
         if lot in due
     ]
     if not ahead:
-        return {"baked_h_before_due_median": None, "stale_pct": None}
+        return {"baked_h_before_due_median": None, "stale_pct": None, "overferment_pct": None}
     return {
         "baked_h_before_due_median": round(statistics.median(ahead), 1),
         "stale_pct": round(100 * sum(a > 24 for a in ahead) / len(ahead), 1),
+        "overferment_pct": overferment_pct(files),
     }
+
+
+# Dough that finishes bulk must be preshaped soon: it sits at room temperature.
+OVERFERMENT_GRACE_S = 2 * 3600
+
+
+def overferment_pct(files: list[Path]) -> float:
+    """Share of batches whose dough waited more than 2 h after bulk before preshape."""
+    import polars as pl
+
+    late = total = 0
+    for f in files:
+        ev = pl.read_parquet(f).select("location_id", "lot_id", "actual_start", "actual_end")
+        bulk_end = {
+            lot: end
+            for loc, lot, end in zip(ev["location_id"], ev["lot_id"], ev["actual_end"], strict=True)
+            if loc.startswith("bulk_")
+        }
+        for loc, lot, start in zip(
+            ev["location_id"], ev["lot_id"], ev["actual_start"], strict=True
+        ):
+            if loc.startswith("preshape_") and lot in bulk_end:
+                total += 1
+                late += start - bulk_end[lot] > OVERFERMENT_GRACE_S
+    return round(100 * late / total, 1) if total else 0.0
 
 
 def summarize(detail: dict, kpis: dict, plan: Path, reps: int) -> dict:
@@ -302,7 +328,7 @@ def main() -> None:
             f"{name:36s} {res['loaves']:4d} loaves  on-time {res['on_time_loaves_pct']:5.1f}%  "
             f"late {res['late_loaves_avg']:5.1f} (worst {res['late_loaves_worst']})  "
             f"baker {res['baker_hours_per_week']:4.1f} h/wk  "
-            f"fresh {res['baked_h_before_due_median']}h stale {res['stale_pct']}%  waits: {w}"
+            f"stale {res['stale_pct']}% overferment {res['overferment_pct']}%  waits: {w}"
         )
     with open(OUT / "scenarios.csv", "w", newline="") as fh:
         flat = [

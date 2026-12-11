@@ -18,7 +18,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 13.3,
-   "stale_pct": 24.4
+   "stale_pct": 24.4,
+   "overferment_pct": 40.2
   },
   {
    "scenario": "replay: app hours only (04-09)",
@@ -38,7 +39,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 1.6,
-   "stale_pct": 13.2
+   "stale_pct": 13.2,
+   "overferment_pct": 100.0
   },
   {
    "scenario": "replay, mix at 1pm",
@@ -58,7 +60,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 11.7,
-   "stale_pct": 13.5
+   "stale_pct": 13.5,
+   "overferment_pct": 32.5
   },
   {
    "scenario": "replay, mix at 6pm",
@@ -78,7 +81,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 2.1,
-   "stale_pct": 13.3
+   "stale_pct": 13.3,
+   "overferment_pct": 30.2
   },
   {
    "scenario": "replay, mix 6pm 3 days out",
@@ -98,7 +102,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 25.2,
-   "stale_pct": 63.7
+   "stale_pct": 63.7,
+   "overferment_pct": 14.6
   },
   {
    "scenario": "typical week, mix at 1pm",
@@ -118,7 +123,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 12.4,
-   "stale_pct": 0.0
+   "stale_pct": 0.0,
+   "overferment_pct": 36.5
   },
   {
    "scenario": "typical week, mix at 6pm",
@@ -138,7 +144,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 2.7,
-   "stale_pct": 0.0
+   "stale_pct": 0.0,
+   "overferment_pct": 35.2
   },
   {
    "scenario": "typical, mix 6pm 3 days out",
@@ -158,7 +165,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 25.4,
-   "stale_pct": 72.3
+   "stale_pct": 72.3,
+   "overferment_pct": 7.5
   },
   {
    "scenario": "busy real week (Nov 9)",
@@ -178,7 +186,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 12.3,
-   "stale_pct": 17.4
+   "stale_pct": 17.4,
+   "overferment_pct": 49.2
   },
   {
    "scenario": "typical week",
@@ -198,7 +207,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 13.4,
-   "stale_pct": 17.4
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
   },
   {
    "scenario": "typical week, no evening window",
@@ -218,7 +228,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 2.3,
-   "stale_pct": 0.0
+   "stale_pct": 0.0,
+   "overferment_pct": 100.0
   },
   {
    "scenario": "typical week, 1 loaf per oven",
@@ -238,7 +249,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 12.9,
-   "stale_pct": 16.1
+   "stale_pct": 16.1,
+   "overferment_pct": 44.8
   },
   {
    "scenario": "growth 1.5x",
@@ -258,7 +270,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 13.2,
-   "stale_pct": 16.0
+   "stale_pct": 16.0,
+   "overferment_pct": 50.0
   },
   {
    "scenario": "growth 1.5x, 3 per oven",
@@ -278,7 +291,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 13.3,
-   "stale_pct": 16.3
+   "stale_pct": 16.3,
+   "overferment_pct": 49.8
   },
   {
    "scenario": "growth 1.5x, second baker",
@@ -298,7 +312,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 12.9,
-   "stale_pct": 14.4
+   "stale_pct": 14.4,
+   "overferment_pct": 51.7
   },
   {
    "scenario": "growth 2x",
@@ -318,7 +333,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 12.4,
-   "stale_pct": 10.3
+   "stale_pct": 10.3,
+   "overferment_pct": 49.3
   },
   {
    "scenario": "growth 2x, 3 per oven",
@@ -338,7 +354,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 13.0,
-   "stale_pct": 10.7
+   "stale_pct": 10.7,
+   "overferment_pct": 48.5
   },
   {
    "scenario": "growth 2x, third oven (8 slots)",
@@ -358,7 +375,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 13.2,
-   "stale_pct": 10.6
+   "stale_pct": 10.6,
+   "overferment_pct": 49.6
   },
   {
    "scenario": "growth 2x, second baker",
@@ -378,7 +396,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 12.5,
-   "stale_pct": 12.4
+   "stale_pct": 12.4,
+   "overferment_pct": 50.2
   },
   {
    "scenario": "growth 2x, 3 per oven + 2nd baker",
@@ -398,7 +417,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 12.8,
-   "stale_pct": 12.4
+   "stale_pct": 12.4,
+   "overferment_pct": 51.5
   },
   {
    "scenario": "growth 2x, fridge 24",
@@ -418,7 +438,8 @@
     "rack": 0.0
    },
    "baked_h_before_due_median": 12.4,
-   "stale_pct": 10.3
+   "stale_pct": 10.3,
+   "overferment_pct": 50.0
   }
  ],
  "economics": {

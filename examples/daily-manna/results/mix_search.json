@@ -1,0 +1,333 @@
+{
+ "best": {
+  "Mon": "Fri 18:00",
+  "Tue": "Sat 04:00",
+  "Wed": "Mon 13:00",
+  "Fri": "Wed 18:00",
+  "Sat": "Thu 13:00"
+ },
+ "best_rule": {
+  "Mon": [
+   3,
+   18
+  ],
+  "Tue": [
+   3,
+   4
+  ],
+  "Wed": [
+   2,
+   13
+  ],
+  "Fri": [
+   2,
+   18
+  ],
+  "Sat": [
+   2,
+   13
+  ]
+ },
+ "combined": {
+  "loaves": 49,
+  "weeks": 1.08,
+  "on_time_loaves_pct": 96.9,
+  "late_loaves_avg": 1.5,
+  "late_loaves_worst": 11,
+  "hours_late_median": 0.2,
+  "baker_hours_per_week": 8.7,
+  "wait_h": {
+   "baker": 62.5,
+   "oven": 1.0,
+   "tubs": 0.0,
+   "bench space": 0.0,
+   "fridge": 0.0,
+   "rack": 0.0
+  },
+  "baked_h_before_due_median": 11.9,
+  "stale_pct": 9.4,
+  "overferment_pct": 10.2
+ },
+ "tried": [
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "Fri 04:00",
+   "on_time_pct": 100.0,
+   "stale_pct": 30.8,
+   "overferment_pct": 45.5
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "Fri 13:00",
+   "on_time_pct": 100.0,
+   "stale_pct": 31.5,
+   "overferment_pct": 39.2
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "Fri 18:00",
+   "on_time_pct": 100.0,
+   "stale_pct": 20.3,
+   "overferment_pct": 39.5
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "Sat 04:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "Sat 13:00",
+   "on_time_pct": 87.8,
+   "stale_pct": 16.4,
+   "overferment_pct": 54.8
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "Sat 18:00",
+   "on_time_pct": 87.8,
+   "stale_pct": 16.7,
+   "overferment_pct": 54.5
+  },
+  {
+   "due_day": "Mon",
+   "loaves": 6,
+   "mix": "Sun 04:00",
+   "on_time_pct": 87.8,
+   "stale_pct": 14.3,
+   "overferment_pct": 49.0
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "Sat 04:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "Sat 13:00",
+   "on_time_pct": 93.7,
+   "stale_pct": 10.1,
+   "overferment_pct": 57.5
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "Sat 18:00",
+   "on_time_pct": 93.7,
+   "stale_pct": 9.5,
+   "overferment_pct": 56.5
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "Sun 04:00",
+   "on_time_pct": 77.3,
+   "stale_pct": 8.7,
+   "overferment_pct": 50.2
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "Sun 13:00",
+   "on_time_pct": 77.6,
+   "stale_pct": 8.5,
+   "overferment_pct": 50.8
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "Sun 18:00",
+   "on_time_pct": 77.6,
+   "stale_pct": 8.5,
+   "overferment_pct": 50.8
+  },
+  {
+   "due_day": "Tue",
+   "loaves": 8,
+   "mix": "Mon 04:00",
+   "on_time_pct": 77.6,
+   "stale_pct": 8.5,
+   "overferment_pct": 50.8
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "Sun 04:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "Sun 13:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "Sun 18:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "Mon 04:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "Mon 13:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 11.3,
+   "overferment_pct": 40.8
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "Mon 18:00",
+   "on_time_pct": 85.8,
+   "stale_pct": 11.5,
+   "overferment_pct": 37.0
+  },
+  {
+   "due_day": "Wed",
+   "loaves": 12,
+   "mix": "Tue 04:00",
+   "on_time_pct": 69.3,
+   "stale_pct": 11.0,
+   "overferment_pct": 45.8
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "Tue 04:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 25.7,
+   "overferment_pct": 44.8
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "Tue 13:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 25.0,
+   "overferment_pct": 36.2
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "Tue 18:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 24.9,
+   "overferment_pct": 38.8
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "Wed 04:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "Wed 13:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 14.1,
+   "overferment_pct": 38.5
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "Wed 18:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 15.4,
+   "overferment_pct": 35.8
+  },
+  {
+   "due_day": "Fri",
+   "loaves": 5,
+   "mix": "Thu 04:00",
+   "on_time_pct": 83.7,
+   "stale_pct": 12.6,
+   "overferment_pct": 52.8
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "Wed 04:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 51.1,
+   "overferment_pct": 49.8
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "Wed 13:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 51.5,
+   "overferment_pct": 32.8
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "Wed 18:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 50.5,
+   "overferment_pct": 32.0
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "Thu 04:00",
+   "on_time_pct": 93.5,
+   "stale_pct": 17.4,
+   "overferment_pct": 46.0
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "Thu 13:00",
+   "on_time_pct": 91.9,
+   "stale_pct": 14.9,
+   "overferment_pct": 32.0
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "Thu 18:00",
+   "on_time_pct": 59.0,
+   "stale_pct": 14.9,
+   "overferment_pct": 32.0
+  },
+  {
+   "due_day": "Sat",
+   "loaves": 18,
+   "mix": "Fri 04:00",
+   "on_time_pct": 56.7,
+   "stale_pct": 14.9,
+   "overferment_pct": 42.8
+  }
+ ]
+}
