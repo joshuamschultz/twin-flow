@@ -393,13 +393,13 @@ To refresh the data, re-export the CSVs in `data/` from the proof database
 
 ### The header image
 
-`header.py` sets the title over `images/header-art.png`. Make that art with
-Nano Banana (the Gemini image model) and a key in `GEMINI_API_KEY`:
+`header.py` sets the title over `images/header-art.jpg`. Make that art with
+Nano Banana (the Gemini image model) and a key in `GEMINI_API_KEY` (here it is `GOOGLE_GEMINI_API_KEY`):
 
 ```bash
-python ~/.claude/skills/generate-image/scripts/generate_image.py \
+GEMINI_API_KEY="$GOOGLE_GEMINI_API_KEY" python ~/.claude/skills/generate-image/scripts/generate_image.py \
   "Wide cinematic photo of a rustic sourdough bakery bench at dawn: scored dark-crusted boules on linen, flour dust, a jar of bubbly starter, warm window light from the right, faint blueprint lines and glowing data points over the scene. Left half dark and empty for a title. No text." \
-  --aspect 21:9 --size 2K -o examples/daily-manna/images/header-art.png
+  --aspect 21:9 --size 2K -o examples/daily-manna/images/header-art.jpg
 python examples/daily-manna/header.py
 ```
 

@@ -1,6 +1,6 @@
 """Build images/header.png: artwork with the title set over it.
 
-The artwork comes from images/header-art.png (made with Nano Banana, the
+The artwork comes from images/header-art.jpg (made with Nano Banana, the
 Gemini image model). Text is set here, not by the image model, so it is
 always spelled right. With no artwork, a plain dark background is used.
 """
@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 ROOT = Path(__file__).parent
-ART = ROOT / "images" / "header-art.png"
+ART = ROOT / "images" / "header-art.jpg"
 OUT = ROOT / "images" / "header.png"
 W, H = 16, 4.6  # inches; about 3.5:1
 
