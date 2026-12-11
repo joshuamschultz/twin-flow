@@ -441,7 +441,7 @@ def write_plan(path: Path, rows: list[dict], note: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     cols = ["work_order_id", "part", "qty", "start_date", "due_date", "priority"]
     with open(path, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
+        w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
     loaves = sum(r["qty"] for r in rows)

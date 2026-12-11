@@ -35,7 +35,7 @@ def due_day(row: dict) -> str:
 
 def write(rows: list[dict], shift: dict[str, int], path: Path) -> Path:
     with open(path, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         for r in rows:
             w.writerow({**r, "start_date": int(r["start_date"]) + shift.get(due_day(r), 0) * 3600})

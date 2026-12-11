@@ -316,7 +316,7 @@ def main() -> None:
             {k for r in flat for k in r},
             key=lambda k: list(flat[0]).index(k) if k in flat[0] else 99,
         )
-        w = csv.DictWriter(fh, fieldnames=cols)
+        w = csv.DictWriter(fh, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         w.writerows(flat)
 

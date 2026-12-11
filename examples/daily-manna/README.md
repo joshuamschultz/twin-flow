@@ -10,7 +10,7 @@ production database (Railway, read-only snapshot, 2026-12-11). It covers the
 |---|---|
 | Loaves sold | 442 (105 retail pre-order, 337 wholesale) |
 | Revenue | $5,060 ($1,390 retail, $3,670 wholesale) |
-| Wholesale accounts | Milk + Honey (207 loaves), The Henry Coffee (130) |
+| Wholesale accounts | Corner Cafe (207 loaves), Main Street Coffee (130) |
 | Batches baked | 125 (3.3 loaves per batch on average) |
 | Ingredient purchases | $859 |
 | Best sellers | Original 197, Roasted Garlic Rosemary 79, Pumpkin 62, Jalapeño Cheddar 43 |
