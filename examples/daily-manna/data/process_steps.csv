@@ -1,0 +1,24 @@
+recipeId,sortOrder,name,kind,durationMinutes,equipmentId,capacityUnits,timePerLoad,temperatureNote,instructions
+cmuswwg690001of45i0fd6p5h,0,Pour in Flour,ACTIVE,1,,1,f,"",Add Flour and Water to feed the starter
+cmuswwg690001of45i0fd6p5h,1,Mix,ACTIVE,2,,1,f,"",""
+cmuswwg690001of45i0fd6p5h,2,Activation,WAIT,600,,1,f,"",Put at room temp for about 10 hours
+cmusadz430001r445kk5paxks,0,Mix,ACTIVE,10,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,1,Autolyse,WAIT,60,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,2,Add Salt & Water,ACTIVE,2,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,3,Wait,WAIT,30,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,4,Coil Fold,ACTIVE,1,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,5,Wait,WAIT,30,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,6,Coil Fold,ACTIVE,1,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,7,Wait,WAIT,30,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,8,Coil Fold,ACTIVE,1,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,9,Wait,WAIT,30,cmusxugz8000gkz45na8gvkoq,,f,"",""
+cmusadz430001r445kk5paxks,10,Coil Fold,ACTIVE,1,,,f,"",""
+cmusadz430001r445kk5paxks,11,Wait,WAIT,720,cmusxugz8000gkz45na8gvkoq,,f,"",Wait until it doubles in size
+cmusadz430001r445kk5paxks,12,Pre Shape,ACTIVE,10,,,f,"",""
+cmusadz430001r445kk5paxks,13,Wait,WAIT,30,,,f,"",""
+cmusadz430001r445kk5paxks,14,Shape & Basket,ACTIVE,10,,,f,"",Bann
+cmusadz430001r445kk5paxks,15,Proof,WAIT,720,cmusbhqad0005p145d82wpyub,,f,"",""
+cmusadz430001r445kk5paxks,16,Score,ACTIVE,6,,,f,"",""
+cmusadz430001r445kk5paxks,17,Bake,BAKE,35,,,f,450,""
+cmusadz430001r445kk5paxks,18,Cool Down,WAIT,120,,,f,"",""
+cmusadz430001r445kk5paxks,19,Package & Label,ACTIVE,5,,,f,"",""
