@@ -83,6 +83,9 @@ class CompileOptions:
 CHECK_OPTIONS = CompileOptions(unlimited=True, values="likely", branches="all", rework=False)
 
 
+WORK_DAYS: tuple[int, ...] = (0, 1, 2, 3, 4)  # the default working week: Monday to Friday
+
+
 @dataclass(frozen=True)
 class CompileSettings:
     """The `compile:` block of process-defaults.yaml."""
@@ -99,11 +102,16 @@ class CompileSettings:
     parallel_min_jobs: int = 150
     attention: str = "rolling_budget"
     attention_period_days: float = 20.0
+    workdays: tuple[int, ...] = WORK_DAYS
+    holidays: tuple[str, ...] = ()
 
     @classmethod
     def load(cls, project_dir: str | Path | None = None) -> CompileSettings:
         block = load_defaults(project_dir).get("compile") or {}
         try:
+            workdays = tuple(int(d) for d in block.get("workdays") or WORK_DAYS)
+            if any(d not in range(7) for d in workdays):
+                raise ValueError("compile.workdays must be weekday numbers 0 to 6")
             return cls(
                 unlimited=int(block["unlimited"]),
                 day_start_h=_clock_hours(str(block["day_start"])),
@@ -117,6 +125,8 @@ class CompileSettings:
                 parallel_min_jobs=int(block["parallel_min_jobs"]),
                 attention=_attention(block["attention"]["mode"], "compile.attention.mode"),
                 attention_period_days=float(block["attention"]["period_days"]),
+                workdays=workdays,
+                holidays=tuple(str(d) for d in block.get("holidays") or ()),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ValueError(f"process-defaults.yaml compile block is not right: {exc}") from exc

@@ -487,6 +487,15 @@ export interface ForecastJob {
   finish_p50_date: string | null;
   finish_p90_date: string | null;
   late_chance: number | null;
+  days_late: DaysLate;
+}
+/**
+ * This interface was referenced by `ProcessResults`'s JSON-Schema
+ * via the `definition` "DaysLate".
+ */
+export interface DaysLate {
+  p50: number;
+  p90: number;
 }
 /**
  * This interface was referenced by `ProcessResults`'s JSON-Schema

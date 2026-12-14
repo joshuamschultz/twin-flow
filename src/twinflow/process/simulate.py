@@ -25,8 +25,8 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
-from dataclasses import dataclass, field
-from datetime import date
+from dataclasses import dataclass, field, replace
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +46,7 @@ from twinflow.process.compile import (
     JOB,
     LATENCY,
     LOST,
+    WORK_DAYS,
     CompiledProcess,
     CompileOptions,
     CompileSettings,
@@ -57,7 +58,7 @@ from twinflow.process.overlay import Overlay
 from twinflow.process.records import JobRecord, OpRecord, RunFacts, ScenarioRun
 from twinflow.process.settings import AnalysisSettings
 
-WORK_DAY = 5  # Monday to Friday are working days on the run clock
+WORK_DAY = 5  # the default working week: Monday to Friday on the run clock
 DAYS_PER_MONTH = 365.25 / 12  # calendar days in an average month
 MACHINE_PREFIX = "machine:"  # engine machine name of a `machine` resource (compile.py)
 CLOCK_HOURS_PER_DAY = 24.0
@@ -84,6 +85,7 @@ class RunStart:
     exceptions: Mapping[str, Sequence[Mapping[str, Any]]] = field(default_factory=dict)
     state_id: str | None = None
     rush: Mapping[str, int] = field(default_factory=dict)  # job id -> priority (what-if)
+    calendar: RunCalendar | None = None  # working days and holidays (default: Mon-Fri)
 
 
 class WorkClock:
@@ -115,6 +117,40 @@ class WorkClock:
         total = self._work(0.0) + work_seconds
         weeks, rest = divmod(total, WORK_DAY * DAY)
         return weeks * 7 * DAY + rest - self.offset
+
+
+class RunCalendar:
+    """The run's working days and holidays, from the config (`compile.workdays` and
+    `compile.holidays` in process-defaults.yaml). The default week (Monday to Friday, no
+    holidays) leaves every number unchanged."""
+
+    def __init__(self, workdays: Sequence[int] = WORK_DAYS, holidays: Sequence[str] = ()) -> None:
+        self.workdays = frozenset(int(d) for d in workdays)
+        self.holidays = frozenset(str(d) for d in holidays)
+
+    def working(self, day: date) -> bool:
+        return day.weekday() in self.workdays and day.isoformat() not in self.holidays
+
+    def work_days_to(self, day: date, as_of: date) -> float:
+        """Working days from `as_of` to the end of `day` (as_of counts when it works)."""
+        count = 0.0
+        step = as_of
+        while step <= day:
+            if self.working(step):
+                count += 1
+            step += timedelta(days=1)
+        return count
+
+    def date_at(self, as_of: date, hours: float) -> date:
+        """The calendar day `hours` working hours after `as_of` (part days land that day;
+        a day that does not work counts as none)."""
+        day = as_of
+        left = float(hours)
+        while left > 1e-9:
+            day += timedelta(days=1)
+            if self.working(day):
+                left -= CLOCK_HOURS_PER_DAY
+        return day
 
 
 def arrival_times(
@@ -164,7 +200,7 @@ def _orders(
         info = compiled.nodes[location]
         left = _left_seconds(compiled, info, job.left_h)
         due = (
-            repr(clock.engine_time(_work_days_to(job.due, start.as_of) * DAY))
+            repr(clock.engine_time(_work_days_to(job.due, start.as_of, start.calendar) * DAY))
             if job.due and start.as_of
             else repr(1e12)
         )
@@ -213,16 +249,15 @@ def _left_seconds(compiled: CompiledProcess, info: NodeInfo, left_h: float | Non
     return left_h * HOUR / max(info.people, 1.0)
 
 
-def _work_days_to(day: date, as_of: date | None) -> float:
-    """Working days from as_of to the end of `day`."""
+def _work_days_to(day: date, as_of: date | None, calendar: RunCalendar | None = None) -> float:
+    """Working days from as_of to the end of `day`, over the run calendar."""
     if as_of is None:
         return 0.0
+    cal = calendar or RunCalendar()
     count = 0.0
     step = as_of
-    from datetime import timedelta
-
     while step <= day:
-        if step.weekday() < WORK_DAY:
+        if cal.working(step):
             count += 1
         step += timedelta(days=1)
     return count
@@ -426,7 +461,7 @@ def _job_records(
             oj = open_jobs[job_id]
             priority = start.rush.get(job_id, oj.priority)
             if oj.due and start.as_of:
-                due_h = _work_days_to(oj.due, start.as_of) * CLOCK_HOURS_PER_DAY
+                due_h = _work_days_to(oj.due, start.as_of, start.calendar) * CLOCK_HOURS_PER_DAY
         out.append(
             JobRecord(
                 replication=replication,
@@ -709,6 +744,11 @@ def simulate(
         calendar_exceptions=start.exceptions,
         origin=start.as_of,
     )
+    if start.calendar is None:
+        start = replace(
+            start,
+            calendar=RunCalendar(compiled.settings.workdays, compiled.settings.holidays),
+        )
     for path, value in (engine_changes or {}).items():
         set_engine_path(compiled.model, path, value)
     reps = overlay.replications if replications is None else replications
@@ -733,6 +773,7 @@ def simulate(
         notes.append(window_note)
     if incomplete:
         notes.append("Some jobs were not done when the run stopped.")
+    cal = start.calendar or RunCalendar()
     facts = RunFacts(
         seed=seed,
         replications=reps,
@@ -743,6 +784,8 @@ def simulate(
         notes=tuple(notes),
         as_of=start.as_of.isoformat() if start.as_of else None,
         whatif_id=whatif_id,
+        workdays=tuple(sorted(cal.workdays)),
+        holidays=tuple(sorted(cal.holidays)),
     )
     return ScenarioRun(
         scenario=overlay.scenario(scenario_id),

@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -591,7 +592,29 @@ def _check_top(raw: Mapping[str, Any]) -> list[DomainIssue]:
                 "upgrade twinflow",
             )
         )
+    if "date" in raw:
+        when = raw["date"]
+        if not isinstance(when, str) or not _iso_date(when):
+            issues.append(
+                _err("$.date", "date must be an ISO day like 2026-12-01", "Use YYYY-MM-DD.")
+            )
+    kind = raw.get("process_type")
+    if kind is not None and not (isinstance(kind, str) and kind.strip()):
+        issues.append(
+            _err(
+                "$.process_type",
+                "process_type must be a plain word like Floor, Front office or Back office",
+            )
+        )
     return issues
+
+
+def _iso_date(value: str) -> bool:
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _check_economics(raw: Mapping[str, Any], has_quotes: bool) -> list[DomainIssue]:

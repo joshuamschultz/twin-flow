@@ -644,6 +644,7 @@ class OpenJobForecast:
     finish_p50_h: float | None  # None: not done inside the horizon in that share of runs
     finish_p90_h: float | None
     late_chance: float | None  # None when the job has no due date
+    days_late: tuple[float, float] = (0.0, 0.0)  # working days late, P50 and P90 (0 when on time)
 
 
 @dataclass(frozen=True)
@@ -695,18 +696,28 @@ def forecast(run: ScenarioRun) -> Forecast | None:
     by_job: dict[str, list[JobRecord]] = defaultdict(list)
     for j in open_jobs:
         by_job[j.job_id].append(j)
+    hpd = f.hours_per_day
     rows = []
     for job_id, runs in by_job.items():
         finishes = [done(j) for j in runs]
         judged = [x for j in runs if (x := _late(j, horizon_end)) is not None]
+        due_h = None if runs[0].due_h is None else runs[0].due_h - start
+        late_days = (
+            [max(finish - due_h, 0.0) / hpd for finish in finishes] if due_h is not None else None
+        )
         rows.append(
             OpenJobForecast(
                 job_id=job_id,
                 priority=runs[0].priority,
-                due_h=None if runs[0].due_h is None else runs[0].due_h - start,
+                due_h=due_h,
                 finish_p50_h=nearest_rank(finishes, 50),
                 finish_p90_h=nearest_rank(finishes, 90),
                 late_chance=sum(judged) / len(judged) if judged else None,
+                days_late=(
+                    (percentile(late_days, 50), percentile(late_days, 90))
+                    if late_days is not None
+                    else (0.0, 0.0)
+                ),
             )
         )
     shares = []

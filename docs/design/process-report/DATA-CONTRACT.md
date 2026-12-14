@@ -92,7 +92,7 @@ type Kind = "staff" | "part_time" | "outsourced" | "overseas" | "agent" | "syste
 | `process.id`, `.name`, `.purpose` | string | From the canvas `process` block |
 | `process.unit`, `.units` | string | Singular and plural of one job ("order", "orders"). The page uses these everywhere |
 | `made_at` | date `YYYY-MM-DD` | When the results were made |
-| `canvas_date` | date | `date` in the canvas |
+| `canvas_date` | date | `date` in the canvas (empty string when the canvas has none) |
 | `status` | `"complete" \| "incomplete"` | `incomplete` when a scenario failed or a sweep was cut short |
 | `seed` | integer | Run seed |
 | `runs` | integer | Test runs per scenario (replications) |
@@ -337,6 +337,7 @@ type Forecast = {
       finish_p50_days: number | null; finish_p90_days: number | null;   // null = not done in the run
       finish_p50_date: string | null; finish_p90_date: string | null;
       late_chance: number | null; // 0 to 1; null without a due date
+      days_late: { p50: number; p90: number }; // working days late, 0 when on time
     }[];
     late: string[];               // job ids at or over `analysis.forecast.late_chance`, worst first
     backlog: { resource: string; label: string; hours: number }[];   // work in the open jobs

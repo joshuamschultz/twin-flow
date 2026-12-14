@@ -888,6 +888,7 @@ def _forecast_json(sid: str, fc: Forecast, run: ScenarioRun, ctx: Context) -> di
             "finish_p50_date": when(j.finish_p50_h),
             "finish_p90_date": when(j.finish_p90_h),
             "late_chance": None if j.late_chance is None else round(j.late_chance, 3),
+            "days_late": {"p50": round(j.days_late[0], 2), "p90": round(j.days_late[1], 2)},
         }
         for j in fc.open_jobs
     ]

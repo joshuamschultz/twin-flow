@@ -29,7 +29,7 @@ from twinflow.model.loader import parse_document
 from twinflow.process.canvas import Canvas, Step
 from twinflow.process.compile import CompileSettings, attention_mode
 from twinflow.process.overlay import Overlay
-from twinflow.process.simulate import WORK_DAY, OpenJob, RunStart
+from twinflow.process.simulate import WORK_DAY, OpenJob, RunCalendar, RunStart
 from twinflow.process.tables import TableError, read_table
 
 STATE_FILE = "state.yaml"
@@ -121,6 +121,7 @@ class LoadedState:
             exceptions=calendar_exceptions(self.absences, overlay, settings),
             state_id=self.id,
             rush=dict(rush or {}),
+            calendar=RunCalendar(settings.workdays, settings.holidays),
         )
 
     def with_absences(self, more: Sequence[Absence]) -> LoadedState:

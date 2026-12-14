@@ -1669,6 +1669,9 @@
               "type": "null"
             }
           ]
+        },
+        "days_late": {
+          "$ref": "#/$defs/DaysLate"
         }
       },
       "required": [
@@ -1680,7 +1683,25 @@
         "finish_p90_days",
         "finish_p50_date",
         "finish_p90_date",
-        "late_chance"
+        "late_chance",
+        "days_late"
+      ],
+      "additionalProperties": false
+    },
+    "DaysLate": {
+      "type": "object",
+      "title": "DaysLate",
+      "properties": {
+        "p50": {
+          "type": "number"
+        },
+        "p90": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "p50",
+        "p90"
       ],
       "additionalProperties": false
     },
