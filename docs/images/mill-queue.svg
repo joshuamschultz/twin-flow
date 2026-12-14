@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="394" viewBox="0 0 1120 394" fill="#002550" font-family="Arial, sans-serif" font-size="19">
+<title>How five orders share the shaft mill in replication one</title>
+<desc>Each orange striped wait ends as the previous blue machining bar finishes. Order nine waits 1,578 seconds.</desc>
+<defs><pattern id="wait" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#f68d2e" opacity=".16"/><path d="M0 8 8 0" stroke="#f68d2e" stroke-width="2"/></pattern></defs>
+<rect width="1120" height="394" rx="16" fill="#eef4ff"/>
+<text x="30" y="43" font-weight="bold" letter-spacing="2">SHAFT MILL  /  RUN 01</text>
+<rect x="570" y="26" width="32" height="18" fill="url(#wait)"/><text x="612" y="42">Waiting</text>
+<rect x="720" y="26" width="32" height="18" fill="#0055bc"/><text x="762" y="42">Milling</text>
+<text x="1084" y="42" text-anchor="end">Time in queue</text>
+<path d="M112.0 72V332" stroke="#c7d6e8"/><text x="112.0" y="362" text-anchor="middle">0 s</text>
+<path d="M228.0 72V332" stroke="#c7d6e8"/><text x="228.0" y="362" text-anchor="middle">500 s</text>
+<path d="M344.0 72V332" stroke="#c7d6e8"/><text x="344.0" y="362" text-anchor="middle">1,000 s</text>
+<path d="M460.0 72V332" stroke="#c7d6e8"/><text x="460.0" y="362" text-anchor="middle">1,500 s</text>
+<path d="M576.0 72V332" stroke="#c7d6e8"/><text x="576.0" y="362" text-anchor="middle">2,000 s</text>
+<path d="M692.0 72V332" stroke="#c7d6e8"/><text x="692.0" y="362" text-anchor="middle">2,500 s</text>
+<path d="M808.0 72V332" stroke="#c7d6e8"/><text x="808.0" y="362" text-anchor="middle">3,000 s</text>
+<path d="M924.0 72V332" stroke="#c7d6e8"/><text x="924.0" y="362" text-anchor="middle">3,500 s</text>
+<text x="30" y="105" font-weight="bold">wo-1</text>
+<rect x="113.8" y="83" width="0.0" height="30" fill="url(#wait)"/>
+<rect x="113.8" y="83" width="114.2" height="30" rx="3" fill="#0055bc"/>
+<text x="1084" y="105" text-anchor="end">0 s</text>
+<text x="30" y="156" font-weight="bold">wo-3</text>
+<rect x="184.2" y="134" width="43.8" height="30" fill="url(#wait)"/>
+<rect x="228.0" y="134" width="235.8" height="30" rx="3" fill="#0055bc"/>
+<text x="1084" y="156" text-anchor="end">189 s</text>
+<text x="30" y="207" font-weight="bold">wo-5</text>
+<rect x="253.9" y="185" width="209.9" height="30" fill="url(#wait)"/>
+<rect x="463.8" y="185" width="205.6" height="30" rx="3" fill="#0055bc"/>
+<text x="1084" y="207" text-anchor="end">905 s</text>
+<text x="30" y="258" font-weight="bold">wo-7</text>
+<rect x="321.9" y="236" width="347.5" height="30" fill="url(#wait)"/>
+<rect x="669.4" y="236" width="90.0" height="30" rx="3" fill="#0055bc"/>
+<text x="1084" y="258" text-anchor="end">1,498 s</text>
+<text x="30" y="309" font-weight="bold">wo-9</text>
+<rect x="393.3" y="287" width="366.1" height="30" fill="url(#wait)"/>
+<rect x="759.4" y="287" width="163.1" height="30" rx="3" fill="#0055bc"/>
+<text x="1084" y="309" text-anchor="end">1,578 s</text>
+</svg>
