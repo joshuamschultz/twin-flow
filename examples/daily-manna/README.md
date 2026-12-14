@@ -79,19 +79,9 @@ Saturday carries more than a third of the week. Thursday has no drops.
 
 ## How the pieces fit
 
-```mermaid
-flowchart LR
-    DB[("proof app<br/>Postgres on Railway")] -->|"read-only export<br/>(railway ssh + psql)"| CSV["data/*.csv<br/>snapshot"]
-    CSV --> B["build.py"]
-    B --> M["model.yaml<br/>process + resources"]
-    B --> P["plans/*.csv<br/>orders to bake"]
-    B --> V["variants/*.yaml<br/>what-ifs"]
-    M & P & V --> TF{{"twinflow run<br/>20 runs each"}}
-    TF --> A["analyze.py<br/>scenarios + money"]
-    TF --> S["mix_search.py<br/>best mix time"]
-    A & S --> R["results/*.json, *.csv"]
-    R --> C["charts.py"] --> I["images/*.png"]
-```
+![Read-only database export through Twinflow runs, analysis and charts](../../docs/images/daily-manna-pipeline.png)
+
+*Gray arrows show execution order. Teal marks inputs and outputs, purple marks batch scripts, and blue marks Twinflow simulation.*
 
 | Script | What it does |
 |---|---|
@@ -108,25 +98,9 @@ flowchart LR
 Every bread uses the Original recipe's steps from the app. It is the only
 recipe that has steps.
 
-```mermaid
-flowchart LR
-    mix["Mix + 4 folds<br/>16 min · baker"] --> bulk["Bulk ferment<br/>15 h · clock"]
-    bulk --> pre["Preshape<br/>10 min per 6 · baker"]
-    pre --> rest["Bench rest<br/>30 min · clock"]
-    rest --> shape["Shape<br/>10 min per 6 · baker"]
-    shape --> proof["Cold proof<br/>12 h · fridge"]
-    proof --> score["Score + load<br/>1 min · baker"]
-    score --> bake["Bake<br/>35 min · oven"]
-    bake --> cool["Cool<br/>2 h · rack"]
-    cool --> pack["Package<br/>5 min per 6 · baker"]
+![Dough route from mixing and folds to packaging, with timing and resource at every step](../../docs/images/daily-manna-dough.png)
 
-    classDef hand fill:#f47230,color:#fff,stroke:#f47230
-    classDef clock fill:#e8edf4,color:#191919,stroke:#c9d3df
-    class mix,pre,shape,score,pack hand
-    class bulk,rest,proof,bake,cool clock
-```
-
-Orange steps need the baker on shift. Gray steps run on the clock.
+*Orange marks steps that need the baker on shift. White boxes mark clock-driven steps and gray arrows show their sequence.*
 
 - One chain per bread. All breads share one baker, one bench, the bulk tubs, the garage fridge, two ovens and the cooling rack.
 - Mix and bulk run once per batch. After `shape`, each loaf moves on its own.

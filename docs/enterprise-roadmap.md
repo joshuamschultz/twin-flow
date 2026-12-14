@@ -64,24 +64,9 @@ Additional metric debt: `material_starved` is currently hardcoded to zero in the
 - **Keep a modular Python application with separate compute workers.** Add infrastructure when a measured requirement needs it; retain a local/offline mode. Use the existing React UI as the human review surface.
 - **A normal customer is configuration and mapping.** Reusable domain capabilities belong in maintained packages; system-specific connectors can require code. Avoid promising every enterprise deployment will need no engineering.
 
-```mermaid
-flowchart LR
-    File[Portable scenario] --> Validate[Validate and compile]
-    Systems[ERP / MES / PLM / office records] --> Ingest[Normalize and reconcile]
-    Ingest --> Snapshot[Immutable state snapshot]
-    Snapshot --> Validate
-    Agents[Agents / Python SDK / MCP] --> App[Authorized decision API]
-    UI[Planner review UI] --> App
-    Validate --> Registry[Scenario and model registry]
-    Registry --> App
-    App --> Jobs[Durable experiment jobs]
-    Jobs --> Workers[Simulation and solver workers]
-    Workers --> Evidence[Results / uncertainty / evidence]
-    Evidence --> App
-    App --> Approval[Approved action proposal]
-    Approval --> Writer[Separate writeback service]
-    Writer --> Systems
-```
+![Proposed enterprise architecture from source data through approved writeback](images/enterprise-architecture.png)
+
+*Gray arrows show the proposed flow. Teal marks data, blue marks the API and workers, and orange marks the approval and writeback steps. The dashed arrow returns evidence to the API.*
 
 ## Sequence and investment
 

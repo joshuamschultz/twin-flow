@@ -1,18 +1,20 @@
 # Twinflow
 
+![Twinflow banner showing a machining line, its digital twin and a supply network](docs/header.webp)
+
 **Simulate a change to your operation before you put it on the schedule.**
 
 Twinflow is a local Python toolkit for building digital twins of factories, office workflows and supply networks. Give it the work waiting today, the resources available and the rules people follow. It simulates how jobs compete for time, then shows which orders run late, where work piles up and what changes the outcome.
 
 [Run the example](#quick-start) · [Trace one order](#why-one-order-misses-its-deadline) · [Model a process](#from-order-entry-to-payment) · [Open the workspace](#workspace) · [Developer guide](#under-the-hood) · [Full manual](docs/README.md)
 
-![Illustration of a machine shop with queued blanks on the left and its simulated counterpart on the right](docs/images/cnc-twin.webp)
-
 **Alpha · Python 3.11+ · Proprietary**
 
 The examples run locally without an AI account or a connection to a live plant. The illustrations below explain the models. The software produces reports, data files and a browser workspace.
 
 ## Would a second mill help?
+
+![Illustration of a machine shop with queued blanks on the left and its simulated counterpart on the right](docs/images/cnc-twin.webp)
 
 A shop has ten orders to fill, five for shafts and five for brackets. The shaft mill is busy **99%** of the time. The next station, deburring, is busy just **1%**. Should the planner move someone to deburring, buy more milling time or change the order sequence?
 
@@ -116,19 +118,9 @@ The top-level event log shows one realization. Look under `replications/` for in
 
 An order can also wait for a credit check, a person to correct an entry or a customer to pay. The [order-to-cash project](examples/process-twin/order-to-cash/) models those handoffs. It separates the process design from the open orders on a particular morning.
 
-```mermaid
-flowchart TD
-    A["process.json · steps and handoffs"] --> C["Process setup"]
-    B["twin.yaml · people, costs and scenarios"] --> C
-    C --> F["Forecast"]
-    S["state.yaml + open jobs · today's backlog and absences"] --> F
-    C --> N["Analysis"]
-    C --> I["Improve"]
-    W["Optional what-if · change one assumption"] -.-> I
-    F --> D["Finish dates and late orders"]
-    N --> E["Cost, lead time and resource load"]
-    I --> G["Options compared with today"]
-```
+![Process setup feeds forecast, analysis and improve](docs/images/process-questions.png)
+
+*Teal marks the shared setup and blue marks the three questions. Gray arrows connect inputs to their results.*
 
 Copy the example so you can edit the assumptions and keep the original for comparison.
 
@@ -216,16 +208,9 @@ If port 8000 is occupied, use `--port 8010` for the API and `TWINFLOW_API_TARGET
 
 The plant simulator uses **discrete events**. Its clock jumps to the next release, resource change or completion. A job waits until the required inputs, machine and labor are available. Completing a step changes inventory and can unblock another job. Repeating the plan with seeded variation produces a distribution of outcomes.
 
-```mermaid
-flowchart LR
-    M["Model + plan"] --> V["Validate and compile"]
-    V --> R["Run replications"]
-    R --> E["Event logs"]
-    E --> K["Metrics and intervals"]
-    K --> H["HTML and JSON"]
-    K --> O["Score options"]
-    O -->|Next candidate| V
-```
+![Plant simulation from model and plan through reports](docs/images/plant-simulation.png)
+
+*Gray arrows show execution order. Blue marks computation and teal marks inputs and outputs.*
 
 | To understand | Read |
 |---|---|
